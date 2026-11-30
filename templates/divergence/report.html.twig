@@ -1,0 +1,36 @@
+{#
+    Die druckbare Fassung der Gegenüberstellung.
+
+    Sie muss ohne die Anwendung lesbar sein. Wer sie in der Hand hält, etwa der Abrechner,
+    kennt das Programm wahrscheinlich nicht. Deshalb nennt sie
+    das Verfahren in verständlichem Deutsch, den Zeitraum, die Datengrundlage und
+    ausdrücklich, dass Heizaktivität und Verbrauchseinheiten verschiedene Größen sind.
+
+    period  BillingPeriod
+    report  DivergenceReport
+#}
+{% extends 'layout/plain.html.twig' %}
+
+{% block title %}{{ 'divergence.report_title'|trans }} · {{ period.name }} · {{ 'app.name'|trans }}{% endblock %}
+
+{% block content %}
+    <div class="page-head">
+        <div>
+            <h1>{{ 'divergence.report_title'|trans }}</h1>
+            <p class="hint">
+                {{ period.unit.name }} · {{ period.property.name }} ·
+                {{ 'divergence.created_at'|trans({'%moment%': report.createdAt|local_datetime}) }}
+            </p>
+        </div>
+    </div>
+
+    {{ include('divergence/_report-body.html.twig', {report: report}) }}
+
+    <div class="card no-print">
+        <div class="structure-actions">
+            <a class="button button--secondary" href="{{ path('divergence_period', {id: period.id}) }}">
+                {{ 'divergence.back_to_view'|trans }}
+            </a>
+        </div>
+    </div>
+{% endblock %}

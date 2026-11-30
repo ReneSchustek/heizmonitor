@@ -1,0 +1,39 @@
+{#
+    Seitenkopf: Titel, eine Zeile die sagt was man hier tut, Primäraktion rechts oben.
+
+    Die Anordnung ist auf jeder Seite dieselbe. Wer sie umstellt, nimmt die Wiedererkennung
+    weg, um die es hier geht.
+
+    Die Kontexthilfe steht am Titel und nicht am Fuß der Seite. Wer nicht weiterkommt,
+    sucht sie dort, wo er gerade liest. Sie trägt eine Beschriftung: Ein Fragezeichen allein
+    ist für eine Sprachausgabe nichts.
+
+    title   Pflicht, bereits übersetzt.
+    lead    Eine Zeile darunter. Ohne sie steht der Titel allein da.
+    action  {label, href} — die Primäraktion. Fehlt sie, bleibt die Stelle leer.
+    help    HelpTopic — führt auf das passende Thema der Hilfe. Ohne ihn kein Fragezeichen.
+#}
+<div class="page-head">
+    <div>
+        {# Das Fragezeichen steht neben der Überschrift und nicht darin: Der Titel einer
+           Seite ist ihr Titel, und eine Sprachausgabe soll ihn ohne Beiwerk vorlesen. #}
+        <div class="page-head__line">
+            <h1 class="page-head__title">{{ title }}</h1>
+
+            {% if help|default(null) %}
+                <a class="page-head__help" href="{{ path('help') }}#{{ help.anchor }}"
+                   title="{{ 'help.for_page'|trans }}">
+                    <span aria-hidden="true">?</span>
+                    <span class="visually-hidden">{{ 'help.for_page'|trans }}</span>
+                </a>
+            {% endif %}
+        </div>
+
+        {% if lead|default(null) %}
+            <p class="page-head__lead">{{ lead }}</p>
+        {% endif %}
+    </div>
+    {% if action|default(null) %}
+        <a class="button" href="{{ action.href }}">{{ action.label }}</a>
+    {% endif %}
+</div>

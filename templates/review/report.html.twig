@@ -1,0 +1,68 @@
+{#
+    Die druckbare Fassung der Abrechnungsprüfung.
+
+    Sie muss ohne die Anwendung lesbar sein. Wer sie in die Hand bekommt, kennt das
+    Programm nicht. Deshalb erklärt sie die Fachbegriffe und nennt, wo es eine gibt, die
+    Fundstelle einer Zahl.
+
+    Sie behauptet keinen Fehler. Sie stellt fest, was rechnerisch nicht zueinander passt.
+
+    period      BillingPeriod
+    report      ReviewReport
+    divergence  DivergenceReport als Anhang
+#}
+{% extends 'layout/plain.html.twig' %}
+
+{% block title %}{{ 'review.report_title'|trans }} · {{ period.name }} · {{ 'app.name'|trans }}{% endblock %}
+
+{% block content %}
+    <div class="page-head">
+        <div>
+            <h1>{{ 'review.report_title'|trans }}</h1>
+            <p class="hint">
+                {{ period.unit.name }} · {{ period.property.name }} ·
+                {{ 'divergence.created_at'|trans({'%moment%': report.checkedAt|local_datetime}) }}
+            </p>
+        </div>
+    </div>
+
+    {{ include('review/_report-body.html.twig', {report: report}) }}
+
+    <div class="card">
+        <p class="section-label">{{ 'review.glossary_title'|trans }}</p>
+
+        <dl class="detail-rows">
+            <dt>{{ 'billing.cost_kind.base'|trans }}</dt>
+            <dd>{{ 'review.glossary.base'|trans }}</dd>
+
+            <dt>{{ 'billing.cost_kind.consumption'|trans }}</dt>
+            <dd>{{ 'review.glossary.consumption'|trans }}</dd>
+
+            <dt>{{ 'billing.category.distribution_key'|trans }}</dt>
+            <dd>{{ 'review.glossary.distribution_key'|trans }}</dd>
+
+            <dt>{{ 'meter.reading.consumption'|trans }}</dt>
+            <dd>{{ 'review.glossary.units'|trans }}</dd>
+
+            <dt>{{ 'meter.reading.estimated'|trans }}</dt>
+            <dd>{{ 'review.glossary.estimate'|trans }}</dd>
+        </dl>
+    </div>
+
+    {% if divergence.hasComparisons %}
+        <div class="card">
+            <p class="section-label">{{ 'review.appendix'|trans }}</p>
+            <p>{{ 'review.appendix_text'|trans }}</p>
+        </div>
+
+        {{ include('divergence/_report-body.html.twig', {report: divergence}) }}
+    {% endif %}
+
+    <div class="card no-print">
+        <div class="structure-actions">
+            <a class="button button--secondary" href="{{ path('review_period', {id: period.id}) }}">
+                {{ 'divergence.back_to_view'|trans }}
+            </a>
+        </div>
+    </div>
+{% endblock %}

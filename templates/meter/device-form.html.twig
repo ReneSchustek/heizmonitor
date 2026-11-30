@@ -1,0 +1,76 @@
+{#
+    Ein Erfassungsgerät anlegen oder berichtigen.
+
+    Der Vorschlag ist ein Vorschlag. Er steht neben dem Formular und setzt nichts; wer
+    ihn übernimmt, tut das mit einem Klick, und danach steht die Zuordnung als Entscheidung
+    eines Menschen da. „Bad" und „Badezimmer" sind wahrscheinlich dasselbe — wahrscheinlich
+    ist keine Grundlage für eine Zahl, die später eine Abrechnung stützt.
+
+    form         Formular
+    device       MeterDevice oder null bei der Neuanlage
+    unit         Unit
+    suggestions  list<RoomSuggestion>
+#}
+{% extends 'layout/app.html.twig' %}
+
+{% block title %}{{ 'meter.device.title'|trans }} · {{ 'app.name'|trans }}{% endblock %}
+
+{% block content %}
+    {{ include('layout/page-header.html.twig', {
+        title: device ? device.number : 'meter.device.new'|trans,
+        lead: unit.name,
+    }) }}
+
+    {% if device and suggestions is not empty and not device.hasRoom %}
+        <div class="card">
+            <p class="section-label">{{ 'meter.device.suggestion_title'|trans }}</p>
+            <p class="hint">{{ 'meter.device.suggestion_help'|trans }}</p>
+
+            <div class="structure-actions">
+                {% for suggestion in suggestions %}
+                    <form method="post" action="{{ path('meter_device_assign', {id: device.id, room: suggestion.room.id}) }}">
+                        <input type="hidden" name="_token" value="{{ csrf_token('meter_device_assign') }}">
+                        <button class="button button--secondary" type="submit">
+                            {{ suggestion.room.name }}
+                            {% if suggestion.exact %}
+                                <span class="badge">{{ 'meter.device.suggestion_exact'|trans }}</span>
+                            {% endif %}
+                        </button>
+                    </form>
+                {% endfor %}
+            </div>
+        </div>
+    {% endif %}
+
+    <div class="card">
+        {{ form_start(form) }}
+        {{ form_widget(form) }}
+
+        <div class="structure-actions">
+            <button class="button" type="submit">{{ 'structure.save'|trans }}</button>
+            <a class="button button--secondary" href="{{ path('meter_devices') }}">{{ 'structure.cancel'|trans }}</a>
+        </div>
+        {{ form_end(form) }}
+    </div>
+
+    {% if device %}
+        <div class="card">
+            <p class="section-label">{{ 'meter.device.remove_title'|trans }}</p>
+            <p class="hint">{{ 'meter.device.remove_help'|trans }}</p>
+
+            <div class="structure-actions">
+                {% if device.hasRoom %}
+                    <form method="post" action="{{ path('meter_device_unassign', {id: device.id}) }}">
+                        <input type="hidden" name="_token" value="{{ csrf_token('meter_device_unassign') }}">
+                        <button class="button button--secondary" type="submit">{{ 'meter.device.unassign'|trans }}</button>
+                    </form>
+                {% endif %}
+
+                <form method="post" action="{{ path('meter_device_remove', {id: device.id}) }}">
+                    <input type="hidden" name="_token" value="{{ csrf_token('meter_device_remove') }}">
+                    <button class="button button--secondary" type="submit">{{ 'structure.remove'|trans }}</button>
+                </form>
+            </div>
+        </div>
+    {% endif %}
+{% endblock %}

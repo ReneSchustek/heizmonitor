@@ -1,0 +1,62 @@
+{#
+    Der Wasserverbrauch, je Einheit und getrennt nach warm und kalt.
+
+    overviews  list<WaterOverview>
+#}
+{% extends 'layout/app.html.twig' %}
+
+{% block title %}{{ 'water.title'|trans }} · {{ 'app.name'|trans }}{% endblock %}
+
+{% block content %}
+    {{ include('layout/page-header.html.twig', {
+        title: 'water.title'|trans,
+        lead: 'water.lead'|trans,
+    }) }}
+
+    {% if overviews is empty %}
+        {{ include('components/empty-state.html.twig', {
+            title: 'billing.empty.title'|trans,
+            text: 'billing.empty.text'|trans,
+        }) }}
+    {% endif %}
+
+    {% for overview in overviews %}
+        <div class="card">
+            <p class="section-label">{{ overview.unit.name }}</p>
+
+            {% if overview.isEmpty %}
+                {{ include('components/empty-state.html.twig', {
+                    title: 'water.empty.title'|trans,
+                    text: 'water.empty.text'|trans,
+                }) }}
+            {% else %}
+                {% if overview.hasDecliningReading %}
+                    <p class="notice">{{ 'water.declining_help'|trans }}</p>
+                {% endif %}
+
+                {{ include('water/_series.html.twig', {
+                    series: overview.hot,
+                    latest: overview.latestHot,
+                    previous: overview.previousHot,
+                    title: 'meter.kind.hot_water_meter'|trans,
+                }) }}
+
+                {{ include('water/_series.html.twig', {
+                    series: overview.cold,
+                    latest: overview.latestCold,
+                    previous: overview.previousCold,
+                    title: 'meter.kind.cold_water_meter'|trans,
+                }) }}
+            {% endif %}
+
+            <div class="structure-actions">
+                <a class="button button--secondary" href="{{ path('meter_devices') }}">{{ 'meter.device.title'|trans }}</a>
+            </div>
+        </div>
+    {% endfor %}
+
+    <div class="card">
+        {# Wasser taucht in keiner Wärmekennzahl auf und keine Wärmekennzahl hier. #}
+        <p class="hint">{{ 'water.separate'|trans }}</p>
+    </div>
+{% endblock %}

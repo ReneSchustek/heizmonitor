@@ -1,0 +1,77 @@
+{% extends 'layout/app.html.twig' %}
+
+{% block title %}{{ 'property.title'|trans }} · {{ 'app.name'|trans }}{% endblock %}
+
+{% block content %}
+    {{ include('layout/page-header.html.twig', {
+        title: 'property.title'|trans,
+        lead: 'property.lead'|trans,
+    }) }}
+
+    <div class="card">
+        <a class="button" href="{{ path('property_new') }}">{{ 'property.new'|trans }}</a>
+    </div>
+
+    {% if entries is empty %}
+        {{ include('components/empty-state.html.twig', {
+            title: 'property.empty.title'|trans,
+            text: 'property.empty.text'|trans,
+        }) }}
+    {% else %}
+        {% for entry in entries %}
+            <div class="card">
+                <p class="section-label">
+                    {{ entry.property.name }}
+                    {% if entry.property.demo %}
+                        <span class="badge badge--warn">{{ 'demo.badge'|trans }}</span>
+                    {% endif %}
+                </p>
+
+                <dl class="detail-rows">
+                    <dt>{{ 'property.timezone'|trans }}</dt>
+                    <dd>{{ entry.property.timezone }}</dd>
+                    <dt>{{ 'property.currency'|trans }}</dt>
+                    <dd>{{ entry.property.currency }}</dd>
+                    {% if entry.property.address %}
+                        <dt>{{ 'property.address'|trans }}</dt>
+                        <dd>{{ entry.property.address }}</dd>
+                    {% endif %}
+                </dl>
+
+                {% if not entry.property.active %}
+                    <p class="badge badge--warn">{{ 'structure.inactive'|trans }}</p>
+                {% endif %}
+
+                <div class="structure-actions">
+                    <a class="button button--secondary" href="{{ path('property_edit', {id: entry.property.id}) }}">
+                        {{ 'structure.edit'|trans }}
+                    </a>
+
+                    <form method="post" action="{{ path('property_state', {id: entry.property.id}) }}">
+                        <input type="hidden" name="_token" value="{{ csrf_token('property_state') }}">
+                        <button class="button button--secondary" type="submit">
+                            {{ (entry.property.active ? 'structure.deactivate' : 'structure.activate')|trans }}
+                        </button>
+                    </form>
+
+                    {% if entry.property.active %}
+                        <form method="post" action="{{ path('property_select') }}">
+                            <input type="hidden" name="_token" value="{{ csrf_token('property_select') }}">
+                            <input type="hidden" name="property" value="{{ entry.property.id }}">
+                            <button class="button button--secondary" type="submit">{{ 'property.select'|trans }}</button>
+                        </form>
+                    {% endif %}
+
+                    {% if entry.inUse is empty %}
+                        <form method="post" action="{{ path('property_remove', {id: entry.property.id}) }}">
+                            <input type="hidden" name="_token" value="{{ csrf_token('property_remove') }}">
+                            <button class="button button--secondary" type="submit">{{ 'structure.remove'|trans }}</button>
+                        </form>
+                    {% else %}
+                        <p class="hint">{{ 'structure.cannot_remove'|trans }} {{ entry.inUse }}</p>
+                    {% endif %}
+                </div>
+            </div>
+        {% endfor %}
+    {% endif %}
+{% endblock %}

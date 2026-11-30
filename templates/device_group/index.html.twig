@@ -1,0 +1,54 @@
+{#
+    Die eigenen Gerätegruppen.
+#}
+{% extends 'layout/app.html.twig' %}
+
+{% block title %}{{ 'device_group.title'|trans }} · {{ 'app.name'|trans }}{% endblock %}
+
+{% block content %}
+    {{ include('layout/page-header.html.twig', {
+        title: 'device_group.title'|trans,
+        lead: 'device_group.lead'|trans,
+        action: {href: path('device_group_new'), label: 'device_group.new'|trans},
+    }) }}
+
+    <div class="card">
+        <p class="hint">{{ 'device_group.own_groups'|trans }}</p>
+    </div>
+
+    {% if groups is empty %}
+        {{ include('components/empty-state.html.twig', {
+            title: 'device_group.empty.title'|trans,
+            text: 'device_group.empty.text'|trans,
+        }) }}
+    {% else %}
+        {% for group in groups %}
+            <div class="card">
+                <p class="section-label">{{ group.name }}</p>
+
+                {% if group.description %}
+                    <p>{{ group.description }}</p>
+                {% endif %}
+
+                <p class="hint">
+                    {{ 'device_group.members'|trans({'%rooms%': group.rooms|length, '%devices%': group.devices|length}) }}
+                </p>
+
+                {% if group.rooms is not empty %}
+                    <p class="hint">{{ 'control.group_follows_rooms'|trans }}</p>
+                {% endif %}
+
+                <div class="structure-actions">
+                    <a class="button button--secondary" href="{{ path('device_group_edit', {id: group.id}) }}">
+                        {{ 'structure.edit'|trans }}
+                    </a>
+
+                    <form method="post" action="{{ path('device_group_remove', {id: group.id}) }}">
+                        <input type="hidden" name="_token" value="{{ csrf_token('device_group_remove') }}">
+                        <button class="button button--secondary" type="submit">{{ 'structure.remove'|trans }}</button>
+                    </form>
+                </div>
+            </div>
+        {% endfor %}
+    {% endif %}
+{% endblock %}

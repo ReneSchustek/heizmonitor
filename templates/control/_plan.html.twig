@@ -1,0 +1,61 @@
+{#
+    Die Wirkung einer geplanten Aktion: was geschehen soll und was nicht.
+
+    Eigene Vorlage, weil sie an drei Stellen gebraucht wird — in der Steuerung, beim
+    Anwenden eines Profils und in der Schnellaktion. Drei Fassungen derselben Tabelle
+    liefen nach der ersten Änderung auseinander, und die Auskunft über ausgeschlossene
+    Geräte wäre irgendwo die unvollständige.
+
+    Ausgeschlossene Geräte stehen dabei, jedes mit seinem Grund. Ein Ergebnis über vier
+    von fünf Geräten, das den fünften verschweigt, sieht vollständig aus und ist es nicht.
+
+    plan  ControlPlan
+#}
+{% if plan.changes is not empty %}
+    <div class="table-scroll">
+        <table>
+            <thead>
+                <tr>
+                    <th scope="col">{{ 'control.column.device'|trans }}</th>
+                    <th scope="col">{{ 'control.column.room'|trans }}</th>
+                    <th scope="col">{{ 'control.column.current'|trans }}</th>
+                    <th scope="col">{{ 'control.column.planned'|trans }}</th>
+                    <th scope="col">{{ 'control.column.note'|trans }}</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for change in plan.changes %}
+                    <tr>
+                        <td>{{ change.device.name }}</td>
+                        <td>{{ change.device.room ? change.device.room.name : '' }}</td>
+                        <td>{{ change.current|temperature }}</td>
+                        <td>{{ change.target.value|temperature }}</td>
+                        <td>
+                            {% if change.target.limited %}
+                                <span class="badge badge--warn">{{ 'control.note.limited'|trans }}</span>
+                            {% endif %}
+                            {% if change.target.snapped %}
+                                <span class="badge badge--warn">{{ 'control.note.snapped'|trans }}</span>
+                            {% endif %}
+                            {% if not change.changes %}
+                                <span class="hint">{{ 'control.note.unchanged'|trans }}</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+{% endif %}
+
+{% if plan.excluded is not empty %}
+    <p class="section-label">{{ 'control.excluded'|trans }}</p>
+    <ul class="list">
+        {% for entry in plan.excluded %}
+            <li>
+                <strong>{{ entry.device.name }}</strong>
+                <span class="hint">{{ entry.reason|trans({'%device%': entry.device.name, '%capability%': ''}) }}</span>
+            </li>
+        {% endfor %}
+    </ul>
+{% endif %}

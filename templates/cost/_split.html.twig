@@ -1,0 +1,86 @@
+{#
+    Die Aufteilung der Kosten auf die Räume — oder der Grund, warum sie entfällt.
+
+    Aus Verbrauchseinheiten allein folgt kein Betrag. Fehlt eine Angabe, steht hier, welche —
+    mit dem Weg, sie nachzutragen.
+
+    split  CostSplit
+#}
+<div class="card">
+    <p class="section-label">{{ 'cost.split_title'|trans }}</p>
+
+    {% if not split.isAvailable %}
+        <p class="notice">{{ split.refusal|trans }}</p>
+
+        {% if split.missingRooms is not empty %}
+            <ul class="list">
+                {% for name in split.missingRooms %}
+                    <li>{{ name }}</li>
+                {% endfor %}
+            </ul>
+            <div class="structure-actions">
+                <a class="button button--secondary" href="{{ path('structure') }}">{{ 'cost.maintain_area'|trans }}</a>
+            </div>
+        {% endif %}
+    {% else %}
+        {# Die Rechnung steht dabei und nicht nur ihr Ergebnis: Eine Kostenzahl ohne
+           nachvollziehbare Rechnung hilft beim Prüfen einer Abrechnung nicht. #}
+        <dl class="detail-rows">
+            <dt>{{ 'billing.cost_kind.consumption'|trans }}</dt>
+            <dd>
+                {{ split.consumptionCosts|money }}
+                <span class="hint">{{ 'cost.by_units'|trans({'%total%': split.totalUnits ? split.totalUnits|quantity : ''}) }}</span>
+            </dd>
+
+            <dt>{{ 'billing.cost_kind.base'|trans }}</dt>
+            <dd>
+                {{ split.baseCosts|money }}
+                <span class="hint">{{ 'cost.by_area'|trans({'%total%': split.totalArea|area}) }}</span>
+            </dd>
+        </dl>
+
+        <div class="table-scroll">
+            <table>
+                <thead>
+                    <tr>
+                        <th scope="col">{{ 'meter.reading.room'|trans }}</th>
+                        <th scope="col">{{ 'meter.reading.consumption'|trans }}</th>
+                        <th scope="col">{{ 'room.area'|trans }}</th>
+                        <th scope="col">{{ 'billing.cost_kind.consumption'|trans }}</th>
+                        <th scope="col">{{ 'billing.cost_kind.base'|trans }}</th>
+                        <th scope="col">{{ 'cost.room_total'|trans }}</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for share in split.rooms %}
+                        <tr>
+                            <td>{{ share.room.name }}</td>
+                            <td>
+                                {% if share.units %}
+                                    {{ share.units|quantity }}
+                                    <span class="hint">{{ 'divergence.percent'|trans({'%value%': share.unitsPercent|number_format(1, ',', '.')}) }}</span>
+                                {% else %}
+                                    <span class="hint">{{ 'cost.no_units'|trans }}</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                {{ share.area|area }}
+                                <span class="hint">{{ 'divergence.percent'|trans({'%value%': share.areaPercent|number_format(1, ',', '.')}) }}</span>
+                            </td>
+                            <td>{{ share.consumptionCosts|money }}</td>
+                            <td>{{ share.baseCosts|money }}</td>
+                            <td>{{ share.total|money }}</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        {% if not split.roundingDifference.isZero %}
+            {# Prozentanteile auf Cent gerundet ergeben selten genau den Ausgangsbetrag. Die
+               Differenz stillschweigend auf den größten Raum zu buchen wäre die verbreitete
+               Art, sie verschwinden zu lassen. #}
+            <p class="hint">{{ 'cost.rounding'|trans({'%amount%': split.roundingDifference|money}) }}</p>
+        {% endif %}
+    {% endif %}
+</div>

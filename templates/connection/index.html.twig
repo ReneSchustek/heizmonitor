@@ -1,0 +1,97 @@
+{% extends 'layout/app.html.twig' %}
+
+{% block title %}{{ 'connection.title'|trans }} · {{ 'app.name'|trans }}{% endblock %}
+
+{% block content %}
+    {{ include('layout/page-header.html.twig', {
+        title: 'connection.title'|trans,
+        lead: property.name,
+        action: { label: 'connection.new'|trans, href: path('connection_new') },
+        help: help_topic('connections'),
+    }) }}
+
+    <div class="card">
+        <p class="hint">{{ 'connection.hint'|trans }}</p>
+
+        {% if connections is empty %}
+            {{ include('components/empty-state.html.twig', {
+                title: 'connection.empty.title'|trans,
+                text: 'connection.empty.text'|trans,
+            }) }}
+        {% endif %}
+
+        {% for connection in connections %}
+            <div class="structure-unit"
+                 data-controller="connection-test"
+                 data-connection-test-url-value="{{ path('connection_test', {id: connection.id}) }}"
+                 data-connection-test-token-value="{{ csrf_token('connection_test') }}"
+                 data-connection-test-working-value="{{ 'connection.test.running'|trans }}"
+                 data-connection-test-failed-value="{{ 'connection.test.unexpected'|trans }}">
+                <div class="structure-actions">
+                    <strong>{{ connection.name }}</strong>
+                    <span class="hint">{{ connection.address }}</span>
+
+                    <span class="badge{{ connection.state.value == 'error' ? ' badge--warn' : '' }}"
+                          data-connection-test-target="badge">
+                        {{ connection.state.label|trans }}
+                    </span>
+
+                    {% if not connection.active %}
+                        <span class="badge badge--warn">{{ 'connection.inactive'|trans }}</span>
+                    {% endif %}
+
+                    <button class="button button--secondary"
+                            type="button"
+                            data-connection-test-target="button"
+                            data-action="connection-test#run">
+                        {{ 'connection.test.start'|trans }}
+                    </button>
+
+                    <a class="button button--secondary" href="{{ path('connection_edit', {id: connection.id}) }}">
+                        {{ 'connection.edit'|trans }}
+                    </a>
+
+                    <a class="button button--secondary" href="{{ path('devices_discover', {id: connection.id}) }}">
+                        {{ 'device.discover.title'|trans }}
+                    </a>
+
+                    <form method="post" action="{{ path('devices_sync', {id: connection.id}) }}">
+                        <input type="hidden" name="_token" value="{{ csrf_token('devices_sync') }}">
+                        <button class="button button--secondary" type="submit">{{ 'device.sync.start'|trans }}</button>
+                    </form>
+
+                    <form method="post" action="{{ path('connection_state', {id: connection.id}) }}">
+                        <input type="hidden" name="_token" value="{{ csrf_token('connection_state') }}">
+                        <button class="button button--secondary" type="submit">
+                            {{ (connection.active ? 'connection.deactivate' : 'connection.activate')|trans }}
+                        </button>
+                    </form>
+
+                    {% if connection.state.value == 'error' %}
+                        <form method="post" action="{{ path('connection_reset', {id: connection.id}) }}">
+                            <input type="hidden" name="_token" value="{{ csrf_token('connection_reset') }}">
+                            <button class="button button--secondary" type="submit">{{ 'connection.release'|trans }}</button>
+                        </form>
+                    {% endif %}
+
+                    <form method="post" action="{{ path('connection_remove', {id: connection.id}) }}">
+                        <input type="hidden" name="_token" value="{{ csrf_token('connection_remove') }}">
+                        <button class="button button--secondary" type="submit">{{ 'connection.remove'|trans }}</button>
+                    </form>
+                </div>
+
+                {# Was zuletzt geschah, steht dabei: Ein Zustand ohne Grund zwingt zur Suche
+                   im Protokoll. #}
+                <p class="hint" data-connection-test-target="status" role="status">
+                    {%- if connection.lastError -%}
+                        {{ connection.lastError|trans }}
+                    {%- elseif connection.lastSuccessAt -%}
+                        {{ 'connection.last_success'|trans({'%moment%': connection.lastSuccessAt|date('d.m.Y H:i')}) }}
+                    {%- else -%}
+                        {{ 'connection.never_tested'|trans }}
+                    {%- endif -%}
+                </p>
+            </div>
+        {% endfor %}
+    </div>
+{% endblock %}

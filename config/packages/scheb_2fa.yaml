@@ -1,0 +1,34 @@
+# Der zweite Faktor. Welches Verfahren ein Konto tatsächlich nutzt, entscheidet es selbst
+# im Profil — hier steht nur, was die Anwendung überhaupt anbietet.
+scheb_two_factor:
+    # Jedes Geheimnis läuft über dieselbe Stelle in die Datenbank und wird dort
+    # verschlüsselt. Die Vorgabe des Bundles legt es im Klartext ab.
+    persister: App\Security\TwoFactor\TwoFactorPersister
+
+    security_tokens:
+        - Symfony\Component\Security\Core\Authentication\Token\UsernamePasswordToken
+        - Symfony\Component\Security\Http\Authenticator\Token\PostAuthenticationToken
+
+    totp:
+        enabled: true
+        # Steht in der Authenticator-App über dem Eintrag.
+        issuer: Heizmonitor
+        # Ein Code gilt 30 Sekunden. Die Nachsicht fängt eine ungenau gehende Uhr im
+        # Telefon ab. Sie ist kürzer als eine Periode, damit ein wirklich abgelaufener Code
+        # nicht doch noch hineinkommt.
+        leeway: 10
+        template: security/two_factor.html.twig
+
+    backup_codes:
+        enabled: true
+        # Ein Ersatzcode kommt einem Kennwort gleich und wird wie eines gehasht. Das kann
+        # eine Entität nicht leisten — sie kennt keinen Dienst.
+        manager: App\Security\TwoFactor\BackupCodeManager
+
+    email:
+        enabled: true
+        # Der Versand gehört nicht in den Anfrage-Ablauf: Ein langsamer Mailserver würde
+        # sonst die Anmeldung aufhalten.
+        mailer: App\Security\TwoFactor\QueuedAuthCodeMailer
+        digits: 6
+        template: security/two_factor.html.twig

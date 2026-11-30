@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Antwort auf eine angenommene Anmeldung. Die Kennung ist erfunden.
+-->
+<SessionInfo>
+    <SID>1a2b3c4d5e6f7788</SID>
+    <Challenge>2$10000$aabbccddeeff0011$2000$1100ffeeddccbbaa</Challenge>
+    <BlockTime>0</BlockTime>
+    <Rights>
+        <Name>HomeAuto</Name>
+        <Access>2</Access>
+    </Rights>
+</SessionInfo>

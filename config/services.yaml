@@ -1,0 +1,365 @@
+# yaml-language-server: $schema=../vendor/symfony/dependency-injection/Loader/schema/services.schema.json
+
+# Einstiegspunkt für die eigenen Dienste; die Pakete konfigurieren die Dateien unter
+# packages/. Hintergrund: https://symfony.com/doc/current/service_container/import.html
+
+# Parameter, die sich von Rechner zu Rechner nicht ändern. Was je Rechner abweicht, kommt
+# aus der Umgebung.
+parameters:
+    # Gespeichert wird in UTC, angezeigt in dieser Zeitzone. Sie steht als Parameter und
+    # nicht als Konstante: Sobald es Objekte mit eigener Zeitzone gibt, wird daraus deren
+    # Vorgabewert statt einer festen Annahme im Programm.
+    app.display_timezone: 'Europe/Berlin'
+
+    # Angeboten wird nur, wofür ein Übersetzungskatalog vorliegt. Eine Sprache ohne Katalog
+    # wäre ein Versprechen, das die Anwendung nicht hält.
+    app.available_locales: ['de', 'en']
+
+    # Zeitlimit eines Aufrufs an eine fremde Anlage, in Sekunden. Ohne Grenze bindet ein
+    # hängender Aufruf einen Arbeiter, und der nächste Lauf staut sich dahinter auf.
+    #
+    # Es steht in der Umgebung und nicht bei den Einstellungen: Eine Betriebsgrenze muss
+    # auch dann gelten, wenn die Datenbank gerade nicht antwortet — und dort liegen die
+    # Einstellungen.
+    app.connection.timeout: '%env(int:CONNECTION_TIMEOUT)%'
+
+    # Wo die hochgeladenen Abrechnungen liegen: außerhalb des Web-Wurzelverzeichnisses.
+    # Eine Abrechnung nennt Namen, Anschrift und Verbrauch eines Haushalts — sie darf nicht
+    # dadurch erreichbar sein, dass jemand den Pfad errät.
+    app.billing_document.directory: '%kernel.project_dir%/var/billing-documents'
+
+    # Die Fassung der Anwendung. Sie steht in jeder Sicherung, in der Fußzeile und im
+    # Impressum; ohne sie lässt sich einer gefundenen Datei nicht ansehen, aus welcher
+    # Anwendung sie stammt. Über die Verträglichkeit entscheidet sie nicht — das tut der
+    # Schemastand.
+    app.version: '0.1.0'
+
+    # Wo die erzeugten Ausgabedateien liegen: außerhalb des Web-Wurzelverzeichnisses. Ein
+    # Export nennt Räume, Verbräuche und Beträge eines Haushalts — er darf nicht dadurch
+    # erreichbar sein, dass jemand den Pfad errät.
+    app.export.directory: '%kernel.project_dir%/var/exports'
+
+    # Wohin die Sicherungen geschrieben werden. Aus demselben Grund außerhalb.
+    app.backup.directory: '%kernel.project_dir%/var/backups'
+
+    # Der öffentliche Schlüssel, für den Sicherungen verschlossen werden. Bleibt er leer,
+    # entstehen sie offen. Der geheime Teil steht nicht in der Umgebung dieser Anwendung —
+    # sonst läge der Schlüssel neben dem Schloss.
+    app.backup.public_key: '%env(BACKUP_PUBLIC_KEY)%'
+
+    # Die drei Grenzen der Auswertung: Dateigröße, Seitenzahl und Zeit. Sie stehen in der
+    # Umgebung, weil sie vom Rechner abhängen, auf dem die Anwendung läuft — und sie gelten
+    # auch dann, wenn die Datenbank gerade nicht antwortet.
+    app.billing_document.max_bytes: '%env(int:BILLING_DOCUMENT_MAX_BYTES)%'
+    app.billing_document.max_pages: '%env(int:BILLING_DOCUMENT_MAX_PAGES)%'
+    app.billing_document.timeout: '%env(int:BILLING_DOCUMENT_TIMEOUT)%'
+
+    # Eine Aufnahme hat ihre eigenen zwei Grenzen. Ein Foto einer Abrechnung ist größer als
+    # ein PDF derselben Abrechnung, und eine Texterkennung braucht ein Vielfaches der Zeit,
+    # die das Entpacken eines PDF braucht. Unter den Grenzen des PDF käme keine Aufnahme
+    # durch, und die des PDF anzuheben hieße, einem Auswerter mehr zuzumuten als nötig.
+    app.billing_document.max_image_bytes: '%env(int:BILLING_DOCUMENT_MAX_IMAGE_BYTES)%'
+    app.billing_document.recognition_timeout: '%env(int:BILLING_DOCUMENT_RECOGNITION_TIMEOUT)%'
+
+    # Die vier Adressen der Passkey-Abläufe. Sie stehen hier und nicht zweimal ausgeschrieben:
+    # Die Firewall bedient sie, und das Skript im Browser ruft sie auf — laufen die beiden
+    # Angaben auseinander, antwortet niemand.
+    app.passkey.login_options_path: '/anmelden/passkey/anfrage'
+    app.passkey.login_result_path: '/anmelden/passkey'
+    app.passkey.registration_options_path: '/profil/passkey/anfrage'
+    app.passkey.registration_result_path: '/profil/passkey'
+
+services:
+    _defaults:
+        autowire: true      # Abhängigkeiten werden automatisch eingesetzt.
+        autoconfigure: true # Befehle, Ereignisabonnenten und Ähnliches melden sich selbst an.
+
+    # Jede Klasse unter src/ wird ein Dienst; seine Kennung ist der volle Klassenname.
+    App\:
+        resource: '../src/'
+        # Die Attrappen bleiben außen vor und werden je Umgebung eigens angemeldet.
+        exclude:
+            - '../src/Integration/Fake/'
+
+    # Die Attrappe der Anlagen ist überall angemeldet, auch im Betrieb: Der Demo-Bestand
+    # hängt an ihr, und ohne sie fände die Anwendung für seine Verbindungen keinen
+    # Anbieter. Zur Auswahl steht sie trotzdem nicht — sie sagt selbst, dass sie erfindet.
+    App\Integration\Fake\FakeSmartHomeProvider:
+        autowire: true
+        autoconfigure: true
+
+    # RS1 signiert mit SHA-1. Das Bundle bringt das Verfahren für alte Geräte mit und warnt
+    # beim Erzeugen ausdrücklich davor; hier bleibt es außen vor. Ohne die
+    # Selbsteinordnung fehlt die Kennzeichnung, mit der der Verwalter die Verfahren
+    # einsammelt — der Dienst bleibt damit ungenutzt und wird nie erzeugt.
+    webauthn.cose.algorithm.RS1:
+        class: Cose\Algorithm\Signature\RSA\RS1
+        autoconfigure: false
+
+    # Beim Eintragen eines Passkeys nimmt das Bundle den Kontonamen aus dem Anfragekörper.
+    # Hier liegt der Vorgang hinter der Anmeldung, und dann ist das eine Lücke: Wer
+    # angemeldet ist, trüge damit einen Schlüssel für ein fremdes Konto ein und käme dort
+    # hinein. Maßgeblich ist deshalb das angemeldete Konto — die Anfrage hat dazu nichts
+    # zu sagen.
+    Webauthn\Bundle\Security\Guesser\RequestBodyUserEntityGuesser: '@Webauthn\Bundle\Security\Guesser\CurrentUserEntityGuesser'
+
+    # Einen Passkey trägt ein, wer bereits angemeldet ist. Dafür stehen hier die beiden
+    # Steuerungen des Bundles — dieselben Bausteine, die auch die Firewall benutzt, nur
+    # ohne deren Annahme, dass dabei ein Konto neu entsteht.
+    app.passkey.creation_options_builder:
+        class: Webauthn\Bundle\CredentialOptionsBuilder\ProfileBasedCreationOptionsBuilder
+        arguments:
+            - '@serializer'
+            - '@validator'
+            - '@App\Repository\PasskeyRepository'
+            - '@Webauthn\Bundle\Service\PublicKeyCredentialCreationOptionsFactory'
+            - 'default'
+            - '@Webauthn\Bundle\Policy\ClientOverridePolicy'
+
+    app.passkey.creation_options_controller:
+        class: Webauthn\Bundle\Controller\AttestationRequestController
+        factory: ['@Webauthn\Bundle\Controller\AttestationControllerFactory', 'createRequestController']
+        arguments:
+            - '@app.passkey.creation_options_builder'
+            - '@Webauthn\Bundle\Security\Guesser\CurrentUserEntityGuesser'
+            - null
+            - '@Webauthn\Bundle\Security\Handler\DefaultCreationOptionsHandler'
+            - '@Webauthn\Bundle\Security\Handler\DefaultFailureHandler'
+            - false
+        tags: ['controller.service_arguments']
+
+    app.passkey.creation_result_controller:
+        class: Webauthn\Bundle\Controller\AttestationResponseController
+        factory: ['@Webauthn\Bundle\Controller\AttestationControllerFactory', 'createResponseController']
+        arguments:
+            - null
+            - '@Webauthn\Bundle\Security\Handler\DefaultSuccessHandler'
+            - '@Webauthn\Bundle\Security\Handler\DefaultFailureHandler'
+        tags: ['controller.service_arguments']
+
+    # Der Vertrauenspfad eines Passkeys wird beim Schreiben normalisiert, beim Lesen aber
+    # nicht wieder zurückgewandelt: Das Bundle meldet dafür keinen Baustein an. Ohne ihn
+    # ließe sich ein einmal abgelegter Passkey nie wieder laden. Die Priorität 1024 reiht
+    # ihn vor den allgemeinen Normalisierern ein.
+    Webauthn\Denormalizer\TrustPathDenormalizer:
+        tags:
+            - { name: 'serializer.normalizer', priority: 1024 }
+
+    # Der Wetterdienst steht fest und wird nicht je Objekt gewählt: Es gibt eine Quelle,
+    # und sie liefert für jeden Ort dasselbe Format. Ein zweiter Dienst tauscht diese eine
+    # Zeile aus — und die Klasse dahinter.
+    App\Port\WeatherProviderInterface: '@App\Integration\Weather\OpenMeteoWeatherProvider'
+
+# Die Gerätelandschaft aus Software steht in der Entwicklung und in der Testreihe zur
+# Verfügung und niemals im Betrieb. Ein Betrieb, der versehentlich erfundene Messwerte
+# anzeigt, ist schlimmer als einer, der gar keine hat: Man sieht es ihm nicht an.
+when@dev:
+    services:
+        App\Integration\Fake\:
+            resource: '../src/Integration/Fake/'
+            autowire: true
+            autoconfigure: true
+
+when@test:
+    parameters:
+        # Die Prüfstrecke legt ihre Dokumente neben das Archiv, nicht hinein. Ein Lauf, der
+        # den echten Bestand anfasst, ist keine Prüfung mehr, sondern ein Eingriff.
+        app.billing_document.directory: '%kernel.project_dir%/var/test-billing-documents'
+        app.export.directory: '%kernel.project_dir%/var/test-exports'
+        app.backup.directory: '%kernel.project_dir%/var/test-backups'
+
+    services:
+        App\Integration\Fake\:
+            resource: '../src/Integration/Fake/'
+            autowire: true
+            autoconfigure: true
+            public: true
+
+        # In der Prüfstrecke liefert die Attrappe das Wetter. Ein Lauf, der einen fremden
+        # Dienst aufruft, prüft dessen Erreichbarkeit und nicht diese Anwendung.
+        App\Port\WeatherProviderInterface: '@App\Integration\Fake\FakeWeatherProvider'
+
+        # Eine Zwischenschicht zählt die Anweisungen an die Datenbank mit. Nur damit lässt
+        # sich prüfen, dass eine Seite mit der Zahl der Räume nicht mehr Abfragen stellt —
+        # sonst fiele eine Abfrage je Raum erst in einem großen Haus auf.
+        App\Tests\Support\QueryCounter:
+            public: true
+
+        App\Tests\Support\CountingMiddleware:
+            arguments: ['@App\Tests\Support\QueryCounter']
+            tags: ['doctrine.middleware']
+
+        # Hält fest, welche Route ein Lauf getroffen hat. Nur so lässt sich prüfen, dass
+        # jede Schaltfläche der Oberfläche mindestens einmal gedrückt wurde — im Quelltext
+        # der Prüfungen steht die Adresse oft gar nicht, weil sie über den Namen der
+        # Schaltfläche abschicken.
+        App\Tests\Support\RouteHitRecorder:
+            arguments: ['%kernel.project_dir%/var/route-hits.txt']
+            tags:
+                - { name: kernel.event_listener, event: kernel.controller }
+
+        # Die Prüfungen bauen diese Dienste teils selbst — etwa mit einer gestellten Uhr.
+        # Dafür müssen sie im Testcontainer erreichbar sein.
+        App\Service\DegreeDays:
+            autowire: true
+            public: true
+
+        App\Service\DashboardOverview:
+            autowire: true
+            public: true
+
+        App\Service\DashboardPreferences:
+            autowire: true
+            public: true
+
+        App\Service\AnalysisPeriods:
+            autowire: true
+            public: true
+
+        App\Service\WeatherService:
+            autowire: true
+            public: true
+
+        App\Service\AnomalyScan:
+            autowire: true
+            public: true
+
+        App\Service\AutomationRunner:
+            autowire: true
+            public: true
+
+        App\Service\AutomationDryRun:
+            autowire: true
+            public: true
+
+        App\Service\AutomationEvaluator:
+            autowire: true
+            public: true
+
+        App\Service\AutomationInputFactory:
+            autowire: true
+            public: true
+
+        App\Service\AutomationCheck:
+            autowire: true
+            public: true
+
+        App\Service\NotificationPlanner:
+            autowire: true
+            public: true
+
+        App\Service\NotificationDispatcher:
+            autowire: true
+            public: true
+
+        App\Service\NotificationSender:
+            autowire: true
+            public: true
+
+        App\Service\NotificationChannelSecrets:
+            autowire: true
+            public: true
+
+        App\Service\AnomalyOverview:
+            autowire: true
+            public: true
+
+        App\Service\HeatingControlService:
+            autowire: true
+            public: true
+
+        App\Service\ControlExecutor:
+            autowire: true
+            public: true
+
+        App\Service\ControlPlanner:
+            autowire: true
+            public: true
+
+        App\Service\ControlRollback:
+            autowire: true
+            public: true
+
+        App\Service\ProviderRegistry:
+            autowire: true
+            public: true
+
+        App\Service\CurrentTargets:
+            autowire: true
+            public: true
+
+        App\Service\SuspendedSchedules:
+            autowire: true
+            public: true
+
+        App\Service\SimulationService:
+            autowire: true
+            public: true
+
+        App\Service\SimulationPoints:
+            autowire: true
+            public: true
+
+        App\Service\ApiTokens:
+            autowire: true
+            public: true
+
+        App\Service\WebhookDispatcher:
+            autowire: true
+            public: true
+
+        App\Service\WebhookSender:
+            autowire: true
+            public: true
+
+        App\Service\WebhookSecrets:
+            autowire: true
+            public: true
+
+        App\Service\Api\OpenApiDescription:
+            autowire: true
+            public: true
+
+        App\Service\Export\ExportRunner:
+            autowire: true
+            public: true
+
+        App\Service\Export\ExportSource:
+            autowire: true
+            public: true
+
+        App\Service\Backup\BackupService:
+            autowire: true
+            public: true
+
+        App\Service\Backup\RestoreService:
+            autowire: true
+            public: true
+
+        App\Service\Backup\PurgeService:
+            autowire: true
+            public: true
+
+        App\Service\Backup\DatabaseDump:
+            autowire: true
+            public: true
+
+        App\Service\Demo\DemoInstaller:
+            autowire: true
+            public: true
+
+        App\Service\Demo\DemoRemoval:
+            autowire: true
+            public: true
+
+        App\Service\Demo\DemoClimate:
+            autowire: true
+            public: true
+
+        App\Service\Demo\DemoLandscape:
+            autowire: true
+            public: true
+
+        App\Service\Demo\DemoControlHistory:
+            autowire: true
+            public: true

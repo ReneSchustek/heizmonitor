@@ -1,0 +1,65 @@
+framework:
+    # Der Arbeiter erledigt eine fällige Aufgabe dort, wo der Zeitplan sie auslöst. Sie
+    # über die Zuordnung unten zusätzlich in die Warteschlange zu stellen, schöbe den
+    # Minutentakt hinter lange Läufe wie Export oder Demo-Bestand.
+    scheduler:
+        use_messenger_routing: false
+
+    messenger:
+        failure_transport: failed
+
+        transports:
+            async:
+                dsn: '%env(MESSENGER_TRANSPORT_DSN)%'
+                # Drei Wiederholungen nach 1, 2 und 4 Sekunden: Eine kurz nicht erreichbare
+                # Box oder ein Wetterdienst darf eine Nachricht nicht sofort verbrennen.
+                retry_strategy:
+                    max_retries: 3
+                    delay: 1000
+                    multiplier: 2
+                    max_delay: 60000
+            failed: 'doctrine://default?queue_name=failed&auto_setup=0'
+
+        routing:
+            # Der Versand des Anmeldecodes gehört aus dem Anfrage-Ablauf heraus.
+            App\Message\SendTwoFactorAuthCode: async
+
+            # Die Abfrage der Anlagen läuft asynchron: Je Verbindung eine Nachricht, damit
+            # eine Anlage, die nicht antwortet, die übrigen nicht aufhält.
+            App\Message\PollDueConnections: async
+            App\Message\PollConnection: async
+
+            # Aus den frischen Messwerten werden Zeiträume. Das gehört nicht in die
+            # Abfrage: Es darf scheitern, ohne die Messreihe zu gefährden.
+            App\Message\UpdateHeatingIntervals: async
+
+            # Steuerbefehle: Eine Anlage, die nicht antwortet, darf keine Anfrage aufhalten,
+            # in der jemand auf eine Antwort wartet.
+            App\Message\ExecuteControlCommand: async
+
+            # Die Zeitpläne: Sie schalten wie ein Mensch am Rad, nur pünktlich.
+            App\Message\RunSchedules: async
+            App\Message\RunOverrides: async
+
+            # Ereignisse nach außen: Ein nicht erreichbarer Empfänger darf keinen Lauf
+            # aufhalten, in dem gerade gemessen oder gesteuert wird.
+            App\Message\DeliverWebhooks: async
+
+            # Ein Ausgabelauf über zwei Jahre Messwerte darf keinen Aufruf blockieren.
+            App\Message\RunExport: async
+
+            # Der Demo-Bestand entsteht über Hunderttausende Zeilen. Ein Browser, der
+            # darauf wartet, bricht vorher ab.
+            App\Message\InstallDemo: async
+
+            # Die nächtlichen Läufe. Sie dauern länger als eine Anfrage und gehören
+            # deshalb ebenso wenig in den Anfrage-Ablauf.
+            App\Message\AggregateYesterday: async
+            App\Message\PruneExpiredMeasurements: async
+
+when@test:
+    framework:
+        messenger:
+            transports:
+                async: 'in-memory://'
+                failed: 'in-memory://'

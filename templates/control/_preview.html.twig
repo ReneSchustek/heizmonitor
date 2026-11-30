@@ -1,0 +1,52 @@
+{#
+    Die Vorschau — Pflicht vor jeder Ausführung.
+
+    Sie zeigt je Gerät den aktuellen und den geplanten Wert und benennt jedes Gerät, das
+    außen vor bleibt. Ein Ergebnis über vier von fünf Geräten, das den fünften verschweigt,
+    sieht vollständig aus und ist es nicht.
+
+    Die Auswahl wandert als verstecktes Feld mit: Was bestätigt wird, ist genau das, was in
+    der Vorschau stand.
+
+    plan       ControlPlan
+    chosen     gewählte Aktion
+    amount     Betrag oder Zielwert
+    selection  die getroffene Auswahl
+#}
+<div class="card">
+    <p class="section-label">{{ 'control.preview_title'|trans }}</p>
+
+    {{ include('control/_plan.html.twig', {plan: plan}) }}
+
+    <form method="post" action="{{ path('control_execute') }}">
+        <input type="hidden" name="_token" value="{{ csrf_token('control_execute') }}">
+        <input type="hidden" name="aktion" value="{{ chosen }}">
+        <input type="hidden" name="betrag" value="{{ amount }}">
+
+        {% for room in selection.rooms %}
+            <input type="hidden" name="zimmer[]" value="{{ room.id }}">
+        {% endfor %}
+        {% for device in selection.devices %}
+            <input type="hidden" name="technik[]" value="{{ device.id }}">
+        {% endfor %}
+        {% for group in selection.groups %}
+            <input type="hidden" name="gruppen[]" value="{{ group.id }}">
+        {% endfor %}
+
+        {# Der bestätigte Zielwert je Gerät: Gesendet wird, was oben stand — nicht, was
+           eine zweite Rechnung Sekunden später ergäbe. #}
+        {% for change in plan.changes %}
+            <input type="hidden" name="ziel[{{ change.device.id }}]" value="{{ change.target.value }}">
+        {% endfor %}
+
+        {% if plan.isExecutable %}
+            <button class="button" type="submit">
+                {{ 'control.execute'|trans({'%count%': plan.count}) }}
+            </button>
+        {% else %}
+            {# Kein ausführbares Gerät: Die Schaltfläche bleibt aus und sagt warum. #}
+            <button class="button" type="submit" disabled>{{ 'control.execute_none'|trans }}</button>
+            <p class="hint">{{ 'control.execute_none_help'|trans }}</p>
+        {% endif %}
+    </form>
+</div>

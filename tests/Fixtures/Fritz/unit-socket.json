@@ -1,0 +1,9 @@
+{
+    "UID": "00000 0000003",
+    "unitType": "avmPlugSocket",
+    "isConnected": true,
+    "name": "Steckdose Flur",
+    "interfaces": {
+        "onOffInterface": {"active": true, "state": "valid"}
+    }
+}

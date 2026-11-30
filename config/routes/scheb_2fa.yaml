@@ -1,0 +1,6 @@
+# Formular und Prüfung liegen auf derselben Adresse — wie bei der Anmeldung auch. Die
+# Firewall fängt das Absenden ab, das Anzeigen geht an den Formular-Controller des Bundles.
+2fa_login:
+    path: /anmelden/zweiter-faktor
+    controller: scheb_two_factor.form_controller::form
+    methods: [GET, POST]

@@ -1,0 +1,68 @@
+{#
+    Der Verlauf eines Raums über einen gewählten Zeitraum.
+
+    Ist, Soll und Heizintervalle stehen in einer Darstellung, weil erst der Zusammenhang
+    die Aussage ergibt: wann die Heizung lief und was sie bewirkt hat. Drei Bilder
+    nebeneinander beantworten die Frage nicht.
+
+    Die Zeitraumwahl gehört hierher und nicht auf die Zustandsseite. Sie betrifft den
+    Verlauf; auf der Zustandsseite lüde sie auch den Zustand und die Abrechnung neu.
+
+    room         Room
+    period       AnalysisPeriod
+    presets      wählbare Zeiträume
+    chart        RoomChart
+    metrics      RoomComparison oder nichts
+    intervals    die Heizintervalle im Zeitraum
+    yearsNeeded  Tage, ab denen der Vorjahresvergleich möglich wird
+    now          Zeitpunkt der Anzeige
+#}
+{% extends 'layout/app.html.twig' %}
+
+{% block title %}{{ 'room_detail.history'|trans }} · {{ room.name }} · {{ 'app.name'|trans }}{% endblock %}
+
+{% block content %}
+    {{ include('layout/page-header.html.twig', {
+        title: 'room_detail.history'|trans,
+        lead: room.name,
+    }) }}
+
+    {{ include('room/_subnav.html.twig', {room: room, current: 'history'}) }}
+
+    {# Dieselbe Auswahl wie in der Auswertung — einmal gebaut, überall verwendet. Die freie
+       Wahl gehört dazu: Der Verlauf beantwortet die Frage „wie war es im letzten Januar",
+       und diesen Zeitraum nennt keine der festen Stufen. Der Aufruf nimmt ihn ohnehin an;
+       ohne die beiden Datumsfelder stünde in der Auswahl die erste Stufe, während darunter
+       ein anderer Zeitraum gezeichnet wäre. #}
+    {{ include('components/period-select.html.twig', {
+        action: path('room_history', {id: room.id}),
+        id: 'room-period',
+        presets: presets,
+        period: period,
+        timezone: room.property.timezone,
+        dates: true,
+    }) }}
+
+    {{ include('room/_chart.html.twig', {chart: chart, room: room, now: now}) }}
+
+    {% if metrics %}
+        {{ include('room/_metrics.html.twig', {metrics: metrics, period: period}) }}
+    {% endif %}
+
+    {{ include('room/_intervals.html.twig', {intervals: intervals}) }}
+
+    <p class="section-label">{{ 'room_detail.coming'|trans }}</p>
+
+    {# Platzhalter für Vorjahresvergleich und Wetter: Sie nennen, was fehlt, und zeigen
+       keine erfundene Zahl. #}
+
+    {{ include('components/empty-state.html.twig', {
+        title: 'room_detail.last_year.title'|trans,
+        text: 'room_detail.last_year.text'|trans({'%days%': yearsNeeded}),
+    }) }}
+
+    {{ include('components/empty-state.html.twig', {
+        title: 'room_detail.weather.title'|trans,
+        text: 'room_detail.weather.text'|trans,
+    }) }}
+{% endblock %}

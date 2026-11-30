@@ -1,0 +1,80 @@
+# Baut den mitgelieferten Stapel.
+#
+# Der Weg, den ein Fremdnutzer geht, ist der Docker-Stapel. Ein Fehler im Dockerfile fällt
+# in der Testreihe nie auf — sie läuft gegen eine fertige Umgebung, nicht gegen das
+# Abbild. Dieser Lauf ist die einzige Stelle, an der ein kaputter Bau auffällt, bevor
+# jemand ihn benutzt.
+name: Docker
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'Dockerfile'
+      - 'compose.yaml'
+      - 'docker/**'
+      - 'composer.json'
+      - 'composer.lock'
+      - 'importmap.php'
+      - 'assets/**'
+      - '.github/workflows/docker.yml'
+  pull_request:
+    paths:
+      - 'Dockerfile'
+      - 'compose.yaml'
+      - 'docker/**'
+      - 'composer.json'
+      - 'composer.lock'
+      - 'importmap.php'
+      - 'assets/**'
+      - '.github/workflows/docker.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: docker-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Abbild bauen
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Quellcode holen
+        uses: actions/checkout@v5
+
+      - name: Buildx einrichten
+        uses: docker/setup-buildx-action@v3
+
+      # Beide Ziele werden gebaut: "app" trägt PHP und die Konsole, "web" den Webserver
+      # mit den übersetzten Assets. Ein Fehler kann in jedem der beiden stecken.
+      - name: Anwendung bauen
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          target: app
+          push: false
+          cache-from: type=gha,scope=app
+          cache-to: type=gha,mode=max,scope=app
+
+      - name: Webserver bauen
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          target: web
+          push: false
+          cache-from: type=gha,scope=web
+          cache-to: type=gha,mode=max,scope=web
+
+      # Prüft zugleich, dass die Pflichtangaben aus .env.example wirklich eingefordert
+      # werden: Ohne sie bricht die Auswertung ab, statt still eine Vorgabe zu nehmen.
+      - name: Stapelbeschreibung prüfen
+        env:
+          APP_SECRET: einmalwert-dieses-laufs
+          POSTGRES_PASSWORD: einmalwert-dieses-laufs
+          WEBAUTHN_RP_ID: localhost
+        run: docker compose config --quiet

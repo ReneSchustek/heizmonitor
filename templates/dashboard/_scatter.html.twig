@@ -1,0 +1,52 @@
+{#
+    Heizbedarf gegen Heizdauer, ein Punkt je Tag.
+
+    Das Bild trennt kaltes Wetter von auffälligem Verhalten. Liegen die Tage auf einer
+    steigenden Linie, folgt die Heizung dem Wetter. Ein Punkt weit oben links ist ein Tag,
+    an dem lange geheizt wurde, ohne dass es draußen kalt war.
+
+    Es steht hier eine Beobachtung und keine Erklärung. Ein solcher Tag kann ein offenes
+    Fenster gewesen sein oder Besuch, der es warm mochte.
+
+    scatter     ActivityScatter
+    hasWeather  ob für den Zeitraum überhaupt Wetterdaten vorliegen
+#}
+<div class="card">
+    <p class="section-label">{{ icon('chart-simple') }}{{ 'dashboard.scatter.title'|trans }}</p>
+
+    {% if scatter.isEmpty %}
+        {# Ohne Wetterwerte gibt es keinen Heizbedarf, gegen den sich etwas auftragen ließe —
+           und eine leere Fläche wäre keine Auskunft darüber, warum. #}
+        <p class="hint">
+            {{ (hasWeather ? 'dashboard.scatter.no_days' : 'dashboard.scatter.no_weather')|trans }}
+        </p>
+
+        {% if not hasWeather and is_granted('ROLE_ADMIN') %}
+            <a class="button button--secondary" href="{{ path('weather') }}">{{ 'dashboard.scatter.setup'|trans }}</a>
+        {% endif %}
+    {% else %}
+        {% set dots = [] %}
+        {% for dot in scatter.dots %}
+            {% set dots = dots|merge([{
+                x: dot.x,
+                y: dot.y,
+                title: 'dashboard.scatter.dot'|trans({
+                    '%day%': dot.day|local_date,
+                    '%degrees%': dot.degreeDays|decimal(1),
+                    '%hours%': dot.hours|decimal(1),
+                }),
+            }]) %}
+        {% endfor %}
+
+        {{ include('components/scatter-chart.html.twig', {
+            dots: dots,
+            label: 'dashboard.scatter.label'|trans,
+            legend: [
+                'dashboard.scatter.axis_x'|trans({'%value%': scatter.highestDegreeDays|decimal(1)}),
+                'dashboard.scatter.axis_y'|trans({'%value%': scatter.highestHours|decimal(1)}),
+            ],
+        }) }}
+
+        <p class="hint">{{ 'dashboard.scatter.help'|trans }}</p>
+    {% endif %}
+</div>

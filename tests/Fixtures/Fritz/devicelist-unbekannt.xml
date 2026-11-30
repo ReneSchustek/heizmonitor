@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Geräteliste mit Sollwerten, die die Box nicht dokumentiert, anonymisiert.
+
+    Gültig sind 16 bis 56 (8 bis 28 Grad in halben Schritten) sowie die Zustände 253 und 254.
+    255 und 100 liegen außerhalb — halbiert ergäben sie 127,5 und 50 Grad, und beides sähe
+    aus wie eine Temperatur.
+-->
+<devicelist version="1" fwversion="7.57">
+    <device identifier="00000 0000003" id="18" functionbitmask="320" fwversion="05.16" manufacturer="AVM" productname="Thermostat 301">
+        <present>1</present>
+        <txbusy>0</txbusy>
+        <name>Regler Unbekannt</name>
+        <battery>80</battery>
+        <batterylow>0</batterylow>
+        <temperature>
+            <celsius>215</celsius>
+            <offset>0</offset>
+        </temperature>
+        <hkr>
+            <tist>43</tist>
+            <tsoll>255</tsoll>
+            <absenk>34</absenk>
+            <komfort>42</komfort>
+            <lock>0</lock>
+            <devicelock>0</devicelock>
+            <errorcode>0</errorcode>
+            <windowopenactiv>0</windowopenactiv>
+            <battery>80</battery>
+        </hkr>
+    </device>
+    <device identifier="00000 0000004" id="19" functionbitmask="320" fwversion="05.16" manufacturer="AVM" productname="Thermostat 301">
+        <present>1</present>
+        <txbusy>0</txbusy>
+        <name>Regler Außerhalb</name>
+        <battery>75</battery>
+        <batterylow>0</batterylow>
+        <temperature>
+            <celsius>220</celsius>
+            <offset>0</offset>
+        </temperature>
+        <hkr>
+            <tist>44</tist>
+            <tsoll>100</tsoll>
+            <absenk>34</absenk>
+            <komfort>42</komfort>
+            <lock>0</lock>
+            <devicelock>0</devicelock>
+            <errorcode>0</errorcode>
+            <windowopenactiv>0</windowopenactiv>
+            <battery>75</battery>
+        </hkr>
+    </device>
+</devicelist>

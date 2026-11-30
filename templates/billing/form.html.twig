@@ -1,0 +1,31 @@
+{#
+    Eine Abrechnungsperiode anlegen oder ändern.
+
+    Der Vorschlag steht bereits in den Feldern: gleiche Länge, direkt anschließend. Er ist
+    ein Vorschlag — wer andere Termine hat, überschreibt ihn.
+#}
+{% extends 'layout/app.html.twig' %}
+
+{% block title %}{{ 'billing.title'|trans }} · {{ 'app.name'|trans }}{% endblock %}
+
+{% block content %}
+    {{ include('layout/page-header.html.twig', {
+        title: period.id ? period.name : 'billing.period.new'|trans,
+        lead: period.unit.name,
+    }) }}
+
+    <div class="card">
+        <p class="hint">{{ 'billing.period.inclusive'|trans }}</p>
+    </div>
+
+    <div class="card">
+        {{ form_start(form) }}
+        {{ form_widget(form) }}
+
+        <div class="structure-actions">
+            <button class="button" type="submit">{{ 'structure.save'|trans }}</button>
+            <a class="button button--secondary" href="{{ path('billing') }}">{{ 'structure.cancel'|trans }}</a>
+        </div>
+        {{ form_end(form) }}
+    </div>
+{% endblock %}

@@ -1,0 +1,23 @@
+{% extends 'layout/app.html.twig' %}
+
+{% block title %}{{ 'two_factor.totp.enable'|trans }} · {{ 'app.name'|trans }}{% endblock %}
+
+{% block content %}
+    {{ include('layout/page-header.html.twig', {
+        title: 'two_factor.totp.enable'|trans,
+        lead: 'two_factor.totp.setup_lead'|trans,
+    }) }}
+
+    <div class="card">
+        <img class="qr-code" src="{{ qr_code }}" alt="{{ 'two_factor.totp.qr_alt'|trans }}" width="220" height="220">
+        <p class="hint">{{ 'two_factor.totp.manual'|trans }}</p>
+        <p><code>{{ secret }}</code></p>
+    </div>
+
+    <div class="card">
+        {{ form_start(form) }}
+        {{ form_widget(form) }}
+        <button class="button" type="submit">{{ 'two_factor.totp.confirm'|trans }}</button>
+        {{ form_end(form) }}
+    </div>
+{% endblock %}

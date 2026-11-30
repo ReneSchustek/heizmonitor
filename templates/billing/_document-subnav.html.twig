@@ -1,0 +1,32 @@
+{#
+    Die Seiten eines Abrechnungsdokuments.
+
+    Es steht nur, was es gibt. Eine Seite ohne gefundene Angabe erscheint nicht — sie
+    führte auf eine Maske ohne Inhalt und behauptete, dort sei etwas zu prüfen.
+
+    document  BillingDocument
+    pages     list<ReviewPage>
+    current   die Seitenzahl, 'added' oder nichts für die Übersicht
+#}
+{% set entries = [{
+    href: path('billing_document_show', {id: document.id}),
+    label: 'billing.document.section.overview'|trans,
+    current: current is null,
+}] %}
+
+{% for reviewPage in pages %}
+    {% set entries = entries|merge([{
+        href: reviewPage.isAdded
+            ? path('billing_document_added', {id: document.id})
+            : path('billing_document_page', {id: document.id, page: reviewPage.page}),
+        label: reviewPage.isAdded
+            ? 'billing.document.added_values'|trans
+            : 'billing.document.page'|trans({'%page%': reviewPage.page}),
+        current: current is same as(reviewPage.isAdded ? 'added' : reviewPage.page),
+    }]) %}
+{% endfor %}
+
+{{ include('components/subnav.html.twig', {
+    label: 'billing.document.sections'|trans,
+    entries: entries,
+}) }}

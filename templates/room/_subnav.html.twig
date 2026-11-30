@@ -1,0 +1,17 @@
+{#
+    Die Seiten eines Raums.
+
+    Drei Fragen, drei Seiten: „Wie ist es gerade?", „Wie war es?" und „Was rechnet der
+    Abrechner ab?".
+
+    room     Room
+    current  'state', 'history' oder 'billing'
+#}
+{{ include('components/subnav.html.twig', {
+    label: 'room_detail.sections'|trans,
+    entries: [
+        { href: path('room_detail', {id: room.id}), label: 'room_detail.state'|trans, current: current == 'state' },
+        { href: path('room_history', {id: room.id}), label: 'room_detail.history'|trans, current: current == 'history' },
+        { href: path('room_billing', {id: room.id}), label: 'room_detail.billing.title'|trans, current: current == 'billing' },
+    ],
+}) }}

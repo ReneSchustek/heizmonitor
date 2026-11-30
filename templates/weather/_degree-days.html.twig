@@ -1,0 +1,101 @@
+{#
+    Verbrauch je Heizgradtag, je Raum und Abrechnungsperiode.
+
+    Die Zahl, die einen kalten von einem verschwenderischen Winter unterscheidet. Ohne
+    vollständige Wetterreihe entsteht sie nicht: Heizgradtage aus zweihundert von
+    dreihundertfünfundsechzig Tagen sähen aus wie eine Jahressumme.
+
+    Das Verfahren und die verwendeten Grenzwerte stehen dabei — zwei Zahlen aus
+    verschiedenen Heizgrenzen sind nicht vergleichbar.
+
+    table  DegreeDayTable
+#}
+<div class="card">
+    <p class="section-label">{{ table.unit.name }}</p>
+
+    {% if table.isEmpty %}
+        <p class="hint">{{ 'consumption.no_periods'|trans }}</p>
+    {% elseif not table.hasWeather %}
+        <p class="notice">{{ 'weather.no_period_data'|trans }}</p>
+    {% else %}
+        <p class="hint">{{ 'weather.method'|trans({
+            '%limit%': table.heatingLimit|temperature,
+            '%reference%': table.reference|temperature,
+        }) }}</p>
+
+        {# Die Heizgradtage je Periode: Wie kalt war das Abrechnungsjahr? #}
+        {{ include('components/bar-chart.html.twig', {
+            label: 'weather.chart_periods'|trans,
+            bars: table.total.cells|map(cell => {
+                value: cell.weather.isEmpty ? null : cell.weather.degreeDays,
+                label: cell.period.name,
+                title: cell.period.name ~ ': ' ~ ('weather.degree_days_value'|trans({
+                    '%value%': cell.weather.degreeDays|number_format(1, ',', '.'),
+                })),
+                muted: not cell.weather.isComplete,
+            }),
+        }) }}
+
+        <div class="table-scroll">
+            <table>
+                <thead>
+                    <tr>
+                        <th scope="col">{{ 'meter.reading.room'|trans }}</th>
+                        {% for period in table.periods %}
+                            <th scope="col">{{ period.name }}</th>
+                        {% endfor %}
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <th scope="row">{{ 'weather.degree_days'|trans }}</th>
+                        {% for cell in table.total.cells %}
+                            <td>
+                                {% if cell.hasWeather %}
+                                    {{ 'weather.degree_days_value'|trans({'%value%': cell.weather.degreeDays|number_format(1, ',', '.')}) }}
+                                    {% if not cell.weather.isComplete %}
+                                        {# Eine unvollständige Reihe sieht aus wie ein milder
+                                           Winter. Sie wird gekennzeichnet, nicht ergänzt. #}
+                                        <span class="badge badge--warn">
+                                            {{ 'weather.incomplete'|trans({'%value%': cell.weather.coverage|number_format(0, ',', '.')}) }}
+                                        </span>
+                                    {% endif %}
+                                {% else %}
+                                    <span class="hint">{{ 'weather.none'|trans }}</span>
+                                {% endif %}
+                            </td>
+                        {% endfor %}
+                    </tr>
+
+                    {% for row in [table.total]|merge(table.rows) %}
+                        <tr>
+                            <th scope="row">
+                                {% if row.room %}
+                                    {{ row.room.name }}
+                                {% elseif loop.first %}
+                                    {{ 'weather.whole_unit'|trans }}
+                                {% else %}
+                                    {{ 'meter.device.without_room'|trans }}
+                                {% endif %}
+                            </th>
+
+                            {% for cell in row.cells %}
+                                <td>
+                                    {% if cell.perDegreeDay %}
+                                        {{ cell.perDegreeDay|quantity }}
+                                    {% else %}
+                                        {# Leer ist nicht null: Ohne Ablesung oder ohne
+                                           vollständige Wetterreihe gibt es keine Kennzahl. #}
+                                        <span class="hint">{{ 'weather.no_ratio'|trans }}</span>
+                                    {% endif %}
+                                </td>
+                            {% endfor %}
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <p class="hint">{{ 'weather.ratio_hint'|trans }}</p>
+    {% endif %}
+</div>

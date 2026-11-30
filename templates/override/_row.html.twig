@@ -1,0 +1,43 @@
+{#
+    Eine Auszeit in der Liste.
+
+    Ein offener Hinweis steht ganz oben und nicht am Rand: Eine Absenkung, die niemand
+    beendet hat, soll niemand übersehen.
+
+    override  TemporaryOverride
+    property  Property
+    now       der Augenblick, gegen den die Restdauer gerechnet wird
+#}
+<div class="card">
+    <p class="section-label">
+        <a href="{{ path('override_show', {id: override.id}) }}">{{ override.name }}</a>
+        <span class="badge">{{ override.kind.label|trans }}</span>
+        <span class="badge">{{ override.state.label|trans }}</span>
+    </p>
+
+    {% if override.hasOpenNotice %}
+        <p class="badge badge--warn">{{ override.notice|trans }}</p>
+    {% endif %}
+
+    <dl class="detail-rows">
+        <dt>{{ 'override.period'|trans }}</dt>
+        <dd>
+            {{ override.startsAt|local_datetime(property.timezone) }} –
+            {{ override.endsAt|local_datetime(property.timezone) }}
+        </dd>
+
+        <dt>{{ 'override.value'|trans }}</dt>
+        <dd>
+            {% if override.isRelative %}
+                {{ 'override.relative_value'|trans({'%delta%': override.delta|decimal}) }}
+            {% else %}
+                {{ override.celsius|temperature }}
+            {% endif %}
+        </dd>
+
+        {% if override.state.isDeviating and override.endsAt > now %}
+            <dt>{{ 'override.remaining'|trans }}</dt>
+            <dd>{{ override.endsAt|remaining(now) }}</dd>
+        {% endif %}
+    </dl>
+</div>

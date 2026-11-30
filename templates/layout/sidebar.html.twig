@@ -1,0 +1,181 @@
+{#
+    Seitenleiste: Name oben, das Menü nach Tätigkeit gegliedert, Nebensächliches unten
+    abgesetzt.
+
+    Gegliedert und nicht aufgezählt. Siebenunddreißig Einträge in einer Liste sind kein
+    Menü, sondern ein Verzeichnis: Wer einen sucht, liest von oben. Die Gruppen folgen dem,
+    was jemand gerade tut — nicht der Reihenfolge, in der die Seiten entstanden sind.
+
+    Die Gruppe der aufgerufenen Seite steht offen, die übrigen zugeklappt. Das erledigt
+    `<details>` und damit der Browser; ohne eine Zeile JavaScript, und ohne dass eine
+    zugeklappte Gruppe für eine Sprachausgabe verschwindet.
+
+    Der aktive Punkt ist gefüllt und trägt `aria-current` — er ist damit nicht allein über
+    die Farbe erkennbar.
+
+    Es steht hier nur, was es auch gibt. Ein Menüpunkt, der auf eine leere Seite führt,
+    verspricht etwas, das die Anwendung nicht hält.
+#}
+{% set current = app.request ? app.request.attributes.get('_route') : null %}
+
+{# Auswertungen liest auch ein Betrachter. Alles, was verstellt oder verwaltet, gehört dem
+   Verwalter — ein Betrachter sähe dort Punkte, die ihm die Zugriffsregel gleich darauf
+   wieder verwehrt. #}
+{% set groups = [
+    {
+        label: 'nav.group.overview'|trans,
+        entries: [
+            { route: 'dashboard', icon: 'house', label: 'nav.overview'|trans },
+            { route: 'heating', icon: 'fire', label: 'nav.heating'|trans },
+            { route: 'analysis', icon: 'chart-line', label: 'nav.analysis'|trans },
+        ],
+    },
+] %}
+
+{% if is_granted('ROLE_ADMIN') %}
+    {% set groups = groups|merge([
+        {
+            label: 'nav.group.plant'|trans,
+            entries: [
+                { route: 'structure', icon: 'sitemap', label: 'nav.structure'|trans },
+                { route: 'properties', icon: 'building', label: 'nav.properties'|trans },
+                { route: 'connections', icon: 'plug', label: 'nav.connections'|trans },
+                { route: 'devices', icon: 'temperature-half', label: 'nav.devices'|trans },
+                { route: 'device_groups', icon: 'object-group', label: 'nav.device_groups'|trans },
+                { route: 'weather', icon: 'cloud-sun', label: 'nav.weather'|trans },
+            ],
+        },
+        {
+            label: 'nav.group.control'|trans,
+            entries: [
+                { route: 'control', icon: 'sliders', label: 'nav.control'|trans },
+                { route: 'schedules', icon: 'clock', label: 'nav.schedules'|trans },
+                { route: 'heating_profiles', icon: 'gauge', label: 'nav.heating_profiles'|trans },
+                { route: 'overrides', icon: 'suitcase-rolling', label: 'nav.overrides'|trans },
+                { route: 'control_history', icon: 'clock-rotate-left', label: 'nav.control_history'|trans },
+            ],
+        },
+        {
+            label: 'nav.group.billing'|trans,
+            entries: [
+                { route: 'billing', icon: 'file-invoice', label: 'nav.billing'|trans },
+                { route: 'billing_documents', icon: 'file-pdf', label: 'nav.billing_documents'|trans },
+                { route: 'meter_devices', icon: 'gauge', label: 'nav.meter_devices'|trans },
+                { route: 'consumption_comparison', icon: 'chart-column', label: 'nav.consumption'|trans },
+                { route: 'divergence', icon: 'scale-balanced', label: 'nav.divergence'|trans },
+                { route: 'forecast', icon: 'arrow-trend-up', label: 'nav.forecast'|trans },
+                { route: 'cost_trend', icon: 'euro-sign', label: 'nav.cost_trend'|trans },
+                { route: 'simulation', icon: 'flask', label: 'nav.simulation'|trans },
+                { route: 'water', icon: 'droplet', label: 'nav.water'|trans },
+                { route: 'review', icon: 'magnifying-glass-dollar', label: 'nav.review'|trans },
+                { route: 'property_billing', icon: 'city', label: 'nav.property_billing'|trans },
+            ],
+        },
+        {
+            label: 'nav.group.watch'|trans,
+            entries: [
+                { route: 'anomalies', icon: 'triangle-exclamation', label: 'nav.anomalies'|trans },
+                { route: 'notifications', icon: 'bell', label: 'nav.notifications'|trans },
+                { route: 'automations', icon: 'robot', label: 'nav.automations'|trans },
+                { route: 'webhooks', icon: 'satellite-dish', label: 'nav.webhooks'|trans },
+                { route: 'operations', icon: 'heart-pulse', label: 'nav.operations'|trans },
+            ],
+        },
+        {
+            label: 'nav.group.data'|trans,
+            entries: [
+                { route: 'data_stock', icon: 'database', label: 'nav.data_stock'|trans },
+                { route: 'exports', icon: 'file-export', label: 'nav.exports'|trans },
+                { route: 'backups', icon: 'floppy-disk', label: 'nav.backups'|trans },
+                { route: 'api_tokens', icon: 'key', label: 'nav.api'|trans },
+            ],
+        },
+    ]) %}
+{% endif %}
+
+{% set administration = [{ route: 'profile', icon: 'user', label: 'nav.profile'|trans }] %}
+
+{% if is_granted('ROLE_ADMIN') %}
+    {% set administration = administration|merge([
+        { route: 'settings', icon: 'gear', label: 'nav.settings'|trans },
+        { route: 'audit_log', icon: 'clipboard-list', label: 'nav.audit_log'|trans },
+    ]) %}
+{% endif %}
+
+{% set groups = groups|merge([{ label: 'nav.group.administration'|trans, entries: administration }]) %}
+
+<div class="sidebar">
+    <a class="sidebar__brand" href="{{ path('dashboard') }}">
+        {{ include('layout/brand-mark.html.twig') }}
+        <span>{{ 'app.name'|trans }}</span>
+    </a>
+
+    {# Auf schmalen Bildschirmen steht das Menü hinter dem Hamburger, sonst schöbe es den Inhalt
+       aus dem Bild. Ein Ankreuzfeld trägt den Zustand: Die Anwendung bleibt ohne JavaScript
+       bedienbar, und jeder Seitenwechsel schließt das Menü von selbst. #}
+    <input class="sidebar__toggle visually-hidden" type="checkbox" id="sidebar-toggle">
+    <label class="sidebar__hamburger" for="sidebar-toggle" title="{{ 'nav.menu'|trans }}">
+        {{ icon('bars') }}
+        <span class="visually-hidden">{{ 'nav.menu'|trans }}</span>
+    </label>
+
+    <div class="sidebar__panel">
+    {# Erst ab dem zweiten Objekt gibt es etwas zu wählen. Wer eines führt — der Normalfall
+       — sieht hier nichts, und das ist die richtige Menge Mandantenführung für ihn. #}
+    {% if app.user and property_choices() is not empty %}
+        <form class="sidebar__property" method="post" action="{{ path('property_select') }}">
+            <label class="visually-hidden" for="property-choice">{{ 'property.choose'|trans }}</label>
+            <select id="property-choice" name="property">
+                {% for choice in property_choices() %}
+                    <option value="{{ choice.id }}"{{ current_property() and current_property().id == choice.id ? ' selected' : '' }}>
+                        {{ choice.name }}
+                    </option>
+                {% endfor %}
+            </select>
+            <input type="hidden" name="_token" value="{{ csrf_token('property_select') }}">
+            <button class="button button--secondary" type="submit">{{ 'property.select'|trans }}</button>
+        </form>
+    {% endif %}
+
+    <nav class="sidebar__nav" aria-label="{{ 'nav.label'|trans }}">
+        {% for group in groups %}
+            {% set holdsCurrent = group.entries|filter(entry => entry.route == current)|length > 0 %}
+
+            {# Die Hilfe steht in keiner Gruppe, deshalb bleibt dort die erste offen: Eine
+               Seitenleiste, in der alles zugeklappt ist, sieht aus wie eine ohne Menü. #}
+            <details class="sidebar__group"{{ holdsCurrent or (current == 'help' and loop.first) ? ' open' : '' }}>
+                <summary class="sidebar__group-title">{{ group.label }}</summary>
+
+                {% for entry in group.entries %}
+                    <a class="sidebar__link{{ current == entry.route ? ' sidebar__link--active' : '' }}"
+                       href="{{ path(entry.route) }}"
+                       {%- if current == entry.route %} aria-current="page"{% endif %}>
+                        <span class="sidebar__glyph">{{ icon(entry.icon) }}</span>
+                        <span>{{ entry.label }}</span>
+                    </a>
+                {% endfor %}
+            </details>
+        {% endfor %}
+    </nav>
+
+    <div class="sidebar__aside">
+        {# Die Hilfe steht unten und für jeden — auch ein Betrachter kommt nicht weiter,
+           wenn er nicht weiß, was eine Zahl bedeutet. #}
+        <a class="sidebar__link{{ current == 'help' ? ' sidebar__link--active' : '' }}"
+           href="{{ path('help') }}"
+           {%- if current == 'help' %} aria-current="page"{% endif %}>
+            <span class="sidebar__glyph">{{ icon('circle-question') }}</span>
+            <span>{{ 'nav.help'|trans }}</span>
+        </a>
+
+        {% if app.user %}
+            <p class="hint">{{ app.user.displayName }}</p>
+            <a class="sidebar__link" href="{{ path('security_logout') }}">
+                <span class="sidebar__glyph">{{ icon('right-from-bracket') }}</span>
+                <span>{{ 'nav.logout'|trans }}</span>
+            </a>
+        {% endif %}
+        {{ include('layout/theme-switch.html.twig') }}
+    </div>
+    </div>
+</div>

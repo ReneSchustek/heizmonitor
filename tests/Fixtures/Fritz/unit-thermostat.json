@@ -1,0 +1,23 @@
+{
+    "UID": "00000 0000001",
+    "unitType": "avmThermostat",
+    "isConnected": true,
+    "name": "Heizung Wohnzimmer",
+    "interfaces": {
+        "thermostatInterface": {
+            "setPointTemperature": {"celsius": 21, "mode": "temperature"},
+            "comfortTemperature": {"celsius": 21, "mode": "temperature"},
+            "reducedTemperature": {"celsius": 17, "mode": "temperature"},
+            "summerPeriod": {"enabled": false},
+            "isHolidayActive": false,
+            "isSummertimeActive": false,
+            "holidayPeriods": {
+                "periods": [
+                    {"startTime": 509760, "endTime": 518400, "deleteAfterEndActive": false}
+                ],
+                "temperature": {"celsius": 16, "mode": "temperature"}
+            },
+            "state": "valid"
+        }
+    }
+}

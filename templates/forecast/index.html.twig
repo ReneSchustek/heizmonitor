@@ -1,0 +1,61 @@
+{#
+    Die Hochrechnung, je Einheit für die zuletzt erfasste Abrechnungsperiode.
+
+    entries  Je Einheit: unit und overview (ForecastOverview oder null)
+#}
+{% extends 'layout/app.html.twig' %}
+
+{% block title %}{{ 'forecast.title'|trans }} · {{ 'app.name'|trans }}{% endblock %}
+
+{% block content %}
+    {{ include('layout/page-header.html.twig', {
+        title: 'forecast.title'|trans,
+        lead: 'forecast.lead'|trans,
+        help: help_topic('forecast'),
+    }) }}
+
+    {% if entries is empty %}
+        {{ include('components/empty-state.html.twig', {
+            title: 'billing.empty.title'|trans,
+            text: 'billing.empty.text'|trans,
+        }) }}
+    {% endif %}
+
+    {% for entry in entries %}
+        <div class="card">
+            <p class="section-label">{{ entry.unit.name }}</p>
+
+            {% if not entry.overview %}
+                <p class="hint">{{ 'consumption.no_periods'|trans }}</p>
+            {% else %}
+                <p class="hint">{{ 'divergence.latest_period'|trans({'%period%': entry.overview.period.name}) }}</p>
+
+                {% if entry.overview.unit.isEmpty %}
+                    {# Ohne Zwischenablesung und ohne abgeschlossenes Vorjahr gibt es nichts
+                       hochzurechnen. Eine Zahl an dieser Stelle wäre erfunden. #}
+                    <p class="notice">{{ 'forecast.nothing_yet'|trans }}</p>
+                {% else %}
+                    <p class="metric forecast-headline">
+                        <span>
+                            {% if entry.overview.unit.spans %}
+                                {{ 'forecast.range'|trans({
+                                    '%from%': entry.overview.unit.lowest.value|quantity,
+                                    '%to%': entry.overview.unit.highest.value|quantity,
+                                }) }}
+                            {% else %}
+                                {{ entry.overview.unit.lowest.value|quantity }}
+                            {% endif %}
+                        </span>
+                        <span class="badge badge--warn">{{ 'forecast.marker'|trans }}</span>
+                    </p>
+                {% endif %}
+
+                <div class="structure-actions">
+                    <a class="button" href="{{ path('forecast_period', {id: entry.overview.period.id}) }}">
+                        {{ 'forecast.open'|trans }}
+                    </a>
+                </div>
+            {% endif %}
+        </div>
+    {% endfor %}
+{% endblock %}

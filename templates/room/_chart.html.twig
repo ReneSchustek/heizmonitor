@@ -1,0 +1,104 @@
+{#
+    Der Verlauf eines Raums: Ist, Soll und Heizintervalle in einer Darstellung.
+
+    Als Zeichnung vom Server und nicht über eine Bibliothek im Browser: Die Seite braucht
+    damit kein Skript, keine fremde Abhängigkeit und keinen Netzabruf zur Laufzeit. Was
+    gezeichnet wird, steht zusätzlich als Tabelle darunter — dieselben Werte, für jede
+    Sprachausgabe lesbar.
+
+    Lücken bleiben Lücken: Jeder Abschnitt einer Linie wird für sich gezeichnet.
+
+    chart  RoomChart
+    room   Room
+    now    Zeitpunkt für noch laufende Intervalle
+#}
+<div class="card">
+    <p class="section-label">{{ 'room_detail.chart'|trans }}</p>
+
+    {% if chart.isEmpty %}
+        <p class="hint">{{ 'room_detail.chart_empty'|trans }}</p>
+    {% else %}
+        <p class="hint">{{ chart.resolution.label|trans }}</p>
+
+        <svg class="chart chart--course" viewBox="0 0 1000 100" preserveAspectRatio="none" role="img"
+             aria-label="{{ 'room_detail.chart_label'|trans({'%room%': room.name}) }}">
+            {# Die Heizintervalle liegen hinter den Linien: Sie sind der Grund, die Linien
+               die Wirkung. Bei Tageswerten trägt das Band den Anteil des Tages in seiner
+               Höhe — über die volle Höhe wären fünfzehn Wintertage ein einziger Block. #}
+            {% for band in chart.bars(now) %}
+                <rect class="chart__interval" x="{{ band.x }}" y="{{ band.y }}"
+                      width="{{ band.width }}" height="{{ band.height }}">
+                    {% if band.share is not null %}
+                        <title>{{ 'room_detail.chart_heated_share'|trans({'%percent%': (band.share * 100)|decimal(0)}) }}</title>
+                    {% endif %}
+                </rect>
+            {% endfor %}
+
+            {# Steueraktionen als senkrechte Marke: Sie erklären einen Sprung in der Kurve. #}
+            {% for mark in chart.marks %}
+                <rect class="chart__action" x="{{ mark.x }}" y="0" width="2" height="100">
+                    <title>{{ mark.action.operation.label|trans }} · {{ mark.action.createdAt|local_datetime }}</title>
+                </rect>
+            {% endfor %}
+
+            {# Es gibt vier Strichmuster in app.css; ab der fünften Reihe wiederholen sie sich. #}
+            {% for series in chart.series %}
+                {% for path in series.paths %}
+                    <polyline class="chart__line chart__line--{{ series.number % 4 }}{{ series.kind == 'target' ? ' chart__line--target' : '' }}"
+                              points="{{ path }}"></polyline>
+                {% endfor %}
+            {% endfor %}
+        </svg>
+
+        <dl class="detail-rows">
+            <dt>{{ 'room_detail.chart_scale'|trans }}</dt>
+            <dd>{{ chart.lowest|temperature }} – {{ chart.highest|temperature }}</dd>
+            <dt>{{ 'room_detail.chart_lines'|trans }}</dt>
+            <dd>
+                {% for series in chart.series %}
+                    <span class="badge">{{ series.name }} · {{ ('metric.' ~ series.kind)|trans }}</span>
+                {% endfor %}
+            </dd>
+        </dl>
+
+        {% if chart.marks is not empty and is_granted('ROLE_ADMIN') %}
+            <p class="section-label">{{ 'room_detail.actions'|trans }}</p>
+            <ul class="list">
+                {% for mark in chart.marks %}
+                    <li>
+                        <a href="{{ path('control_history_detail', {id: mark.action.id}) }}">
+                            {{ mark.action.createdAt|local_datetime }} · {{ mark.action.operation.label|trans }}
+                        </a>
+                    </li>
+                {% endfor %}
+            </ul>
+        {% endif %}
+
+        <details>
+            <summary>{{ 'room_detail.chart_table'|trans }}</summary>
+
+            <div class="table-scroll">
+                <table>
+                    <thead>
+                        <tr>
+                            <th scope="col">{{ 'room_detail.column.moment'|trans }}</th>
+                            <th scope="col">{{ 'room_detail.column.series'|trans }}</th>
+                            <th scope="col">{{ 'room_detail.column.value'|trans }}</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for series in chart.series %}
+                            {% for point in series.points %}
+                                <tr>
+                                    <td>{{ point.moment|local_datetime }}</td>
+                                    <td>{{ series.name }} · {{ ('metric.' ~ series.kind)|trans }}</td>
+                                    <td>{{ point.value|temperature }}</td>
+                                </tr>
+                            {% endfor %}
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </details>
+    {% endif %}
+</div>

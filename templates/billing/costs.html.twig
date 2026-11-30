@@ -1,0 +1,116 @@
+{#
+    Die Kostenposten einer Abrechnungsperiode.
+
+    Der Verbrauch steht getrennt von den Kosten. Er kommt aus den Ablesungen der
+    Erfassungsgeräte und wird nicht in Geld umgerechnet — welcher Anteil der Kosten auf
+    welchen Raum entfällt, entscheidet der Verteilerschlüssel des Abrechners, und den
+    baut diese Anwendung nicht nach.
+
+    Die Aufteilung auf die Räume entsteht nur bei vollständigen Angaben. Fehlt eine,
+    steht dort, welche — und keine geschätzte Zahl.
+
+    period     BillingPeriod
+    costs      list<Cost>
+    breakdown  CostBreakdown
+    split      CostSplit
+    form       Formular für einen neuen Posten
+#}
+{% extends 'layout/app.html.twig' %}
+
+{% block title %}{{ 'billing.cost.title'|trans }} · {{ period.name }} · {{ 'app.name'|trans }}{% endblock %}
+
+{% block content %}
+    {{ include('layout/page-header.html.twig', {
+        title: 'billing.cost.title'|trans,
+        lead: period.name,
+    }) }}
+
+    {{ include('billing/_subnav.html.twig', {period: period, current: 'costs'}) }}
+
+    <div class="card">
+        {% if costs is empty %}
+            <p class="hint">{{ 'billing.cost.none'|trans }}</p>
+        {% else %}
+            <div class="table-scroll">
+                <table>
+                    <thead>
+                        <tr>
+                            <th scope="col">{{ 'billing.cost.name'|trans }}</th>
+                            <th scope="col">{{ 'billing.cost.category'|trans }}</th>
+                            <th scope="col">{{ 'billing.category.kind'|trans }}</th>
+                            <th scope="col">{{ 'billing.cost.amount'|trans }}</th>
+                            <th scope="col">{{ 'billing.origin'|trans }}</th>
+                            <th scope="col">{{ 'control.column.note'|trans }}</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for cost in costs %}
+                            <tr>
+                                <td>{{ cost.name }}</td>
+                                <td>
+                                    {{ cost.category.name }}
+                                    {% if cost.category.distributionKey %}
+                                        <span class="hint">{{ cost.category.distributionKey }}</span>
+                                    {% endif %}
+                                </td>
+                                <td>{{ cost.kind.label|trans }}</td>
+                                <td>{{ cost.amount|money }}</td>
+                                <td>
+                                    {{ cost.origin.label|trans }}
+                                    {% if cost.source %}
+                                        {# Von der Zahl bis zur Seite im Original: Ein Beleg,
+                                           den man nicht aufschlagen kann, ist keiner. #}
+                                        <span class="hint">
+                                            {{ 'billing.source.at'|trans({
+                                                '%page%': cost.source.page,
+                                                '%file%': cost.source.document.originalName,
+                                            }) }}
+                                        </span>
+                                        <a href="{{ path('billing_document_show', {id: cost.source.document.id}) }}">
+                                            {{ 'billing.source.show'|trans }}
+                                        </a>
+                                        {% if cost.source.correctedValue %}
+                                            <span class="badge badge--warn">{{ 'value_source.corrected'|trans }}</span>
+                                            <span class="hint">
+                                                {{ 'value_source.originally'|trans }}
+                                                <span class="key">{{ cost.source.detectedValue }}</span>
+                                            </span>
+                                        {% endif %}
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    {% if not period.isClosed %}
+                                        <div class="structure-actions">
+                                            <a class="button button--secondary" href="{{ path('billing_cost_edit', {id: cost.id}) }}">
+                                                {{ 'structure.edit'|trans }}
+                                            </a>
+                                            <form method="post" action="{{ path('billing_cost_remove', {id: cost.id}) }}">
+                                                <input type="hidden" name="_token" value="{{ csrf_token('billing_cost_remove') }}">
+                                                <button class="button button--secondary" type="submit">{{ 'structure.remove'|trans }}</button>
+                                            </form>
+                                        </div>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% endif %}
+
+        {% if period.isClosed %}
+            <p class="hint">{{ 'billing.period.locked'|trans }}</p>
+        {% else %}
+            <p class="section-label">{{ 'billing.cost.new'|trans }}</p>
+            {{ form_start(form) }}
+            {{ form_widget(form) }}
+            <button class="button" type="submit">{{ 'billing.cost.add'|trans }}</button>
+            {{ form_end(form) }}
+        {% endif %}
+    </div>
+
+    {{ include('cost/_breakdown.html.twig', {breakdown: breakdown}) }}
+
+    {{ include('cost/_split.html.twig', {split: split}) }}
+
+{% endblock %}

@@ -1,0 +1,62 @@
+{#
+    Die Entwicklung eines einzelnen Raums als Linie.
+
+    In der Tabelle des Vergleichs steht je Raum eine Balkengruppe; für einen einzelnen Raum
+    ist die Linie die bessere Auskunft — sie zeigt die Richtung und nicht nur die Höhen.
+
+    Lücken bleiben Lücken. Eine Periode ohne Erfassungsgerät unterbricht die Linie. Eine
+    durchgezogene Linie über eine nicht gemessene Periode behauptete einen Verlauf, den
+    niemand kennt.
+
+    Ein Schätzwert trägt einen offenen Punkt, ein abgelesener einen gefüllten. Wer
+    Farben nicht unterscheidet, liest die Form — und die Tabelle darunter nennt die Zahlen.
+
+    row   ConsumptionRow
+    room  Room
+#}
+{% set measured = row.measured %}
+
+{% if measured|length > 1 %}
+    {% set values = measured|map(cell => cell.total.asNumber) %}
+    {% set highest = max(values) > 0 ? max(values) : 1 %}
+    {% set step = 100 / (row.cells|length - 1) %}
+
+    {# Die Abschnitte trennen sich an jeder nicht gemessenen Periode. #}
+    {% set segments = [] %}
+    {% set current = [] %}
+    {% for cell in row.cells %}
+        {% if cell.isMeasured %}
+            {% set current = current|merge([{
+                x: (loop.index0 * step)|round(2),
+                y: (56 - cell.total.asNumber / highest * 52)|round(2),
+                cell: cell,
+            }]) %}
+        {% else %}
+            {% if current|length > 0 %}
+                {% set segments = segments|merge([current]) %}
+                {% set current = [] %}
+            {% endif %}
+        {% endif %}
+    {% endfor %}
+    {% if current|length > 0 %}
+        {% set segments = segments|merge([current]) %}
+    {% endif %}
+
+    {# Raster 100 × 60: Die Punkte liegen zwischen y = 4 (höchster Wert) und y = 56 (null),
+       die erste Periode links und die letzte rechts am Rand. #}
+    <svg class="chart chart--tall" viewBox="0 0 100 60" preserveAspectRatio="none" role="img"
+         aria-label="{{ 'room_detail.billing.chart_label'|trans({'%room%': room.name}) }}">
+        {% for segment in segments %}
+            {% if segment|length > 1 %}
+                <polyline class="chart__line"
+                          points="{{ segment|map(point => point.x ~ ',' ~ point.y)|join(' ') }}"></polyline>
+            {% endif %}
+
+            {% for point in segment %}
+                <line class="chart__dot{{ point.cell.estimated ? ' chart__dot--estimate' : '' }}" x1="{{ point.x }}" y1="{{ point.y }}" x2="{{ point.x }}" y2="{{ point.y }}">
+                    <title>{{ point.cell.period.name }}: {{ point.cell.total|quantity }}</title>
+                </line>
+            {% endfor %}
+        {% endfor %}
+    </svg>
+{% endif %}

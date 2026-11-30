@@ -1,0 +1,34 @@
+{#
+    Der Zustand der Anlage über den Kacheln.
+
+    Der Fall, für den es diese Zeile gibt, ist der stille. Steht die Abfrage, sehen die
+    Kacheln weiter plausibel aus — sie zeigen eben die zuletzt gespeicherten Werte. Erst
+    hier steht, dass seither nichts hinzugekommen ist.
+
+    state  SystemState
+#}
+{{ include('dashboard/_status-notices.html.twig', {state: state, alarms: not (state.overdue or state.broken is not empty)}) }}
+
+<div class="card">
+    <dl class="detail-rows">
+        <dt>{{ 'dashboard.status.rooms'|trans }}</dt>
+        <dd>{{ state.rooms }}</dd>
+
+        <dt>{{ 'dashboard.status.devices'|trans }}</dt>
+        <dd>{{ state.devices }}</dd>
+
+        <dt>{{ 'dashboard.status.last_success'|trans }}</dt>
+        <dd>
+            {% if state.lastSuccess %}
+                {{ state.lastSuccess|local_datetime }}
+            {% else %}
+                {{ 'dashboard.status.never'|trans }}
+            {% endif %}
+        </dd>
+    </dl>
+
+    {% if not state.isSetUp and is_granted('ROLE_ADMIN') %}
+        <p class="hint">{{ 'dashboard.status.not_set_up'|trans }}</p>
+        <a class="button button--secondary" href="{{ path('connections') }}">{{ 'dashboard.status.to_connections'|trans }}</a>
+    {% endif %}
+</div>

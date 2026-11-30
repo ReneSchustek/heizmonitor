@@ -1,0 +1,42 @@
+{#
+    Die zusammenfassenden Spalten einer Zeile: letzter Wert, Veränderung, Mittel, Trend.
+
+    Ein Prozentwert aus einer Schätzung wird als solcher gekennzeichnet. Er sieht sonst
+    überzeugender aus als seine Grundlage.
+
+    Ohne zwei gemessene Perioden gibt es keine Veränderung — und keine Null, die eine
+    behauptete.
+
+    row  ConsumptionRow
+#}
+<td>{{ row.latest ? row.latest.total|quantity : '' }}</td>
+
+<td>
+    {% if row.recent.isKnown %}
+        {{ 'consumption.change'|trans({'%value%': row.recent.absolute|decimal(0)}) }}
+    {% else %}
+        <span class="hint">{{ 'consumption.no_comparison'|trans }}</span>
+    {% endif %}
+</td>
+
+<td>
+    {% if row.recent.percent is not null %}
+        {{ 'consumption.percent'|trans({'%value%': row.recent.percent|decimal(0)}) }}
+
+        {% set previous = row.measured|length > 1 ? row.measured[row.measured|length - 2] : null %}
+        {% if row.latest and row.latest.changeIsEstimated(previous) %}
+            <span class="badge badge--warn" title="{{ 'consumption.percent_estimated_help'|trans }}">
+                {{ 'consumption.percent_estimated'|trans }}
+            </span>
+        {% endif %}
+    {% else %}
+        <span class="hint">{{ 'consumption.no_percent'|trans }}</span>
+    {% endif %}
+</td>
+
+<td>{{ row.average ? row.average|quantity : '' }}</td>
+
+<td>
+    <span aria-hidden="true">{{ row.trend.glyph }}</span>
+    {{ row.trend.label|trans }}
+</td>

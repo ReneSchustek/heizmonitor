@@ -1,0 +1,22 @@
+framework:
+    rate_limiter:
+        # Ein Konto, egal von wo: fünf Fehlversuche in einer Viertelstunde. Das trifft den,
+        # der ein bestimmtes Konto knacken will, auch wenn er die Adresse wechselt.
+        login_per_account:
+            policy: sliding_window
+            limit: 5
+            interval: '15 minutes'
+
+        # Eine Absenderadresse, egal welches Konto: großzügiger, weil hinter einer Adresse
+        # ein ganzer Haushalt sitzen kann. Trifft den, der viele Konten durchprobiert.
+        login_per_address:
+            policy: sliding_window
+            limit: 25
+            interval: '15 minutes'
+
+        # Die Schnittstelle: 600 Aufrufe je Token und Minute. Das reicht für ein Dashboard,
+        # das jede Sekunde nachfragt, und bremst einen Abzug der ganzen Messreihe.
+        api_per_token:
+            policy: sliding_window
+            limit: 600
+            interval: '1 minute'

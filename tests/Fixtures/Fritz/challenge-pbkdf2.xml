@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Aufgezeichnete Antwort auf die erste Anfrage an login_sid.lua?version=2.
+    Anonymisiert: Salze und Benutzername stammen nicht aus einer echten Anlage.
+-->
+<SessionInfo>
+    <SID>0000000000000000</SID>
+    <Challenge>2$10000$aabbccddeeff0011$2000$1100ffeeddccbbaa</Challenge>
+    <BlockTime>0</BlockTime>
+    <Rights></Rights>
+    <Users>
+        <User last="1">monitor</User>
+    </Users>
+</SessionInfo>

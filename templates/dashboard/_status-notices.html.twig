@@ -1,0 +1,35 @@
+{#
+    Die Meldungen zum Zustand der Anlage.
+
+    Mit `alarms` die dringenden: stehende Abfrage und gestörte Verbindung, die in der Übersicht
+    sichtbar bleiben. Ohne die Batterien, damit nichts doppelt dasteht.
+
+    state   SystemState
+    alarms  ob die dringenden Meldungen dazugehören
+#}
+{% if alarms %}
+{% if state.overdue %}
+    <p class="notice notice--warn" role="alert">
+        {% if state.lastSuccess %}
+            {{ 'dashboard.status.overdue'|trans({'%moment%': state.lastSuccess|local_datetime}) }}
+        {% else %}
+            {{ 'dashboard.status.never_polled'|trans }}
+        {% endif %}
+    </p>
+{% endif %}
+
+{% for connection in state.broken %}
+    <p class="notice notice--error" role="alert">
+        {{ 'dashboard.status.connection_broken'|trans({'%name%': connection.name}) }}
+        {% if is_granted('ROLE_ADMIN') %}
+            <a href="{{ path('connections') }}">{{ 'dashboard.status.to_connections'|trans }}</a>
+        {% endif %}
+    </p>
+{% endfor %}
+{% else %}
+{% for warning in state.batteries %}
+    <p class="notice notice--warn">
+        {{ 'dashboard.status.battery'|trans({'%name%': warning.device.name, '%percent%': warning.percent}) }}
+    </p>
+{% endfor %}
+{% endif %}

@@ -1,0 +1,37 @@
+{#
+    Punkte in einem Raster — wahlweise mit einer Geraden dahinter.
+
+    Das Bild ist die Offenlegung des Verfahrens. Wer sieht, wie weit die Punkte um eine
+    Gerade streuen, sieht, wie belastbar sie ist — besser als jede Zahl es sagen könnte.
+
+    Gezeichnet und nicht gestapelt. Ein Stil am Element entzöge sich der Gestaltungslinie
+    und stünde im dunklen Erscheinungsbild falsch.
+
+    Die Punkte tragen ihren Wert als Titel. Wer mit der Maus darüber geht, liest ihn; die
+    Achsen stehen als Worte darunter, damit eine Sprachausgabe die Zeichnung einordnen kann.
+
+    dots    list<{x: float, y: float, title: string}> bereits auf das Raster gerechnet
+    label   Beschriftung für die Sprachausgabe, bereits übersetzt
+    line    {x1, y1, x2, y2} einer Ausgleichsgeraden; ohne Angabe keine
+    legend  list<string> — die Achsen in Worten
+#}
+<svg class="chart chart--tall" viewBox="0 0 100 60" role="img" aria-label="{{ label }}">
+    {% if line|default(null) is not null %}
+        <line class="chart__line chart__line--target"
+              x1="{{ line.x1 }}" y1="{{ line.y1 }}" x2="{{ line.x2 }}" y2="{{ line.y2 }}"/>
+    {% endif %}
+
+    {% for dot in dots %}
+        <circle class="chart__point" cx="{{ dot.x }}" cy="{{ dot.y }}" r="0.8">
+            <title>{{ dot.title }}</title>
+        </circle>
+    {% endfor %}
+</svg>
+
+{% if legend|default([]) is not empty %}
+    <ul class="chart-legend">
+        {% for entry in legend %}
+            <li>{{ entry }}</li>
+        {% endfor %}
+    </ul>
+{% endif %}

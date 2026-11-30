@@ -1,0 +1,12 @@
+{% extends 'layout/plain.html.twig' %}
+
+{% block title %}{{ 'error.forbidden.title'|trans }} · {{ 'app.name'|trans }}{% endblock %}
+
+{% block content %}
+    {{ include('layout/page-header.html.twig', {
+        title: 'error.forbidden.title'|trans,
+        lead: 'error.forbidden.text'|trans,
+    }) }}
+
+    <a class="button button--secondary" href="{{ path('dashboard') }}">{{ 'error.back'|trans }}</a>
+{% endblock %}

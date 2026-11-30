@@ -1,0 +1,126 @@
+{#
+    Die Ablesungen einer Abrechnungsperiode.
+
+    Ein Schätzwert trägt seine Marke in jeder Zeile.
+
+    Die Summen stehen nicht hier, sondern unter „Verbrauch laut Abrechnung." Es ist
+    dieselbe Abfrage; zwei Kopien derselben Tabelle laufen nach der ersten Änderung
+    auseinander.
+
+    period    BillingPeriod
+    readings  list<MeterReading>
+#}
+{% extends 'layout/app.html.twig' %}
+
+{% block title %}{{ 'meter.reading.title'|trans }} · {{ period.name }} · {{ 'app.name'|trans }}{% endblock %}
+
+{% block content %}
+    {{ include('layout/page-header.html.twig', {
+        title: 'meter.reading.title'|trans,
+        lead: period.name ~ ' · ' ~ period.unit.name,
+    }) }}
+
+    {{ include('billing/_subnav.html.twig', {period: period, current: 'readings'}) }}
+
+    <div class="card">
+        <p class="section-label">{{ 'meter.reading.list'|trans }}</p>
+
+        {% if readings is empty %}
+            <p class="hint">{{ 'meter.reading.none'|trans }}</p>
+        {% else %}
+            <div class="table-scroll">
+                <table>
+                    <thead>
+                        <tr>
+                            <th scope="col">{{ 'meter.reading.device'|trans }}</th>
+                            <th scope="col">{{ 'meter.reading.room'|trans }}</th>
+                            <th scope="col">{{ 'meter.reading.start_value'|trans }}</th>
+                            <th scope="col">{{ 'meter.reading.end_value'|trans }}</th>
+                            <th scope="col">{{ 'meter.reading.consumption'|trans }}</th>
+                            <th scope="col">{{ 'billing.origin'|trans }}</th>
+                            <th scope="col">{{ 'control.column.note'|trans }}</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for reading in readings %}
+                            <tr>
+                                <td>
+                                    <span class="key">{{ reading.device.number }}</span>
+                                    {% if reading.device.label %}
+                                        <span class="hint">{{ reading.device.label }}</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    {{ reading.room ? reading.room.name : 'meter.device.without_room'|trans }}
+                                </td>
+                                <td>{{ reading.startValue ? reading.startValue|quantity : '' }}</td>
+                                <td>{{ reading.endValue ? reading.endValue|quantity : '' }}</td>
+                                <td>
+                                    {{ reading.consumption|quantity }}
+                                    {{ include('meter/_estimate.html.twig', {estimated: reading.estimated}) }}
+                                    {% if reading.hasTenantChange %}
+                                        <span class="badge">{{ 'meter.reading.tenant_change_short'|trans }}</span>
+                                    {% endif %}
+                                    {% if reading.isDeclining %}
+                                        {# Hinterfragt und nicht abgewiesen: Ein
+                                           rückläufiger Stand kann ein Zählerwechsel
+                                           sein, der neue Zähler beginnt bei null. #}
+                                        <span class="badge badge--warn">{{ 'water.declining'|trans }}</span>
+                                    {% endif %}
+                                    {% if reading.contradictsRange %}
+                                        {# Die Differenz der Stände weicht vom ausgewiesenen
+                                           Verbrauch ab. Gemeldet, nicht ersetzt: Die
+                                           Abrechnung nennt diese Zahl, und gegen sie wird
+                                           geprüft. #}
+                                        <span class="badge badge--warn">{{ 'meter.reading.contradiction'|trans }}</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    {{ reading.origin.label|trans }}
+                                    {% if reading.source %}
+                                        <span class="hint">
+                                            {{ 'billing.source.at'|trans({
+                                                '%page%': reading.source.page,
+                                                '%file%': reading.source.document.originalName,
+                                            }) }}
+                                        </span>
+                                        <a href="{{ path('billing_document_show', {id: reading.source.document.id}) }}">
+                                            {{ 'billing.source.show'|trans }}
+                                        </a>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    {% if not period.isClosed %}
+                                        <div class="structure-actions">
+                                            <a class="button button--secondary" href="{{ path('meter_reading_edit', {period: period.id, id: reading.id}) }}">
+                                                {{ 'structure.edit'|trans }}
+                                            </a>
+                                            <form method="post" action="{{ path('meter_reading_remove', {period: period.id, id: reading.id}) }}">
+                                                <input type="hidden" name="_token" value="{{ csrf_token('meter_reading_remove') }}">
+                                                <button class="button button--secondary" type="submit">{{ 'structure.remove'|trans }}</button>
+                                            </form>
+                                        </div>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% endif %}
+
+        <div class="structure-actions">
+            {% if period.isClosed %}
+                <p class="hint">{{ 'billing.period.locked'|trans }}</p>
+            {% else %}
+                <a class="button" href="{{ path('meter_reading_new', {period: period.id}) }}">
+                    {{ 'meter.reading.new'|trans }}
+                </a>
+            {% endif %}
+
+            <a class="button button--secondary" href="{{ path('billing_period_show', {id: period.id}) }}">
+                {{ 'meter.reading.back'|trans }}
+            </a>
+        </div>
+    </div>
+{% endblock %}

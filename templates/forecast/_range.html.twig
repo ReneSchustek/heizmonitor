@@ -1,0 +1,85 @@
+{#
+    Eine Hochrechnung: die Spannweite zuerst, die Verfahren darunter.
+
+    Die Spannweite ist die Auskunft, nicht der Einzelwert. Wenn linear 1.140 und
+    wetterbereinigt 980 Einheiten ergibt, ist der Unterschied die eigentliche Information;
+    eine einzelne Zahl täuschte eine Genauigkeit vor, die es nicht gibt.
+
+    Jede Zahl trägt die Kennzeichnung an sich — nicht als Fußnote und nicht als Farbe:
+    Wer eine Zeile herauskopiert, muss ihr ansehen, was sie ist.
+
+    range  ForecastRange
+    title  Überschrift, bereits übersetzt
+#}
+<div class="forecast-block">
+    <p class="section-label">{{ title }}</p>
+
+    {% if range.isEmpty %}
+        <p class="hint">{{ 'forecast.none'|trans }}</p>
+    {% else %}
+        <p class="metric forecast-headline">
+            <span>
+                {% if range.spans %}
+                    {{ 'forecast.range'|trans({
+                        '%from%': range.lowest.value|quantity,
+                        '%to%': range.highest.value|quantity,
+                    }) }}
+                {% else %}
+                    {{ range.lowest.value|quantity }}
+                {% endif %}
+            </span>
+            <span class="badge badge--warn">{{ 'forecast.marker'|trans }}</span>
+        </p>
+
+        {# Die Spannweite als Bild: Nebeneinander sieht man auf einen Blick, wie weit die
+           Verfahren auseinanderliegen — und genau das ist die Auskunft. #}
+        {{ include('components/bar-chart.html.twig', {
+            label: 'forecast.chart_label'|trans,
+            bars: range.forecasts|map(forecast => {
+                value: forecast.value.asNumber,
+                label: forecast.label|trans,
+                title: (forecast.label|trans) ~ ': ' ~ (forecast.value|quantity) ~ ' (' ~ ('forecast.marker'|trans) ~ ')',
+            }),
+        }) }}
+
+        <div class="table-scroll">
+            <table>
+                <thead>
+                    <tr>
+                        <th scope="col">{{ 'forecast.column.method'|trans }}</th>
+                        <th scope="col">{{ 'forecast.column.value'|trans }}</th>
+                        <th scope="col">{{ 'forecast.column.confidence'|trans }}</th>
+                        <th scope="col">{{ 'forecast.column.basis'|trans }}</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for forecast in range.forecasts %}
+                        <tr>
+                            <td>{{ forecast.label|trans }}</td>
+                            <td>
+                                {{ forecast.value|quantity }}
+                                <span class="badge badge--warn">{{ 'forecast.marker'|trans }}</span>
+                            </td>
+                            <td>{{ forecast.confidence.label|trans }}</td>
+                            <td>
+                                {{ forecast.basis|trans }}
+                                <span class="hint">{{ 'forecast.support'|trans({'%count%': forecast.supportPoints}) }}</span>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% endif %}
+
+    {% if range.refusals is not empty %}
+        {# Ein Verfahren ohne Voraussetzungen liefert keinen Ersatzwert — es sagt, was fehlt. #}
+        <p class="section-label">{{ 'forecast.not_available'|trans }}</p>
+        <dl class="detail-rows">
+            {% for method, reason in range.refusals %}
+                <dt>{{ ('forecast.method.' ~ method)|trans }}</dt>
+                <dd>{{ reason|trans }}</dd>
+            {% endfor %}
+        </dl>
+    {% endif %}
+</div>

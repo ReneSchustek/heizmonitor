@@ -1,0 +1,32 @@
+{#
+    Einen Urlaubszeitraum anlegen.
+
+    Zeiten werden in der Zeitzone des Objekts eingegeben und in UTC gespeichert.
+#}
+{% extends 'layout/app.html.twig' %}
+
+{% block title %}{{ 'override.new_vacation'|trans }} · {{ 'app.name'|trans }}{% endblock %}
+
+{% block content %}
+    {{ include('layout/page-header.html.twig', {
+        title: 'override.new_vacation'|trans,
+        lead: 'override.vacation_lead'|trans,
+    }) }}
+
+    <div class="card">
+        <p class="hint">{{ 'override.schedules_suspended_help'|trans }}</p>
+        <p class="hint">{{ 'override.vacation_in_system_help'|trans }}</p>
+        <p class="hint">{{ 'override.timezone_help'|trans({'%timezone%': property.timezone}) }}</p>
+    </div>
+
+    <div class="card">
+        {{ form_start(form) }}
+        {{ form_widget(form) }}
+
+        <div class="structure-actions">
+            <button class="button" type="submit">{{ 'structure.save'|trans }}</button>
+            <a class="button button--secondary" href="{{ path('overrides') }}">{{ 'structure.cancel'|trans }}</a>
+        </div>
+        {{ form_end(form) }}
+    </div>
+{% endblock %}

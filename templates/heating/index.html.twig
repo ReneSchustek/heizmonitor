@@ -1,0 +1,106 @@
+{#
+    Die Heizzeiten eines Tages, je Raum.
+
+    Die Zeitleiste ist eine Zeichnung und kein gestapelter Kasten: Ein Balken, der über
+    einen Stil am Element positioniert würde, entzöge sich der Gestaltungslinie. Die
+    Zeichnung rechnet in Minuten, die Anzeige entscheidet über die Breite.
+#}
+{% extends 'layout/app.html.twig' %}
+
+{% block title %}{{ 'heating.title'|trans }} · {{ 'app.name'|trans }}{% endblock %}
+
+{% block content %}
+    {{ include('layout/page-header.html.twig', {
+        title: 'heating.title'|trans,
+        lead: property.name,
+    }) }}
+
+    {% if outdated is not empty %}
+        <p class="notice notice--warn" role="alert">{{ 'heating.outdated'|trans }}</p>
+    {% endif %}
+
+    <div class="card">
+        <div class="structure-actions">
+            {# Der Tag ist der des Objekts: In der Zeitzone des Betrachters hieße ein
+               Berliner Heiztag für ein Konto in Lissabon anders. #}
+            <a class="button button--secondary" href="{{ path('heating', {tag: previous|date('Y-m-d', property.timezone)}) }}">
+                {{ 'heating.previous_day'|trans }}
+            </a>
+            <strong>{{ day|local_date(property.timezone) }}</strong>
+            <a class="button button--secondary" href="{{ path('heating', {tag: next|date('Y-m-d', property.timezone)}) }}">
+                {{ 'heating.next_day'|trans }}
+            </a>
+        </div>
+    </div>
+
+    {% if days is empty %}
+        {{ include('components/empty-state.html.twig', {
+            title: 'heating.empty.title'|trans,
+            text: 'heating.empty.text'|trans,
+        }) }}
+    {% endif %}
+
+    {% for entry in days %}
+        <div class="card">
+            <p class="section-label">
+                <a href="{{ path('room_history', {id: entry.room.id, zeitraum: 'heute'}) }}">{{ entry.room.name }}</a>
+            </p>
+
+            {% if entry.isEmpty %}
+                <p class="hint">{{ 'heating.no_intervals'|trans }}</p>
+            {% else %}
+                <p class="metric__label">{{ 'heating.total'|trans }}</p>
+                <p class="metric">{{ 'heating.duration'|trans({'%hours%': (entry.seconds // 3600), '%minutes%': (entry.seconds % 3600) // 60}) }}</p>
+
+                {{ include('heating/_timeline.html.twig', {entry: entry}) }}
+
+                <div class="table-scroll">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th scope="col">{{ 'heating.column.start'|trans }}</th>
+                                <th scope="col">{{ 'heating.column.end'|trans }}</th>
+                                <th scope="col">{{ 'heating.column.duration'|trans }}</th>
+                                <th scope="col">{{ 'heating.column.target'|trans }}</th>
+                                <th scope="col">{{ 'heating.column.device'|trans }}</th>
+                                <th scope="col">{{ 'heating.column.stage'|trans }}</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for interval in entry.intervals %}
+                                <tr>
+                                    <td>{{ interval.startedAt|local_datetime }}</td>
+                                    <td>
+                                        {% if interval.endedAt %}
+                                            {{ interval.endedAt|local_datetime }}
+                                        {% else %}
+                                            <span class="badge">{{ 'heating.running'|trans }}</span>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        {% if interval.seconds is not null %}
+                                            {{ 'heating.duration'|trans({'%hours%': (interval.seconds // 3600), '%minutes%': (interval.seconds % 3600) // 60}) }}
+                                        {% endif %}
+                                        {% if interval.interrupted %}
+                                            <span class="badge badge--warn">{{ 'heating.interrupted'|trans }}</span>
+                                        {% endif %}
+                                    </td>
+                                    <td>{{ interval.targetAverage is null ? '' : interval.targetAverage|temperature }}</td>
+                                    <td>{{ interval.device.name }}</td>
+                                    <td>
+                                        <span class="badge">{{ interval.stage.label|trans }}</span>
+                                        <span class="hint">{{ 'heating.strength'|trans({'%level%': interval.stage.strength}) }}</span>
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+
+                {% if entry.hasInterruption %}
+                    <p class="hint">{{ 'heating.interrupted_hint'|trans }}</p>
+                {% endif %}
+            {% endif %}
+        </div>
+    {% endfor %}
+{% endblock %}

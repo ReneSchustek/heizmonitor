@@ -1,0 +1,75 @@
+{#
+    Eine einzelne Auffälligkeit: Beobachtung, Zahlen, mögliche Erklärungen, Schaltflächen.
+
+    Der Text nennt Messwert und Schwelle. Ein Hinweis ohne beides zwingt zum Nachsehen — und
+    beim nächsten Mal sieht niemand mehr nach.
+
+    Die Erklärungen sind Möglichkeiten. Wer eine Ursache nennt, die er nicht gemessen hat,
+    nimmt dem Leser die Suche ab — an der falschen Stelle.
+
+    anomaly  Anomaly
+#}
+<div class="finding">
+    <div class="finding__head">
+        <span class="badge badge--{{ anomaly.severity.tone }}">{{ anomaly.severity.label|trans }}</span>
+        <span class="badge badge--{{ anomaly.state.tone }}">{{ anomaly.state.label|trans }}</span>
+        <span class="finding__rule">{{ anomaly.kind.label|trans }}</span>
+
+        {% if anomaly.room %}
+            <span class="hint">{{ anomaly.room.name }}</span>
+        {% elseif anomaly.device %}
+            <span class="hint">{{ anomaly.device.name }}</span>
+        {% endif %}
+    </div>
+
+    <p>{{ anomaly.observationText|trans(anomaly.observation) }}</p>
+
+    <p class="hint">
+        {{ 'anomaly.started_at'|trans }}: {{ anomaly.startedAt|local_datetime }}
+        {% if anomaly.stillRuns %}
+            · {{ 'anomaly.still_running'|trans({'%moment%': anomaly.lastSeenAt|local_datetime}) }}
+        {% else %}
+            · {{ 'anomaly.ended_at'|trans({'%moment%': anomaly.endedAt|local_datetime}) }}
+        {% endif %}
+    </p>
+
+    {% if anomaly.thin %}
+        {# Eine Auffälligkeit aus lückenhaften Daten wiegt weniger und muss das sagen. #}
+        <p class="notice">{{ 'anomaly.thin_data'|trans({'%coverage%': anomaly.coverage|decimal(0)}) }}</p>
+    {% endif %}
+
+    <details>
+        <summary>{{ 'anomaly.explanations'|trans }}</summary>
+        <p>{{ anomaly.kind.explanations|trans }}</p>
+    </details>
+
+    {% if anomaly.note %}
+        <p class="hint">{{ 'anomaly.note'|trans }}: {{ anomaly.note }}</p>
+    {% endif %}
+
+    {% if anomaly.handledAt %}
+        <p class="hint">
+            {{ 'anomaly.handled_at'|trans({'%moment%': anomaly.handledAt|local_datetime}) }}
+            {%- if anomaly.handledBy %} · {{ anomaly.handledBy.displayName }}{% endif %}
+        </p>
+    {% endif %}
+
+    {# Zur Kenntnis genommen, erledigt und verworfen sind drei verschiedene Zustände, deshalb
+       drei Schaltflächen. Die Bemerkung ist freiwillig: Wer sie erzwingt, bekommt „ok“ und
+       weiß hinterher nichts. #}
+    <form class="finding__actions" method="post" action="{{ path('anomaly_acknowledge', {id: anomaly.id}) }}">
+        <label class="visually-hidden" for="note-{{ anomaly.id }}">{{ 'anomaly.note'|trans }}</label>
+        <input id="note-{{ anomaly.id }}" type="text" name="note" value="{{ anomaly.note }}"
+               placeholder="{{ 'anomaly.note_placeholder'|trans }}">
+
+        <button class="button button--secondary" type="submit"
+                formaction="{{ path('anomaly_acknowledge', {id: anomaly.id}) }}"
+                {%- if not anomaly.open %} disabled{% endif %}>{{ 'anomaly.acknowledge'|trans }}</button>
+        <button class="button" type="submit"
+                formaction="{{ path('anomaly_resolve', {id: anomaly.id}) }}">{{ 'anomaly.resolve'|trans }}</button>
+        <button class="button button--secondary" type="submit"
+                formaction="{{ path('anomaly_dismiss', {id: anomaly.id}) }}">{{ 'anomaly.dismiss'|trans }}</button>
+
+        <input type="hidden" name="_token" value="{{ csrf_token('anomaly_state') }}">
+    </form>
+</div>

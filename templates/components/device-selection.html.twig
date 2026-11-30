@@ -1,0 +1,72 @@
+{#
+    Die Auswahl, in die eine Steueraktion greift: Zimmer, einzelne Geräte, Gruppen.
+
+    Kacheln im umbrechenden Raster, wie in den Formularen der Auszeiten. Die einzelnen
+    Geräte sind selten gebraucht und stehen deshalb zugeklappt — offen, sobald eins gewählt
+    ist, damit keine Wahl unsichtbar mitgeht.
+
+    rooms       Zimmer zur Wahl
+    groups      Gruppen zur Wahl
+    devices     einzelne Geräte zur Wahl, leer lässt den Block weg
+    selection   die bisherige Wahl mit `rooms`, `groups` und `devices`
+    follows     ob bei Gruppen mit Zimmern der Hinweis steht, dass sie ihnen folgen
+#}
+{% set devices = devices|default([]) %}
+{% set follows = follows|default(false) %}
+
+<fieldset class="choice-field">
+    <legend class="choice-field__legend">{{ 'control.rooms'|trans }}</legend>
+    {% if rooms is empty %}
+        <p class="hint">{{ 'control.no_rooms'|trans }}</p>
+    {% else %}
+        <div class="choice-grid">
+            {% for room in rooms %}
+                <label class="choice-chip">
+                    <input type="checkbox" name="zimmer[]" value="{{ room.id }}"
+                           {{ room.id in selection.rooms|map(r => r.id) ? 'checked' : '' }}>
+                    <span>{{ room.name }}</span>
+                </label>
+            {% endfor %}
+        </div>
+    {% endif %}
+</fieldset>
+
+{% if devices is not empty %}
+    {% set chosen = devices|filter(d => d.id in selection.devices|map(s => s.id))|length %}
+    <details class="choice-field choice-field--collapsible" data-controller="choice-count" data-action="change->choice-count#update"
+             data-choice-count-text-value="{{ 'form.chosen'|trans({'%count%': '%count%'}) }}"{{ chosen > 0 ? ' open' : '' }}>
+        <summary class="choice-field__summary">
+            <span class="choice-field__legend">{{ 'override.devices'|trans }}</span>
+            <span class="badge" data-choice-count-target="count">{{ 'form.chosen'|trans({'%count%': chosen}) }}</span>
+        </summary>
+        <div class="choice-grid">
+            {% for device in devices %}
+                <label class="choice-chip">
+                    <input type="checkbox" name="technik[]" value="{{ device.id }}"
+                           {{ device.id in selection.devices|map(d => d.id) ? 'checked' : '' }}>
+                    <span>{{ device.name }}</span>
+                </label>
+            {% endfor %}
+        </div>
+    </details>
+{% endif %}
+
+{% if groups is not empty %}
+    <fieldset class="choice-field">
+        <legend class="choice-field__legend">{{ 'control.groups'|trans }}</legend>
+        <div class="choice-grid">
+            {% for group in groups %}
+                <label class="choice-chip">
+                    <input type="checkbox" name="gruppen[]" value="{{ group.id }}"
+                           {{ group.id in selection.groups|map(g => g.id) ? 'checked' : '' }}>
+                    <span>
+                        {{ group.name }}
+                        {% if follows and group.rooms is not empty %}
+                            <span class="choice-chip__hint">{{ 'control.group_follows_rooms'|trans }}</span>
+                        {% endif %}
+                    </span>
+                </label>
+            {% endfor %}
+        </div>
+    </fieldset>
+{% endif %}

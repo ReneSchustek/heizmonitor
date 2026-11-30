@@ -1,0 +1,52 @@
+# Messages of the validation rules.
+#
+# The English catalogue carries exactly the keys of the German one. A missing key does not
+# announce itself — Symfony prints the key, and `billing.amount_invalid` below a form field
+# is worse than no message at all.
+#
+# Decimal separator: the English texts use the point, the German ones the comma. The stored
+# value is unaffected — it is a decimal either way.
+
+two_factor:
+    totp:
+        code_format: The code consists of six digits.
+
+property:
+    currency_format: The currency is given as a three-letter code, such as EUR.
+    latitude_format: The latitude is given in degrees with a point as the separator, such as 52.52.
+    longitude_format: The longitude is given in degrees with a point as the separator, such as 13.405.
+
+connection:
+    address_invalid: The address starts with http:// or https:// and contains no spaces.
+    poll_interval_invalid: The interval is given as an ISO 8601 duration, such as PT10M.
+
+schedule:
+    one_scope_only: >-
+        A schedule applies to one device, one room or one group — not to several. Without any
+        assignment it applies to the whole property.
+
+override:
+    bad_period: The end must lie after the start.
+    overlaps: >-
+        A holiday is already planned for this period. Two holidays over the same unit would
+        be a contradiction: which previous state applied at the end could no longer be said.
+    no_end: >-
+        No end can be determined from these details. A duration needs the number of minutes,
+        a point in time needs one that lies after the start.
+
+billing:
+    document:
+        file_missing: Please choose a file.
+        file_type: >-
+            Only PDF files can be read. The content is checked, not the extension.
+    amount_invalid: >-
+        Please enter an amount with at most two decimal places, for example 128.50. A rounded
+        value would not be the amount printed on the statement.
+    quantity_invalid: >-
+        Please enter a quantity, for example 412 or 8.375. What cannot be read as a number
+        would be a consumption you cannot calculate with.
+
+profile:
+    password:
+        wrong: The current password is not correct.
+        too_short: The new password needs at least {{ limit }} characters.

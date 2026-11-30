@@ -1,0 +1,130 @@
+# Prüflauf bei jedem Push und jedem Pull Request.
+#
+# Die Fassungen sind dieselben wie im mitgelieferten Docker-Stapel: PHP 8.5 und
+# PostgreSQL 17. Ein Lauf gegen eine andere Fassung prüft eine Anwendung, die so niemand
+# betreibt.
+name: Prüflauf
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Ein neuer Push auf denselben Zweig macht den laufenden Prüflauf gegenstandslos.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    name: PHP 8.5 · PostgreSQL 17
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: db
+          POSTGRES_PASSWORD: db
+          POSTGRES_DB: db
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U db -d db"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 10
+
+    env:
+      # Ein Wegwerfwert für den Lauf. Der Dienst oben hört auf 127.0.0.1; die Testreihe legt
+      # sich daneben die eigene Datenbank "db_test" an.
+      #
+      # APP_SECRET fehlt hier absichtlich. Eine echte Umgebungsvariable schlägt jede
+      # `.env`-Datei — auch die der Testreihe. Eine Prüfung, die das Umschlüsseln von
+      # Geheimnissen gegen das eingestellte Geheimnis hält, prüfte dann gegen ein anderes
+      # und bekäme die Auskunft für einen veralteten Schlüssel.
+      DATABASE_URL: "postgresql://db:db@127.0.0.1:5432/db?serverVersion=17&charset=utf8"
+
+    steps:
+      - name: Quellcode holen
+        uses: actions/checkout@v5
+
+      # Der Läufer bringt pg_dump 16 mit, der Dienst oben ist PostgreSQL 17 — und ein
+      # älterer pg_dump verweigert einen neueren Server rundheraus. Ohne diesen Schritt
+      # fällt in der Testreihe jede Sicherung aus, und mit ihr die Prüfung, dass eine
+      # Sicherung sich auch wieder einspielen lässt.
+      # Die Paketquelle des Projekts muss dazu erst eingetragen werden: Der Läufer bringt
+      # das Paket von dort zwar mit, führt die Quelle selbst aber nicht.
+      - name: Datenbankwerkzeug zur Fassung des Dienstes
+        env:
+          PGDG_KEY: /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc
+        run: |
+          sudo install -d /usr/share/postgresql-common/pgdg
+          sudo curl -fsSL -o "$PGDG_KEY" https://www.postgresql.org/media/keys/ACCC4CF8.asc
+          echo "deb [signed-by=$PGDG_KEY] https://apt.postgresql.org/pub/repos/apt $(lsb_release -cs)-pgdg main" | sudo tee /etc/apt/sources.list.d/pgdg.list > /dev/null
+          sudo apt-get update
+          sudo apt-get install --yes postgresql-client-17
+          pg_dump --version
+
+      # Die Texterkennung liest abfotografierte Abrechnungen, und die Schrift baut die
+      # Aufnahme, an der die Testreihe das prüft. Ohne beides überspringt sie die
+      # Prüfung stillschweigend — und eine übersprungene Prüfung ist keine.
+      - name: Texterkennung und eine Schrift
+        run: |
+          sudo apt-get install --yes tesseract-ocr tesseract-ocr-deu fonts-dejavu-core
+          tesseract --version | head -1
+
+      - name: PHP einrichten
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.5'
+          extensions: bcmath, ctype, gd, iconv, intl, pdo_pgsql, zip
+          ini-values: memory_limit=512M
+          coverage: none
+          tools: composer:v2
+
+      - name: Zwischenspeicher von Composer
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/composer
+          key: composer-${{ runner.os }}-php8.5-${{ hashFiles('composer.lock') }}
+          restore-keys: composer-${{ runner.os }}-php8.5-
+
+      - name: Abhängigkeiten installieren
+        run: composer install --prefer-dist --no-progress
+
+      - name: Paketangaben prüfen
+        run: composer validate --strict
+
+      - name: Bekannte Sicherheitslücken in Abhängigkeiten
+        run: composer audit
+
+      - name: Stilprüfung
+        run: composer cs-check
+
+      # Die statische Analyse liest den Container mit: Ohne ihn kennt sie weder die
+      # registrierten Dienste noch die Rückgabetypen der Aufrufe darauf.
+      - name: Container aufwärmen und prüfen
+        env:
+          APP_ENV: dev
+          APP_DEBUG: 1
+          APP_SECRET: einmalwert-dieses-laufs
+        run: |
+          php bin/console cache:warmup
+          php bin/console lint:container
+
+      - name: Statische Analyse
+        run: composer phpstan
+
+      - name: Datenbank der Testreihe anlegen
+        run: |
+          php bin/console doctrine:database:create --env=test --if-not-exists
+          php bin/console doctrine:migrations:migrate --no-interaction --env=test
+
+      - name: Testreihe
+        run: composer test

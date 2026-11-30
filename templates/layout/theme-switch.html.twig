@@ -1,0 +1,14 @@
+{#
+    Umschalter für das Erscheinungsbild.
+
+    Der Verweis trägt immer die andere Belegung, die Beschriftung sagt also, wohin man
+    kommt, nicht wo man ist. Ohne Cookie bleibt die Seite hell; der erste Klick legt
+    sich fest.
+#}
+{% set current = app.request ? app.request.cookies.get('theme') : null %}
+{% set target = current == 'dark' ? 'light' : 'dark' %}
+
+<a class="theme-switch" href="{{ path('appearance_switch', {theme: target}) }}">
+    <span aria-hidden="true">{{ target == 'dark' ? '🌙' : '☀' }}</span>
+    <span>{{ ('appearance.' ~ target)|trans }}</span>
+</a>

@@ -1,0 +1,65 @@
+{#
+    Die Hilfe.
+
+    Zwölf Themen auf zwölf Reitern. Zwölf Karten hintereinander wären eine Wand, und ein
+    Inhaltsverzeichnis darüber hülfe beim Finden, nicht beim Lesen. Die Reiterreihe ist
+    beides, Verzeichnis und Umschalter.
+
+    Die Kontexthilfe im Seitenkopf jeder Seite führt auf `/hilfe#hilfe-<thema>`, und das
+    öffnet hier das Thema. Ein Verweis darauf lässt sich weitergeben.
+
+    Ohne CSS stehen alle Themen untereinander da, die Seite bleibt vollständig lesbar.
+
+    topics  list<HelpTopic>
+    source  Adresse des Quelltextes oder nichts
+#}
+{% extends 'layout/app.html.twig' %}
+
+{% block title %}{{ 'help.title'|trans }} · {{ 'app.name'|trans }}{% endblock %}
+
+{% block content %}
+    {{ include('layout/page-header.html.twig', {
+        title: 'help.title'|trans,
+        lead: 'help.lead'|trans,
+    }) }}
+
+    {% set tabs = topics|map(one => {anchor: one.anchor, label: one.title|trans}) %}
+
+    <div class="tabs">
+        {% for topic in topics %}
+            <section class="tabs__panel" id="{{ topic.anchor }}">
+                {{ include('components/tabs.html.twig', {
+                    label: 'help.contents'|trans,
+                    tabs: tabs,
+                    current: topic.anchor,
+                }) }}
+
+                <div class="card">
+                    <p class="section-label">{{ topic.title|trans }}</p>
+                    <p>{{ topic.text|trans }}</p>
+                </div>
+            </section>
+        {% endfor %}
+    </div>
+
+    {# Das Handbuch steht unter den Blättern und nicht auf einem eigenen Reiter: Es gehört
+       zu keinem Thema, sondern zu allen. #}
+    <div class="card">
+        <p class="section-label">{{ 'help.manual.title'|trans }}</p>
+
+        {% if source %}
+            <p>{{ 'help.manual.text'|trans }}</p>
+            <a class="button button--secondary" href="{{ source }}/blob/main/docs/handbuch.md"
+               rel="noopener noreferrer">{{ 'help.manual.open'|trans }}</a>
+        {% else %}
+            {# Ohne eingetragene Adresse steht hier der Pfad im Auslieferungsstand. Ein
+               Verweis ins Leere wäre schlechter als keiner. #}
+            <p>{{ 'help.manual.offline'|trans }}</p>
+            <ul class="list">
+                <li>{{ 'help.manual.handbook'|trans }}</li>
+                <li>{{ 'help.manual.procedures'|trans }}</li>
+                <li>{{ 'help.manual.operations'|trans }}</li>
+            </ul>
+        {% endif %}
+    </div>
+{% endblock %}

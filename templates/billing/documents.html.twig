@@ -1,0 +1,73 @@
+{#
+    Die hochgeladenen Abrechnungen eines Objekts.
+
+    Der Zustand ist die wichtigste Spalte. Ausgewertet heißt: gelesen, aber noch ohne
+    Wirkung. Erst „übernommen" bedeutet, dass Posten daran hängen.
+
+    property   Property
+    documents  list<BillingDocument>
+#}
+{% extends 'layout/app.html.twig' %}
+
+{% block title %}{{ 'billing.document.title'|trans }} · {{ 'app.name'|trans }}{% endblock %}
+
+{% block content %}
+    {{ include('layout/page-header.html.twig', {
+        title: 'billing.document.title'|trans,
+        lead: 'billing.document.lead'|trans,
+        action: {href: path('billing_document_new'), label: 'billing.document.new'|trans},
+    }) }}
+
+    {% if documents is empty %}
+        {{ include('components/empty-state.html.twig', {
+            title: 'billing.document.empty.title'|trans,
+            text: 'billing.document.empty.text'|trans,
+        }) }}
+    {% else %}
+        <div class="card">
+            <div class="table-scroll">
+                <table>
+                    <thead>
+                        <tr>
+                            <th scope="col">{{ 'billing.document.file'|trans }}</th>
+                            <th scope="col">{{ 'billing.document.unit'|trans }}</th>
+                            <th scope="col">{{ 'billing.document.detected_range'|trans }}</th>
+                            <th scope="col">{{ 'billing.document.vendor'|trans }}</th>
+                            <th scope="col">{{ 'billing.state_label'|trans }}</th>
+                            <th scope="col">{{ 'billing.document.uploaded_at'|trans }}</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for document in documents %}
+                            <tr>
+                                <td>
+                                    <a href="{{ path('billing_document_show', {id: document.id}) }}">{{ document.originalName }}</a>
+                                </td>
+                                <td>{{ document.unit.name }}</td>
+                                <td>
+                                    {% if document.detectedStart and document.detectedEnd %}
+                                        {{ document.detectedStart|local_date }} – {{ document.detectedEnd|local_date }}
+                                    {% else %}
+                                        <span class="hint">{{ 'billing.document.not_detected'|trans }}</span>
+                                    {% endif %}
+                                </td>
+                                <td>{{ document.parserName ?? '—' }}</td>
+                                <td><span class="badge">{{ document.state.label|trans }}</span></td>
+                                <td>{{ document.uploadedAt|local_datetime }}</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    {% endif %}
+
+    <div class="card">
+        <p class="section-label">{{ 'billing.document.how.title'|trans }}</p>
+        <p class="hint">{{ 'billing.document.how.text'|trans }}</p>
+
+        <div class="structure-actions">
+            <a class="button button--secondary" href="{{ path('billing') }}">{{ 'billing.back'|trans }}</a>
+        </div>
+    </div>
+{% endblock %}

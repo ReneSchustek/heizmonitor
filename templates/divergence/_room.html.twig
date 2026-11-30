@@ -1,0 +1,84 @@
+{#
+    Ein Raum, zwei Reihen nebeneinander.
+
+    Zwei Spalten, zwei Einheiten, zwei Veränderungsraten. Jede Reihe wird mit sich
+    selbst verglichen, nie mit der anderen. Die Abweichung darunter ist die Differenz zweier
+    Prozentsätze und steht in Prozentpunkten — sie trägt weder Stunden noch
+    Verbrauchseinheiten.
+
+    Der Befund nennt keine Ursache. Er sagt, wie weit die beiden Reihen auseinanderliegen
+    und was das harmlos erklären könnte.
+
+    room  RoomDivergence
+#}
+<div class="divergence-room">
+    <p class="section-label">{{ room.room.name }}</p>
+
+    {% if not room.isComparable %}
+        {# Kein Vergleich ist besser als ein haltloser — und die Anwendung sagt, warum. #}
+        <p class="notice">{{ room.refusal.label|trans({'%percent%': minimumCoverage}) }}</p>
+
+        <dl class="detail-rows">
+            <dt>{{ 'divergence.activity'|trans }}</dt>
+            <dd>
+                {{ 'divergence.hours'|trans({'%hours%': room.activity.hours|decimal(0)}) }}
+                <span class="hint">{{ 'divergence.coverage'|trans({'%percent%': (room.activity.coverage * 100)|decimal(0)}) }}</span>
+            </dd>
+
+            <dt>{{ 'divergence.consumption'|trans }}</dt>
+            <dd>
+                {% if room.consumption and room.consumption.isMeasured %}
+                    {{ room.consumption.total|quantity }}
+                    {{ include('meter/_estimate.html.twig', {estimated: room.consumption.estimated}) }}
+                {% else %}
+                    <span class="hint">{{ 'consumption.unmeasured'|trans }}</span>
+                {% endif %}
+            </dd>
+        </dl>
+    {% else %}
+        <dl class="detail-rows">
+            <dt>{{ 'divergence.activity'|trans }}</dt>
+            <dd>
+                {{ 'divergence.hours'|trans({'%hours%': room.activity.hours|decimal(0)}) }}
+                <span class="key">{{ 'divergence.percent'|trans({'%value%': room.activityChange.percent|decimal(0)}) }}</span>
+                <span class="hint">
+                    {{ 'divergence.own_measurement'|trans }},
+                    {{ 'divergence.coverage'|trans({'%percent%': (room.activity.coverage * 100)|decimal(0)}) }}
+                    {% if room.activity.valveAverage is not null %}
+                        · {{ 'divergence.valve'|trans({'%percent%': room.activity.valveAverage|decimal(0)}) }}
+                    {% endif %}
+                </span>
+                {% if room.activity.isMixed %}
+                    {# Uneinheitlich abgeleitet: Die Erkennung hat sich im Zeitraum geändert. #}
+                    <span class="badge badge--warn">{{ 'divergence.mixed_algorithm'|trans }}</span>
+                {% endif %}
+            </dd>
+
+            <dt>{{ 'divergence.consumption'|trans }}</dt>
+            <dd>
+                {{ room.consumption.total|quantity }}
+                <span class="key">{{ 'divergence.percent'|trans({'%value%': room.consumptionChange.percent|decimal(0)}) }}</span>
+                <span class="hint">
+                    {{ 'divergence.from_bill'|trans({'%period%': room.consumption.period.name}) }}
+                </span>
+                {{ include('meter/_estimate.html.twig', {estimated: room.consumption.estimated}) }}
+                {% if room.hasDeviceChange %}
+                    <span class="badge">{{ 'consumption.device_change'|trans }}</span>
+                {% endif %}
+            </dd>
+
+            <dt>{{ 'divergence.distance'|trans }}</dt>
+            <dd>{{ 'divergence.points'|trans({'%value%': room.divergence|decimal(0)}) }}</dd>
+        </dl>
+
+        <p class="{{ room.verdict.tone }}">
+            <strong>{{ 'divergence.finding'|trans }}</strong> {{ room.verdict.label|trans }}
+
+            {# Zu jedem Befund gehören die möglichen harmlosen Erklärungen. Sie stehen hier
+               und nicht im Kleingedruckten: Ein Befund ohne sie liest sich wie ein Vorwurf. #}
+            {{ room.verdict.explanation|trans }}
+        </p>
+
+        <p class="hint">{{ 'divergence.not_convertible'|trans }}</p>
+    {% endif %}
+</div>

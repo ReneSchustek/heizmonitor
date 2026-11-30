@@ -1,0 +1,42 @@
+{#
+    Die Erfassungsgeräte eines Raums als Kette.
+
+    Ein offenes Ende steht als offenes Ende da. „Seit jeher" und „weiterhin in Betrieb"
+    sind Auskünfte; ein erfundenes Datum an ihrer Stelle sähe vollständig aus und wäre falsch.
+
+    Widersprüche stehen unter der Kette und nicht in einem Protokoll. Wer die Geräte
+    ansieht, soll dort erfahren, dass zwischen zweien Tage ohne Gerät liegen.
+
+    entry     RoomDevices
+    editable  Ob die Kette Bearbeitungswege zeigt. Im Raumdetail nicht.
+#}
+<ol class="device-chain">
+    {% for device in entry.devices %}
+        <li class="device-chain__item">
+            <span class="key">{{ device.number }}</span>
+            <span class="device-chain__kind">{{ device.kind.label|trans }}</span>
+
+            {% if device.label %}
+                <span class="hint">{{ device.label }}</span>
+            {% endif %}
+
+            <span class="device-chain__range">
+                {{ device.installedOn ? device.installedOn|local_date : 'meter.device.since_ever'|trans }}
+                –
+                {{ device.removedOn ? device.removedOn|local_date : 'meter.device.in_service'|trans }}
+            </span>
+
+            {% if editable|default(false) %}
+                <a class="button button--secondary" href="{{ path('meter_device_edit', {id: device.id}) }}">
+                    {{ 'structure.edit'|trans }}
+                </a>
+            {% endif %}
+        </li>
+    {% else %}
+        <li class="device-chain__item">
+            <span class="hint">{{ 'meter.device.none_in_room'|trans }}</span>
+        </li>
+    {% endfor %}
+</ol>
+
+{{ include('meter/_defects.html.twig', {defects: entry.defects}) }}

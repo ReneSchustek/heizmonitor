@@ -1,0 +1,61 @@
+{#
+    Einen Versandweg einrichten oder ändern.
+
+    Das Schlüsselfeld ist immer leer: Ein Feld, das den Schlüssel zurückspielt, ist ein Feld,
+    aus dem er wieder herauskommt. Leer lassen behält den hinterlegten.
+
+    form     Formular
+    kinds    list<NotificationChannelKind>
+    channel  NotificationChannel oder leer beim Anlegen
+#}
+{% extends 'layout/app.html.twig' %}
+
+{% block title %}{{ 'notification.channel.title'|trans }} · {{ 'app.name'|trans }}{% endblock %}
+
+{% block content %}
+    {{ include('layout/page-header.html.twig', {
+        title: (channel ? 'notification.channel.edit' : 'notification.channel.new')|trans,
+        lead: 'notification.channel.lead'|trans,
+    }) }}
+
+    <div class="card">
+        {{ form_start(form) }}
+        {{ form_widget(form) }}
+        <div class="structure-actions">
+            <button class="button" type="submit">{{ 'structure.save'|trans }}</button>
+            <a class="button button--secondary" href="{{ path('notification_channels') }}">{{ 'divergence.back'|trans }}</a>
+        </div>
+        {{ form_end(form) }}
+    </div>
+
+    <div class="card">
+        <p class="section-label">{{ 'notification.channel.kind'|trans }}</p>
+        <dl class="detail-rows">
+            {% for kind in kinds %}
+                <dt>{{ kind.label|trans }}</dt>
+                <dd>{{ kind.help|trans }}</dd>
+            {% endfor %}
+        </dl>
+    </div>
+
+    {% if channel %}
+        <div class="card">
+            <p class="section-label">{{ 'notification.channel.secret'|trans }}</p>
+            <p>{{ (channel.hasSecret ? 'notification.channel.secret_stored' : 'notification.channel.secret_missing')|trans }}</p>
+
+            <div class="structure-actions">
+                {% if channel.hasSecret %}
+                    <form method="post" action="{{ path('notification_channel_forget', {id: channel.id}) }}">
+                        <input type="hidden" name="_token" value="{{ csrf_token('notification_channel_forget') }}">
+                        <button class="button button--secondary" type="submit">{{ 'notification.channel.forget_secret'|trans }}</button>
+                    </form>
+                {% endif %}
+
+                <form method="post" action="{{ path('notification_channel_remove', {id: channel.id}) }}">
+                    <input type="hidden" name="_token" value="{{ csrf_token('notification_channel_remove') }}">
+                    <button class="button button--secondary" type="submit">{{ 'structure.remove'|trans }}</button>
+                </form>
+            </div>
+        </div>
+    {% endif %}
+{% endblock %}

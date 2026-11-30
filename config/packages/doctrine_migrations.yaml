@@ -1,0 +1,6 @@
+doctrine_migrations:
+    migrations_paths:
+        # Der Namensraum ist frei wählbar, soll sich aber von App\Migrations unterscheiden:
+        # Wanderungsklassen werden nicht über den Autoloader geladen.
+        'DoctrineMigrations': '%kernel.project_dir%/migrations'
+    enable_profiler: false

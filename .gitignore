@@ -1,0 +1,56 @@
+# Entwicklungsumgebung
+# .ddev/config.yaml bleibt versioniert, damit die Testumgebung reproduzierbar startet.
+# Die erzeugten Dateien darunter trägt ddev selbst in .ddev/.gitignore ein.
+.idea/
+.vscode/
+
+# Abhängigkeiten des Frontends
+/node_modules/
+npm-debug.log
+yarn-error.log
+
+# Berichte und Zwischenstände der Prüfstrecke
+/coverage/
+.phpunit.result.cache
+/.phpunit.cache/
+
+# Vorlage für die Autovervollständigung, erzeugt beim Aufwärmen des Zwischenspeichers und
+# damit bei jedem `composer install`. Ihr Inhalt hängt an der Paketliste, nicht an dem, was
+# jemand geschrieben hat — versioniert wäre sie ab der nächsten Änderung der Pakete falsch.
+/config/reference.php
+
+# Kopien der Konfigurationsvorlage mit echten Werten
+.env.docker
+
+# Das Benutzerhandbuch gehört zur Auslieferung. Die globale Ausschlussliste dieses
+# Rechners nimmt `docs/` heraus — hier wird es ausdrücklich wieder aufgenommen, sonst
+# stehen README und Handbuch nicht am selben Ort und laufen auseinander.
+!docs/
+
+###> symfony/framework-bundle ###
+/.env.local
+/.env.local.php
+/.env.*.local
+/config/secrets/prod/prod.decrypt.private.php
+/public/bundles/
+/var/
+/vendor/
+###< symfony/framework-bundle ###
+
+###> friendsofphp/php-cs-fixer ###
+/.php-cs-fixer.php
+/.php-cs-fixer.cache
+###< friendsofphp/php-cs-fixer ###
+
+###> phpunit/phpunit ###
+/phpunit.xml
+/.phpunit.cache/
+###< phpunit/phpunit ###
+
+###> symfony/asset-mapper ###
+/public/assets/
+/assets/vendor/
+###< symfony/asset-mapper ###
+
+# Ablage der Messläufe; die Ausgangswerte stehen im Projektstand.
+/.phpbench/

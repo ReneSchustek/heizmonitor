@@ -1,0 +1,40 @@
+{#
+    Ein Ereignisziel anlegen oder ändern.
+
+    Das Geheimnisfeld ist immer leer: Ein leeres Feld lässt das hinterlegte stehen. Sonst
+    löschte jedes Speichern der übrigen Angaben die Signatur.
+
+    form     Formular
+    webhook  Webhook oder leer beim Anlegen
+#}
+{% extends 'layout/app.html.twig' %}
+
+{% block title %}{{ 'webhook.title'|trans }} · {{ 'app.name'|trans }}{% endblock %}
+
+{% block content %}
+    {{ include('layout/page-header.html.twig', {
+        title: (webhook ? 'structure.edit' : 'webhook.new')|trans,
+        lead: 'webhook.lead'|trans,
+    }) }}
+
+    <div class="card">
+        {{ form_start(form) }}
+        {{ form_errors(form) }}
+        {{ form_widget(form) }}
+        <div class="structure-actions">
+            <button class="button" type="submit">{{ 'structure.save'|trans }}</button>
+            <a class="button button--secondary" href="{{ path('webhooks') }}">{{ 'divergence.back'|trans }}</a>
+        </div>
+        {{ form_end(form) }}
+    </div>
+
+    {% if webhook and webhook.hasSecret %}
+        <div class="card">
+            <p class="hint">{{ 'webhook.secret_present'|trans }}</p>
+            <form method="post" action="{{ path('webhook_forget', {id: webhook.id}) }}">
+                <input type="hidden" name="_token" value="{{ csrf_token('webhook_forget') }}">
+                <button class="button button--secondary" type="submit">{{ 'webhook.forget'|trans }}</button>
+            </form>
+        </div>
+    {% endif %}
+{% endblock %}

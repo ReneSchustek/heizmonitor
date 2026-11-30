@@ -1,0 +1,175 @@
+{#
+    Die Warteschlange des Versands.
+
+    Man muss sehen können, dass etwas hängt: Eine Nachricht, die nicht ankommt, meldet sich
+    nicht von selbst. Deshalb stehen die Zahlen oben, der Verlauf daneben und die Liste
+    darunter.
+
+    notifications  list<Notification> — eine Seite der Warteschlange
+    page           die aufgerufene Seite, pages ihre Zahl, total die Zahl der Nachrichten
+    counts         array<string, int> je Zustand
+    channels       list<NotificationChannel>
+    rules          list<NotificationRule>
+    states         list<NotificationState>
+#}
+{% extends 'layout/app.html.twig' %}
+
+{% block title %}{{ 'notification.title'|trans }} · {{ 'app.name'|trans }}{% endblock %}
+
+{% block content %}
+    {{ include('layout/page-header.html.twig', {
+        title: 'notification.title'|trans,
+        lead: 'notification.lead'|trans,
+    }) }}
+
+    {% if channels is empty %}
+        <div class="card">
+            {{ include('components/empty-state.html.twig', {
+                title: 'notification.channel.empty.title'|trans,
+                text: 'notification.channel.empty.text'|trans,
+            }) }}
+            <div class="structure-actions">
+                <a class="button" href="{{ path('notification_channel_new') }}">{{ 'notification.channel.new'|trans }}</a>
+            </div>
+        </div>
+    {% elseif rules is empty %}
+        <div class="card">
+            {{ include('components/empty-state.html.twig', {
+                title: 'notification.rule.empty.title'|trans,
+                text: 'notification.rule.empty.text'|trans,
+            }) }}
+            <div class="structure-actions">
+                <a class="button" href="{{ path('notification_rule_new') }}">{{ 'notification.rule.new'|trans }}</a>
+            </div>
+        </div>
+    {% endif %}
+
+    <div class="card">
+        <p class="section-label">{{ 'notification.queue'|trans }}</p>
+        <p class="hint">{{ 'notification.queue_lead'|trans }}</p>
+
+        {# Die Verteilung auf einen Blick: Stehen die Balken rechts hoch, kommt seit Tagen
+           nichts an. #}
+        {{ include('components/bar-chart.html.twig', {
+            label: 'notification.chart_state'|trans,
+            bars: states|map(one => {
+                value: counts[one.value],
+                label: one.label|trans,
+                title: (one.label|trans) ~ ': ' ~ counts[one.value],
+                muted: one.value == 'sent',
+            }),
+        }) }}
+
+        <div class="table-scroll">
+            <table>
+                <thead>
+                    <tr>
+                        <th scope="col">{{ 'notification.column.state'|trans }}</th>
+                        <th scope="col">{{ 'review.count'|trans }}</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for one in states %}
+                        <tr>
+                            <td><span class="badge badge--{{ one.tone }}">{{ one.label|trans }}</span></td>
+                            <td>{{ counts[one.value] }}</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="card">
+        <form class="filter-form" method="get" action="{{ path('notifications') }}">
+            <label for="filter-state">{{ 'notification.column.state'|trans }}</label>
+            <select id="filter-state" name="zustand">
+                <option value="">{{ 'anomaly.filter_any'|trans }}</option>
+                {% for one in states %}
+                    <option value="{{ one.value }}"{{ state == one ? ' selected' : '' }}>{{ one.label|trans }}</option>
+                {% endfor %}
+            </select>
+            <button class="button" type="submit">{{ 'anomaly.apply_filter'|trans }}</button>
+        </form>
+    </div>
+
+    <div class="card">
+        {% if notifications is empty %}
+            {{ include('components/empty-state.html.twig', {
+                title: 'notification.queue_empty.title'|trans,
+                text: 'notification.queue_empty.text'|trans,
+            }) }}
+        {% else %}
+            <div class="table-scroll">
+                <table>
+                    <thead>
+                        <tr>
+                            <th scope="col">{{ 'notification.column.subject'|trans }}</th>
+                            <th scope="col">{{ 'notification.column.channel'|trans }}</th>
+                            <th scope="col">{{ 'notification.column.state'|trans }}</th>
+                            <th scope="col">{{ 'notification.column.created'|trans }}</th>
+                            <th scope="col">{{ 'notification.column.attempts'|trans }}</th>
+                            <th scope="col">{{ 'notification.actions'|trans }}</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for message in notifications %}
+                            <tr>
+                                <td>
+                                    {{ message.subject }}
+                                    {% if message.findings > 1 %}
+                                        <span class="hint">{{ 'notification.column.findings'|trans }}: {{ message.findings }}</span>
+                                    {% endif %}
+                                    {% if message.lastError %}
+                                        <span class="hint">{{ message.lastError }}</span>
+                                    {% endif %}
+                                </td>
+                                <td>{{ message.channel.name }}</td>
+                                <td>
+                                    <span class="badge badge--{{ message.state.tone }}">{{ message.state.label|trans }}</span>
+                                    {% if message.state.isOpen and message.earliestAt > now %}
+                                        {# Zurückgestellt heißt nicht verworfen: Sie geht später hinaus. #}
+                                        <span class="hint">{{ 'notification.deferred'|trans({'%moment%': message.earliestAt|local_datetime}) }}</span>
+                                    {% endif %}
+                                </td>
+                                <td>{{ message.createdAt|local_datetime }}</td>
+                                <td>{{ message.attempts }}</td>
+                                <td>
+                                    <form method="post" action="{{ path('notification_retry', {id: message.id}) }}">
+                                        <input type="hidden" name="_token" value="{{ csrf_token('notification_retry') }}">
+                                        <button class="button button--secondary" type="submit">{{ 'notification.retry'|trans }}</button>
+                                    </form>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+
+            {{ include('components/pagination.html.twig', {
+                route: 'notifications',
+                params: state ? {zustand: state.value} : {},
+                page: page,
+                pages: pages,
+                total: total,
+            }) }}
+        {% endif %}
+    </div>
+
+    <div class="card">
+        <div class="structure-actions">
+            <form method="post" action="{{ path('notification_plan') }}">
+                <input type="hidden" name="_token" value="{{ csrf_token('notification_plan') }}">
+                <button class="button button--secondary" type="submit">{{ 'notification.plan_now'|trans }}</button>
+            </form>
+
+            <form method="post" action="{{ path('notification_dispatch') }}">
+                <input type="hidden" name="_token" value="{{ csrf_token('notification_dispatch') }}">
+                <button class="button button--secondary" type="submit">{{ 'notification.dispatch_now'|trans }}</button>
+            </form>
+
+            <a class="button button--secondary" href="{{ path('notification_channels') }}">{{ 'notification.channel.title'|trans }}</a>
+            <a class="button button--secondary" href="{{ path('notification_rules') }}">{{ 'notification.rule.title'|trans }}</a>
+        </div>
+    </div>
+{% endblock %}

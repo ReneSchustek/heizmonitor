@@ -1,0 +1,65 @@
+{#
+    Der Inhalt der Gegenüberstellung — geteilt zwischen Bildschirm und Druck.
+
+    Zweimal gebaut zeigte der Ausdruck irgendwann etwas anderes als die Seite, und der
+    Ausdruck geht zum Abrechner.
+
+    report  DivergenceReport
+#}
+<div class="card">
+    <p class="section-label">{{ 'divergence.basis'|trans }}</p>
+
+    <dl class="detail-rows">
+        <dt>{{ 'divergence.period'|trans }}</dt>
+        <dd>
+            {{ report.period.name }}
+            <span class="hint">
+                {{ report.period.startsOn|local_date }} – {{ report.period.endsOn|local_date }}
+                ({{ 'billing.period.days'|trans({'%count%': report.period.days}) }})
+            </span>
+        </dd>
+
+        <dt>{{ 'divergence.previous_period'|trans }}</dt>
+        <dd>
+            {% if report.previous %}
+                {{ report.previous.name }}
+                <span class="hint">
+                    {{ report.previous.startsOn|local_date }} – {{ report.previous.endsOn|local_date }}
+                    ({{ 'billing.period.days'|trans({'%count%': report.previous.days}) }})
+                </span>
+            {% else %}
+                {# Ohne Vorperiode gibt es keine Veränderungsrate — und damit keinen Vergleich. #}
+                <span class="hint">{{ 'divergence.no_previous'|trans }}</span>
+            {% endif %}
+        </dd>
+
+        <dt>{{ 'divergence.method'|trans }}</dt>
+        <dd>{{ 'divergence.method_text'|trans }}</dd>
+
+        <dt>{{ 'divergence.units'|trans }}</dt>
+        <dd>{{ 'divergence.units_text'|trans }}</dd>
+    </dl>
+</div>
+
+{% if report.isEmpty %}
+    {{ include('components/empty-state.html.twig', {
+        title: 'divergence.empty.title'|trans,
+        text: 'divergence.empty.text'|trans,
+    }) }}
+{% else %}
+    <div class="card">
+        <p class="section-label">{{ 'divergence.rooms'|trans }}</p>
+
+        {% for room in report.rooms %}
+            {{ include('divergence/_room.html.twig', {
+                room: room,
+                minimumCoverage: report.minimumCoverage,
+            }) }}
+        {% endfor %}
+    </div>
+
+    <div class="card">
+        <p class="section-label">{{ 'divergence.what_this_is_not'|trans }}</p>
+        <p>{{ 'divergence.disclaimer'|trans }}</p>
+    </div>
+{% endif %}

@@ -1,0 +1,154 @@
+{#
+    Die Heizkosten-Simulation: was ein anderer Sollwert an Heizdauer ausmachen dürfte.
+
+    Jede Zahl ist eine Schätzung und sagt es an sich selbst. Nicht in der Fußzeile: Eine
+    Fußzeile reist nicht mit, wenn jemand eine Zeile in ein Schreiben kopiert.
+
+    Nichts davon wird abgelegt. Eine Simulation ist keine Messung.
+
+    property  Property
+    form      Formular
+    result    SimulationResult oder leer, solange nichts gefragt wurde
+#}
+{% extends 'layout/app.html.twig' %}
+
+{% block title %}{{ 'simulation.title'|trans }} · {{ 'app.name'|trans }}{% endblock %}
+
+{% block content %}
+    {{ include('layout/page-header.html.twig', {
+        title: 'simulation.title'|trans,
+        lead: 'simulation.lead'|trans,
+    }) }}
+
+    <div class="card">
+        <p>{{ 'simulation.method'|trans }}</p>
+    </div>
+
+    <div class="card">
+        {{ form_start(form) }}
+        {{ form_errors(form) }}
+        {{ form_widget(form) }}
+        <div class="structure-actions">
+            <button class="button" type="submit">{{ 'simulation.run'|trans }}</button>
+        </div>
+        {{ form_end(form) }}
+    </div>
+
+    {% if result %}
+        {% if not result.isAvailable %}
+            <div class="card">
+                <p class="notice notice--warn">{{ result.refusal|trans }}</p>
+            </div>
+        {% else %}
+            <div class="card">
+                <p class="section-label">{{ 'simulation.basis'|trans }}</p>
+
+                <dl class="detail-rows">
+                    <dt>{{ 'simulation.period'|trans }}</dt>
+                    <dd>
+                        {{ result.request.from|local_date }} – {{ result.request.until|local_date }}
+                        <span class="hint">{{ 'simulation.days'|trans({'%count%': result.request.days}) }}</span>
+                    </dd>
+
+                    <dt>{{ 'simulation.outside'|trans }}</dt>
+                    <dd>
+                        {{ result.assumedMean|temperature }}
+                        <span class="hint">
+                            {{ (result.assumedFromLastYear ? 'simulation.outside_last_year' : 'simulation.outside_given')|trans }}
+                        </span>
+                    </dd>
+
+                    <dt>{{ 'simulation.degree_days'|trans }}</dt>
+                    <dd>{{ result.degreeDays|decimal(0) }}</dd>
+                </dl>
+            </div>
+
+            {% if result.isEmpty %}
+                <div class="card">
+                    {{ include('components/empty-state.html.twig', {
+                        title: 'simulation.empty.title'|trans,
+                        text: 'simulation.empty.text'|trans,
+                    }) }}
+                </div>
+            {% else %}
+                <div class="card">
+                    <p class="section-label">{{ 'simulation.summary'|trans }}</p>
+
+                    <dl class="detail-rows">
+                        <dt>{{ 'simulation.hours_today'|trans }}</dt>
+                        <dd>
+                            <span class="metric">{{ 'simulation.hours'|trans({'%value%': result.total(false).hours|decimal(0)}) }}</span>
+                            <span class="metric__label">{{ 'simulation.marker'|trans }}</span>
+                            <span class="hint">{{ 'simulation.range'|trans({
+                                '%from%': result.total(false).lowest|decimal(0),
+                                '%to%': result.total(false).highest|decimal(0),
+                            }) }}</span>
+                        </dd>
+
+                        <dt>{{ 'simulation.hours_simulated'|trans }}</dt>
+                        <dd>
+                            <span class="metric">{{ 'simulation.hours'|trans({'%value%': result.total(true).hours|decimal(0)}) }}</span>
+                            <span class="metric__label">{{ 'simulation.marker'|trans }}</span>
+                            <span class="hint">{{ 'simulation.range'|trans({
+                                '%from%': result.total(true).lowest|decimal(0),
+                                '%to%': result.total(true).highest|decimal(0),
+                            }) }}</span>
+                        </dd>
+
+                        <dt>{{ 'simulation.change'|trans }}</dt>
+                        <dd>
+                            <span class="metric">{{ 'simulation.hours'|trans({'%value%': result.changeHours|decimal(0)}) }}</span>
+                            <span class="metric__label">{{ 'simulation.marker'|trans }}</span>
+                            {% if result.changePercent is not null %}
+                                <span class="hint">{{ 'simulation.percent'|trans({'%value%': result.changePercent|decimal(0)}) }}</span>
+                            {% endif %}
+                        </dd>
+                    </dl>
+
+                    {{ include('components/bar-chart.html.twig', {
+                        bars: result.available|map(room => {
+                            value: room.current.hours,
+                            label: room.room.name,
+                            title: 'simulation.bar_today'|trans({
+                                '%room%': room.room.name,
+                                '%value%': room.current.hours|decimal(0),
+                            }),
+                            muted: false,
+                        }),
+                        label: 'simulation.chart_today'|trans,
+                    }) }}
+
+                    {{ include('components/bar-chart.html.twig', {
+                        bars: result.available|map(room => {
+                            value: room.simulated.hours,
+                            label: room.room.name,
+                            title: 'simulation.bar_simulated'|trans({
+                                '%room%': room.room.name,
+                                '%value%': room.simulated.hours|decimal(0),
+                            }),
+                            muted: true,
+                        }),
+                        label: 'simulation.chart_simulated'|trans,
+                    }) }}
+
+                    <p class="hint">{{ 'simulation.chart_help'|trans }}</p>
+                </div>
+            {% endif %}
+
+            {{ include('simulation/_costs.html.twig', {costs: result.costs}) }}
+
+            {% for room in result.rooms %}
+                {{ include('simulation/_room.html.twig', {
+                    room: room,
+                    target: result.request.simulatedTarget,
+                }) }}
+            {% endfor %}
+
+            <div class="card">
+                <p class="section-label">{{ 'simulation.uncertainty_title'|trans }}</p>
+                <p>{{ 'simulation.uncertainty'|trans }}</p>
+                <p class="hint">{{ 'simulation.not_stored'|trans }}</p>
+            </div>
+        {% endif %}
+    {% endif %}
+{% endblock %}

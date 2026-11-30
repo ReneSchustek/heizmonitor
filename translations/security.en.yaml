@@ -1,0 +1,8 @@
+# Messages around signing in.
+#
+# Symfony ships its own English messages; only our own belong here.
+#
+# "Invalid credentials." is deliberately not made more specific: the answer must not reveal
+# whether the address exists.
+security:
+    account_disabled: This account is locked.

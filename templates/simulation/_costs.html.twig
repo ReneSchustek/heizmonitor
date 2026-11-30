@@ -1,0 +1,43 @@
+{#
+    Die Größenordnung des Betrags — oder der Grund, warum es keinen gibt.
+
+    Nie auf den Cent. „Zwischen 40 und 90 Euro" ist die ehrlichere Aussage als
+    „62,47 Euro"; die zweite sieht aus, als hätte sie jemand ausgerechnet.
+
+    Der Maßstab steht dabei. Ohne die abgeschlossene Periode, aus der er stammt, wäre die
+    Spanne eine Zahl ohne Herkunft.
+
+    costs  SimulationCostEstimate
+#}
+<div class="card">
+    <p class="section-label">{{ 'simulation.cost.title'|trans }}</p>
+
+    {% if not costs.isAvailable %}
+        <p class="hint">{{ costs.refusal|trans }}</p>
+    {% else %}
+        <dl class="detail-rows">
+            <dt>{{ costs.directionLabel|trans }}</dt>
+            <dd>
+                <span class="metric">{{ 'simulation.cost.range'|trans({
+                    '%from%': costs.lower|money,
+                    '%to%': costs.upper|money,
+                }) }}</span>
+                <span class="metric__label">{{ 'simulation.marker'|trans }}</span>
+                {% if costs.includesNothing %}
+                    <span class="hint">{{ 'simulation.cost.maybe_nothing'|trans }}</span>
+                {% endif %}
+            </dd>
+
+            <dt>{{ 'simulation.cost.basis'|trans }}</dt>
+            <dd>
+                {{ costs.basis.name }}
+                <span class="hint">{{ 'simulation.cost.basis_help'|trans({
+                    '%costs%': costs.basisCosts|money,
+                    '%hours%': costs.basisHours|decimal(0),
+                }) }}</span>
+            </dd>
+        </dl>
+
+        <p class="hint">{{ 'simulation.cost.explanation'|trans }}</p>
+    {% endif %}
+</div>

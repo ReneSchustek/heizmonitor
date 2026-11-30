@@ -1,0 +1,11 @@
+framework:
+    asset_mapper:
+        # Die Verzeichnisse, die der AssetMapper ausliefern darf.
+        paths:
+            - assets/
+        missing_import_mode: strict
+
+when@prod:
+    framework:
+        asset_mapper:
+            missing_import_mode: warn

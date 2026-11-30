@@ -1,0 +1,103 @@
+{#
+    Eine Wasserart über die Abrechnungsperioden.
+
+    Tages- und Monatswerte sind Mittel und heißen auch so: Aus einer Periodenablesung folgt
+    kein Tagesverlauf.
+
+    series    list<WaterUsage>
+    latest    WaterUsage oder null
+    previous  WaterUsage oder null
+    title     Überschrift, bereits übersetzt
+#}
+<div class="water-block">
+    <p class="section-label">{{ title }}</p>
+
+    {% if series is empty %}
+        <p class="hint">{{ 'water.none'|trans }}</p>
+    {% else %}
+        {% if latest %}
+            <dl class="detail-rows">
+                <dt>{{ 'water.latest_period'|trans }}</dt>
+                <dd>
+                    {{ latest.period.name }}
+                    <span class="hint">{{ 'billing.period.days'|trans({'%count%': latest.days}) }}</span>
+                </dd>
+
+                <dt>{{ 'water.total'|trans }}</dt>
+                <dd>
+                    {{ latest.total|quantity }}
+                    {{ include('meter/_estimate.html.twig', {estimated: latest.estimated}) }}
+                </dd>
+
+                <dt>{{ 'water.per_day'|trans }}</dt>
+                <dd>{{ latest.perDay|quantity }}</dd>
+
+                <dt>{{ 'water.per_month'|trans }}</dt>
+                <dd>{{ latest.perMonth|quantity }}</dd>
+
+                <dt>{{ 'water.change'|trans }}</dt>
+                <dd>
+                    {% set change = latest.changeFrom(previous) %}
+                    {% if change.percent is null %}
+                        {# Ohne Vorperiode gibt es keine Veränderung — und keine Null, die
+                           eine behauptete. #}
+                        <span class="hint">{{ 'water.no_previous'|trans }}</span>
+                    {% else %}
+                        {{ 'divergence.percent'|trans({'%value%': change.percent|number_format(1, ',', '.')}) }}
+                        <span class="hint">{{ 'water.change_help'|trans({'%period%': previous.period.name}) }}</span>
+                    {% endif %}
+                </dd>
+            </dl>
+        {% endif %}
+
+        {# Verglichen wird der Tageswert: Zwei verschieden lange Perioden roh
+           gegeneinanderzustellen ergäbe einen Verlauf, der nur die Länge abbildet. #}
+        {{ include('components/bar-chart.html.twig', {
+            label: 'water.chart_label'|trans({'%kind%': title}),
+            bars: series|map(usage => {
+                value: usage.perDay.asNumber,
+                label: usage.period.name,
+                title: usage.period.name ~ ': ' ~ (usage.perDay|quantity),
+                muted: usage.estimated,
+            }),
+        }) }}
+
+        <div class="table-scroll">
+            <table>
+                <thead>
+                    <tr>
+                        <th scope="col">{{ 'billing.column.period'|trans }}</th>
+                        <th scope="col">{{ 'water.total'|trans }}</th>
+                        <th scope="col">{{ 'water.per_day'|trans }}</th>
+                        <th scope="col">{{ 'water.per_month'|trans }}</th>
+                        <th scope="col">{{ 'meter.reading.devices'|trans }}</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for usage in series %}
+                        <tr>
+                            <td>
+                                {{ usage.period.name }}
+                                <span class="hint">{{ 'billing.period.days'|trans({'%count%': usage.days}) }}</span>
+                            </td>
+                            <td>
+                                {{ usage.total|quantity }}
+                                {{ include('meter/_estimate.html.twig', {estimated: usage.estimated}) }}
+                            </td>
+                            <td>{{ usage.perDay|quantity }}</td>
+                            <td>{{ usage.perMonth|quantity }}</td>
+                            <td>
+                                {{ usage.devices }}
+                                {% if usage.hasDecliningReading %}
+                                    {# Hinterfragt und nicht abgewiesen: Ein rückläufiger
+                                       Stand kann ein Zählerwechsel sein. #}
+                                    <span class="badge badge--warn">{{ 'water.declining'|trans }}</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% endif %}
+</div>

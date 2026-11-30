@@ -1,0 +1,66 @@
+{#
+    Die Betriebsübersicht.
+
+    Je Bereich eine Karte mit einer Zahl, nicht mit einer Ampel: „Warteschlange: rot" sagt
+    niemandem, ob dort drei Nachrichten liegen oder dreitausend. Die Farbe ordnet ein, die
+    Zahl ist die Auskunft.
+
+    Der Gesamtzustand steht oben und ist der schlechteste Einzelwert — acht grüne Zeilen und
+    eine rote ergeben keine grüne Anwendung.
+
+    readings  list<OperationReading>
+    worst     FindingSeverity
+#}
+{% extends 'layout/app.html.twig' %}
+
+{% block title %}{{ 'operations.title'|trans }} · {{ 'app.name'|trans }}{% endblock %}
+
+{% block content %}
+    {{ include('layout/page-header.html.twig', {
+        title: 'operations.title'|trans,
+        lead: 'operations.lead'|trans,
+        help: help_topic('operations'),
+    }) }}
+
+    <div class="card">
+        <p class="section-label">{{ 'operations.overall'|trans }}</p>
+        <p class="forecast-headline">
+            <span class="badge badge--{{ worst.tone }}">{{ ('operations.state.' ~ worst.value)|trans }}</span>
+        </p>
+        <p class="hint">{{ 'operations.overall_hint'|trans }}</p>
+    </div>
+
+    <div class="tiles">
+        {% for reading in readings %}
+            <div class="card">
+                <p class="section-label">{{ reading.label|trans }}</p>
+
+                <p class="forecast-headline">
+                    {{ reading.headline|trans }}
+                    <span class="badge badge--{{ reading.severity.tone }}">{{ ('operations.state.' ~ reading.severity.value)|trans }}</span>
+                </p>
+
+                {% if reading.details is not empty %}
+                    <dl class="detail-rows">
+                        {% for label, value in reading.details %}
+                            <dt>{{ label|trans }}</dt>
+                            <dd>{{ value }}</dd>
+                        {% endfor %}
+                    </dl>
+                {% endif %}
+
+                {% if reading.note %}
+                    <p class="hint">{{ reading.note|trans }}</p>
+                {% endif %}
+            </div>
+        {% endfor %}
+    </div>
+
+    <div class="card">
+        <p class="section-label">{{ 'operations.machine'|trans }}</p>
+        <p>{{ 'operations.machine_hint'|trans }}</p>
+        <div class="structure-actions">
+            <a class="button button--secondary" href="{{ path('operations_json') }}">{{ 'operations.machine_link'|trans }}</a>
+        </div>
+    </div>
+{% endblock %}

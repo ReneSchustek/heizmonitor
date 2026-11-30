@@ -1,0 +1,98 @@
+{#
+    Die dokumentierten Gerätewechsel eines Objekts.
+
+    Die Widersprüche stehen daneben, nicht darin. Ein Wechsel, dessen Ausbau- und
+    Einbautag nicht aneinander anschließen, wird gemeldet und nicht gerichtet: Welche der
+    beiden Angaben falsch ist, weiß nur, wer die Abrechnung vor sich hat.
+
+    entries  Je Einheit: unit, changes (list<DeviceHistory>) und defects (list<ChainDefect>)
+#}
+{% extends 'layout/app.html.twig' %}
+
+{% block title %}{{ 'meter.change.title'|trans }} · {{ 'app.name'|trans }}{% endblock %}
+
+{% block content %}
+    {{ include('layout/page-header.html.twig', {
+        title: 'meter.change.title'|trans,
+        lead: 'meter.change.lead'|trans,
+    }) }}
+
+    {% if entries is empty %}
+        {{ include('components/empty-state.html.twig', {
+            title: 'billing.empty.title'|trans,
+            text: 'billing.empty.text'|trans,
+        }) }}
+    {% endif %}
+
+    {% for entry in entries %}
+        <div class="card">
+            <p class="section-label">{{ entry.unit.name }}</p>
+
+            <div class="structure-actions">
+                <a class="button" href="{{ path('meter_change_new', {unit: entry.unit.id}) }}">
+                    {{ 'meter.change.new'|trans }}
+                </a>
+                <a class="button button--secondary" href="{{ path('meter_devices') }}">
+                    {{ 'meter.title'|trans }}
+                </a>
+            </div>
+
+            {% if entry.changes is empty %}
+                <p class="hint">{{ 'meter.change.none'|trans }}</p>
+            {% else %}
+                <div class="table-scroll">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th scope="col">{{ 'meter.change.changed_on'|trans }}</th>
+                                <th scope="col">{{ 'meter.change.room'|trans }}</th>
+                                <th scope="col">{{ 'meter.change.removed_device'|trans }}</th>
+                                <th scope="col">{{ 'meter.change.installed_device'|trans }}</th>
+                                <th scope="col">{{ 'billing.origin'|trans }}</th>
+                                <th scope="col">{{ 'control.column.note'|trans }}</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for change in entry.changes %}
+                                <tr>
+                                    <td>{{ change.changedOn|local_date }}</td>
+                                    <td>{{ change.room ? change.room.name : 'meter.device.without_room'|trans }}</td>
+                                    <td>
+                                        <span class="key">{{ change.removedDevice.number }}</span>
+                                        {% if change.removedEndValue %}
+                                            <span class="hint">
+                                                {{ 'meter.change.removed_end_value'|trans }}: {{ change.removedEndValue|quantity }}
+                                            </span>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        <span class="key">{{ change.installedDevice.number }}</span>
+                                        {% if change.installedStartValue %}
+                                            <span class="hint">
+                                                {{ 'meter.change.installed_start_value'|trans }}: {{ change.installedStartValue|quantity }}
+                                            </span>
+                                        {% endif %}
+                                    </td>
+                                    <td>{{ change.origin.label|trans }}</td>
+                                    <td>
+                                        <div class="structure-actions">
+                                            <a class="button button--secondary" href="{{ path('meter_change_edit', {id: change.id}) }}">
+                                                {{ 'structure.edit'|trans }}
+                                            </a>
+                                            <form method="post" action="{{ path('meter_change_remove', {id: change.id}) }}">
+                                                <input type="hidden" name="_token" value="{{ csrf_token('meter_change_remove') }}">
+                                                <button class="button button--secondary" type="submit">{{ 'structure.remove'|trans }}</button>
+                                            </form>
+                                        </div>
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% endif %}
+
+            {{ include('meter/_defects.html.twig', {defects: entry.defects}) }}
+        </div>
+    {% endfor %}
+{% endblock %}

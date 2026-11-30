@@ -1,0 +1,41 @@
+{#
+    Die Momentaufnahme eines Raums.
+
+    Über die gemessenen Temperaturen wird gemittelt, über die Sollwerte nicht: Zwei
+    Thermostate mit 18 und 22 Grad ergeben keinen Raum mit 20 Grad Soll, sondern einen
+    Widerspruch — und der muss sichtbar bleiben.
+
+    live  RoomLive
+#}
+{% if live.readings is empty %}
+    <p class="hint">{{ 'live.room.no_devices'|trans }}</p>
+{% else %}
+    {% if live.averageTemperature is not null %}
+        <p><strong>{{ 'live.room.average'|trans }}</strong> {{ live.averageTemperature|temperature }}</p>
+        <p class="hint">{{ 'live.room.source'|trans({'%source%': live.temperatureSource.label|trans}) }}</p>
+    {% endif %}
+
+    {% if live.targets is not empty %}
+        <p>
+            <strong>{{ 'live.room.targets'|trans }}</strong>
+            {% for target in live.targets %}
+                {{ target.reading.device.name }}: {{ target.value|temperature }}{{ loop.last ? '' : ' · ' }}
+            {% endfor %}
+        </p>
+
+        {% if live.targetsDisagree %}
+            <p class="hint">{{ 'live.room.targets_disagree'|trans }}</p>
+        {% endif %}
+    {% endif %}
+
+    {% for reading in live.readings %}
+        <div class="structure-unit">
+            <p>
+                <a href="{{ path('device_detail', {id: reading.device.id}) }}">
+                    <strong>{{ reading.device.name }}</strong>
+                </a>
+            </p>
+            {{ include('device/_live.html.twig', {reading: reading}) }}
+        </div>
+    {% endfor %}
+{% endif %}

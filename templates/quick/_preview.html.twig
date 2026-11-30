@@ -1,0 +1,65 @@
+{#
+    Die Vorschau einer Schnellaktion — als Ausschnitt für die Überlagerung.
+
+    Die Vorschau bleibt Pflicht. Der Weg wird kürzer, nicht unsicherer: Was entfällt,
+    ist das Suchen der Auswahlmaske, nicht die Bestätigung.
+
+    Die Auswahl wandert als verstecktes Feld mit, ebenso die bestätigten Zielwerte. Gesendet
+    wird, was hier stand — nicht, was eine zweite Rechnung Sekunden später ergäbe.
+
+    plan       ControlPlan
+    selection  die getroffene Auswahl
+    step       QuickStep oder null
+    profile    HeatingProfile oder null
+    rooms      Zahl der gewählten Zimmer
+    total      Zahl der Zimmer insgesamt
+#}
+<p class="section-label">{{ 'control.preview_title'|trans }}</p>
+
+<p class="hint">
+    {% if rooms == 0 %}
+        {{ 'quick.scope_all'|trans({'%count%': total}) }}
+    {% else %}
+        {{ 'quick.scope_selected'|trans({'%count%': rooms}) }}
+    {% endif %}
+</p>
+
+{% if plan.isEmpty %}
+    <p>{{ 'control.empty.text'|trans }}</p>
+{% else %}
+    {{ include('control/_plan.html.twig', {plan: plan}) }}
+{% endif %}
+
+<form method="post" action="{{ path('quick_action_execute') }}" data-action="quick-action#execute">
+    <input type="hidden" name="_token" value="{{ csrf_token('quick_action') }}">
+
+    {% if step %}
+        <input type="hidden" name="schritt" value="{{ step.value }}">
+    {% endif %}
+    {% if profile %}
+        <input type="hidden" name="profil" value="{{ profile.id }}">
+    {% endif %}
+
+    {% for room in selection.rooms %}
+        <input type="hidden" name="zimmer[]" value="{{ room.id }}">
+    {% endfor %}
+
+    {# Der bestätigte Zielwert je Gerät. #}
+    {% for change in plan.changes %}
+        <input type="hidden" name="ziel[{{ change.device.id }}]" value="{{ change.target.value }}">
+    {% endfor %}
+
+    <div class="structure-actions">
+        {% if plan.isExecutable %}
+            <button class="button" type="submit">{{ 'control.execute'|trans({'%count%': plan.count}) }}</button>
+        {% else %}
+            {# Kein ausführbares Gerät: Die Schaltfläche bleibt aus und sagt warum. #}
+            <button class="button" type="submit" disabled>{{ 'control.execute_none'|trans }}</button>
+            <p class="hint">{{ 'control.execute_none_help'|trans }}</p>
+        {% endif %}
+
+        <button class="button button--secondary" type="button" data-action="quick-action#close">
+            {{ 'structure.cancel'|trans }}
+        </button>
+    </div>
+</form>

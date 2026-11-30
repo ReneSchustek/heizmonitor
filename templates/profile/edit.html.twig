@@ -1,0 +1,38 @@
+{% extends 'layout/app.html.twig' %}
+
+{% block title %}{{ 'profile.title'|trans }} · {{ 'app.name'|trans }}{% endblock %}
+
+{% block content %}
+    {{ include('layout/page-header.html.twig', {
+        title: 'profile.title'|trans,
+        lead: subject.email,
+    }) }}
+
+    <div class="card">
+        {{ form_start(form) }}
+        {{ form_widget(form) }}
+        <button class="button" type="submit">{{ 'profile.save'|trans }}</button>
+        {{ form_end(form) }}
+    </div>
+
+    <p class="section-label">{{ 'profile.appearance'|trans }}</p>
+    <div class="card">
+        <p class="hint">{{ 'profile.appearance_hint'|trans }}</p>
+        {{ include('layout/theme-switch.html.twig') }}
+    </div>
+
+    <p class="section-label">{{ 'profile.password.section'|trans }}</p>
+    <div class="card">
+        <a class="button button--secondary" href="{{ path('profile_password') }}">{{ 'profile.password.change'|trans }}</a>
+    </div>
+
+    {# Der zweite Faktor hängt am eigenen Konto. Ein Verwalter, der ein fremdes Profil
+       bearbeitet, bekommt den Verweis deshalb nicht zu sehen. #}
+    {% if subject is same as(app.user) %}
+        <p class="section-label">{{ 'two_factor.title'|trans }}</p>
+        <div class="card">
+            <p class="hint">{{ 'profile.two_factor.hint'|trans }}</p>
+            <a class="button button--secondary" href="{{ path('two_factor') }}">{{ 'profile.two_factor.manage'|trans }}</a>
+        </div>
+    {% endif %}
+{% endblock %}

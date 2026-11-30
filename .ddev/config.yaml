@@ -1,0 +1,23 @@
+name: heizmonitor
+type: symfony
+docroot: public
+php_version: "8.5"
+webserver_type: nginx-fpm
+xdebug_enabled: false
+additional_hostnames: []
+additional_fqdns: []
+database:
+    type: postgres
+    version: "17"
+use_dns_when_possible: true
+composer_version: "2"
+timezone: Europe/Berlin
+web_environment: []
+corepack_enable: false
+
+# Die Texterkennung liest abfotografierte Abrechnungen. Sie gehört in die
+# Entwicklungsumgebung, weil die Testreihe gegen sie läuft — im ausgelieferten Abbild
+# bringt das Dockerfile dieselben beiden Pakete mit.
+webimage_extra_packages:
+    - tesseract-ocr
+    - tesseract-ocr-deu

@@ -1,0 +1,93 @@
+{#
+    Die Zeitpläne eines Objekts, darunter die Vorschau auf die nächsten 24 Stunden.
+
+    Die Vorschau steht auf der Übersicht und nicht erst im einzelnen Plan: Erst
+    nebeneinander ist zu sehen, dass zwei Pläne sich widersprechen.
+#}
+{% extends 'layout/app.html.twig' %}
+
+{% block title %}{{ 'schedule.title'|trans }} · {{ 'app.name'|trans }}{% endblock %}
+
+{% block content %}
+    {{ include('layout/page-header.html.twig', {
+        title: 'schedule.title'|trans,
+        lead: 'schedule.lead'|trans,
+        action: {href: path('schedule_new'), label: 'schedule.new'|trans},
+    }) }}
+
+    <div class="card">
+        <p class="hint">{{ 'schedule.beside_the_plant'|trans }}</p>
+        <p class="hint">{{ 'schedule.specificity'|trans }}</p>
+    </div>
+
+    {% if schedules is empty %}
+        {{ include('components/empty-state.html.twig', {
+            title: 'schedule.empty.title'|trans,
+            text: 'schedule.empty.text'|trans,
+        }) }}
+    {% else %}
+        {% for schedule in schedules %}
+            <div class="card">
+                <p class="section-label">
+                    <a href="{{ path('schedule_show', {id: schedule.id}) }}">{{ schedule.name }}</a>
+                    {% if not schedule.active %}
+                        <span class="badge">{{ 'schedule.paused_badge'|trans }}</span>
+                    {% endif %}
+                </p>
+
+                <p class="hint">
+                    {{ schedule.scope|trans }} ·
+                    {{ 'schedule.points'|trans({'%count%': schedule.entries|length}) }}
+                </p>
+
+                {% if schedule.collisionNoticedAt %}
+                    <p class="hint">
+                        <span class="badge badge--warn">{{ 'schedule.collision'|trans }}</span>
+                        {{ 'schedule.collision_at'|trans({'%moment%': schedule.collisionNoticedAt|local_datetime(schedule.property.timezone)}) }}
+                    </p>
+                {% endif %}
+            </div>
+        {% endfor %}
+    {% endif %}
+
+    <div class="card">
+        <p class="section-label">{{ 'schedule.upcoming'|trans }}</p>
+
+        {% if upcoming is empty %}
+            <p class="hint">{{ 'schedule.upcoming_none'|trans }}</p>
+        {% else %}
+            <div class="table-scroll">
+                <table>
+                    <thead>
+                        <tr>
+                            <th scope="col">{{ 'schedule.column.moment'|trans }}</th>
+                            <th scope="col">{{ 'schedule.column.schedule'|trans }}</th>
+                            <th scope="col">{{ 'schedule.column.celsius'|trans }}</th>
+                            <th scope="col">{{ 'schedule.column.devices'|trans }}</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for point in upcoming %}
+                            <tr>
+                                <td>{{ point.moment|local_datetime(property.timezone) }}</td>
+                                <td>
+                                    <a href="{{ path('schedule_show', {id: point.schedule.id}) }}">{{ point.schedule.name }}</a>
+                                </td>
+                                <td>{{ point.celsius|temperature }}</td>
+                                <td>
+                                    {% if point.isOverruled %}
+                                        {# Der Punkt wird nicht verschwiegen: Wer ihn in der Liste
+                                           sucht und nicht findet, hält die Vorschau für kaputt. #}
+                                        <span class="badge badge--warn">{{ 'schedule.overruled'|trans }}</span>
+                                    {% else %}
+                                        {{ point.devices|map(d => d.name)|join(', ') }}
+                                    {% endif %}
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% endif %}
+    </div>
+{% endblock %}

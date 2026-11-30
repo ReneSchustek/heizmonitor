@@ -1,0 +1,4 @@
+framework:
+    cache:
+        # Der Zwischenspeicher "app" liegt im Dateisystem; sein Inhalt soll Aufspielungen
+        # überdauern.

@@ -1,0 +1,131 @@
+{#
+    Die Schnittstelle: Ausgabe und Verwaltung der Token.
+
+    Der Schlüssel steht genau einmal hier. Nach dem nächsten Aufruf der Seite ist er
+    fort — abgelegt ist nur sein Hash.
+
+    Das Verzeichnis der Endpunkte steht auf einer eigenen Seite: Wer ein Token ausgibt, tut
+    etwas; wer nachschlägt, liest. Beides untereinander wäre eine Seite zu lang.
+
+    form    Formular für ein neues Token
+    tokens  list<ApiToken>
+    issued  der eben ausgegebene Schlüssel oder leer
+#}
+{% extends 'layout/app.html.twig' %}
+
+{% block title %}{{ 'api.title'|trans }} · {{ 'app.name'|trans }}{% endblock %}
+
+{% block content %}
+    {{ include('layout/page-header.html.twig', {
+        title: 'api.title'|trans,
+        lead: 'api.lead'|trans,
+    }) }}
+
+    {{ include('components/subnav.html.twig', {
+        label: 'api.sections'|trans,
+        entries: [
+            { href: path('api_tokens'), label: 'api.token.title'|trans, current: true },
+            { href: path('api_endpoints'), label: 'api.endpoints'|trans, current: false },
+        ],
+    }) }}
+
+    {% if issued %}
+        <div class="card">
+            <p class="notice notice--warn">{{ 'api.token.once'|trans }}</p>
+            <pre class="code-list"><code>{{ issued }}</code></pre>
+        </div>
+    {% endif %}
+
+    <div class="card">
+        <p class="section-label">{{ 'api.token.new'|trans }}</p>
+        <p class="hint">{{ 'api.token.warning'|trans }}</p>
+
+        {{ form_start(form) }}
+        {{ form_errors(form) }}
+        {{ form_widget(form) }}
+        <div class="structure-actions">
+            <button class="button" type="submit">{{ 'api.token.issue'|trans }}</button>
+            <a class="button button--secondary" href="{{ path('webhooks') }}">{{ 'webhook.title'|trans }}</a>
+        </div>
+        {{ form_end(form) }}
+    </div>
+
+    <div class="card">
+        <p class="section-label">{{ 'api.token.title'|trans }}</p>
+
+        {% if tokens is empty %}
+            {{ include('components/empty-state.html.twig', {
+                title: 'api.token.empty.title'|trans,
+                text: 'api.token.empty.text'|trans,
+            }) }}
+        {% else %}
+            <div class="table-scroll">
+                <table>
+                    <thead>
+                        <tr>
+                            <th scope="col">{{ 'api.token.column.name'|trans }}</th>
+                            <th scope="col">{{ 'api.token.column.prefix'|trans }}</th>
+                            <th scope="col">{{ 'api.token.column.scopes'|trans }}</th>
+                            <th scope="col">{{ 'api.token.column.expires'|trans }}</th>
+                            <th scope="col">{{ 'api.token.column.last_used'|trans }}</th>
+                            <th scope="col">{{ 'api.token.column.state'|trans }}</th>
+                            <th scope="col">{{ 'structure.actions'|trans }}</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for token in tokens %}
+                            <tr>
+                                <td>{{ token.name }}</td>
+                                <td><code>{{ token.prefix }}…</code></td>
+                                <td>
+                                    {{ token.scopes|map(scope => scope.label|trans)|join(', ') }}
+                                </td>
+                                <td>
+                                    {% if token.expiresAt %}
+                                        {{ token.expiresAt|local_date }}
+                                    {% else %}
+                                        <span class="hint">{{ 'api.token.no_expiry'|trans }}</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    {% if token.lastUsedAt %}
+                                        {{ token.lastUsedAt|local_date }}
+                                    {% else %}
+                                        <span class="hint">{{ 'api.token.never_used'|trans }}</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    {% if token.revoked %}
+                                        <span class="badge badge--error">{{ 'api.token.state.revoked'|trans }}</span>
+                                    {% else %}
+                                        <span class="badge badge--ok">{{ 'api.token.state.valid'|trans }}</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    <div class="structure-actions">
+                                        {% if not token.revoked %}
+                                            <form method="post" action="{{ path('api_token_revoke', {id: token.id}) }}">
+                                                <input type="hidden" name="_token" value="{{ csrf_token('api_token_revoke') }}">
+                                                <button class="button button--secondary" type="submit">
+                                                    {{ 'api.token.revoke'|trans }}
+                                                </button>
+                                            </form>
+                                        {% endif %}
+
+                                        <form method="post" action="{{ path('api_token_remove', {id: token.id}) }}">
+                                            <input type="hidden" name="_token" value="{{ csrf_token('api_token_remove') }}">
+                                            <button class="button button--secondary" type="submit">
+                                                {{ 'structure.remove'|trans }}
+                                            </button>
+                                        </form>
+                                    </div>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% endif %}
+    </div>
+
+{% endblock %}

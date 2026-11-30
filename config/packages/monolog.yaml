@@ -1,0 +1,89 @@
+monolog:
+    # Drei fachliche Kanäle. Abfrage und Steuerung bekommen eigene Dateien, weil sie im
+    # Minutentakt schreiben und eine Störung sonst im allgemeinen Protokoll untergeht.
+    channels:
+        - app
+        - polling
+        - control
+        - deprecation
+
+when@dev:
+    monolog:
+        handlers:
+            main:
+                type: rotating_file
+                path: '%kernel.logs_dir%/%kernel.environment%.log'
+                max_files: 7
+                level: debug
+                channels: ['!event', '!polling', '!control']
+            polling:
+                type: rotating_file
+                path: '%kernel.logs_dir%/polling.log'
+                max_files: 7
+                level: debug
+                channels: [polling]
+            control:
+                type: rotating_file
+                path: '%kernel.logs_dir%/control.log'
+                max_files: 7
+                level: debug
+                channels: [control]
+            console:
+                type: console
+                process_psr_3_messages: false
+                channels: ['!event', '!doctrine', '!console']
+
+when@test:
+    monolog:
+        handlers:
+            main:
+                type: fingers_crossed
+                action_level: error
+                handler: nested
+                excluded_http_codes: [404, 405]
+                channels: ['!event']
+            nested:
+                type: stream
+                path: '%kernel.logs_dir%/%kernel.environment%.log'
+                level: debug
+
+when@prod:
+    monolog:
+        handlers:
+            main:
+                type: fingers_crossed
+                action_level: error
+                handler: nested
+                excluded_http_codes: [404, 405]
+                channels: ['!deprecation', '!polling', '!control']
+                buffer_size: 50
+            nested:
+                type: rotating_file
+                path: '%kernel.logs_dir%/%kernel.environment%.log'
+                max_files: 30
+                level: debug
+                formatter: monolog.formatter.json
+            polling:
+                type: rotating_file
+                path: '%kernel.logs_dir%/polling.log'
+                max_files: 30
+                level: info
+                channels: [polling]
+                formatter: monolog.formatter.json
+            control:
+                type: rotating_file
+                path: '%kernel.logs_dir%/control.log'
+                max_files: 30
+                level: info
+                channels: [control]
+                formatter: monolog.formatter.json
+            deprecation:
+                type: rotating_file
+                path: '%kernel.logs_dir%/deprecation.log'
+                max_files: 30
+                channels: [deprecation]
+                formatter: monolog.formatter.json
+            console:
+                type: console
+                process_psr_3_messages: false
+                channels: ['!event', '!doctrine']

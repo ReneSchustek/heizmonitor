@@ -1,0 +1,45 @@
+{#
+    Eine Automation anlegen oder ändern.
+
+    Eine, die nie auslösen kann, entsteht gar nicht erst: Der Auslöser braucht, was zu ihm
+    gehört, und ohne Aktion tut eine Automation nichts.
+
+    form        Formular
+    automation  Automation oder leer beim Anlegen
+#}
+{% extends 'layout/app.html.twig' %}
+
+{% block title %}{{ 'automation.title'|trans }} · {{ 'app.name'|trans }}{% endblock %}
+
+{% block content %}
+    {{ include('layout/page-header.html.twig', {
+        title: (automation ? 'automation.edit' : 'automation.new')|trans,
+        lead: 'automation.lead'|trans,
+    }) }}
+
+    <div class="card">
+        {{ form_start(form) }}
+        {{ form_errors(form) }}
+        {{ form_widget(form) }}
+        <div class="structure-actions">
+            <button class="button" type="submit">{{ 'structure.save'|trans }}</button>
+            <a class="button button--secondary" href="{{ path('automations') }}">{{ 'divergence.back'|trans }}</a>
+        </div>
+        {{ form_end(form) }}
+    </div>
+
+    {% if automation %}
+        <div class="card">
+            <div class="structure-actions">
+                <a class="button button--secondary" href="{{ path('automation_dry_run', {id: automation.id}) }}">
+                    {{ 'automation.dry_run.run_now'|trans }}
+                </a>
+
+                <form method="post" action="{{ path('automation_remove', {id: automation.id}) }}">
+                    <input type="hidden" name="_token" value="{{ csrf_token('automation_remove') }}">
+                    <button class="button button--secondary" type="submit">{{ 'structure.remove'|trans }}</button>
+                </form>
+            </div>
+        </div>
+    {% endif %}
+{% endblock %}

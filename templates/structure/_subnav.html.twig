@@ -1,0 +1,15 @@
+{#
+    Die Seiten der Struktur.
+
+    Einheiten und Gebäude. Eine einzelne Einheit steht nicht darin — sie ist keine
+    Geschwisterseite, sondern das, wohin die Übersicht führt.
+
+    current  'units' oder 'buildings'
+#}
+{{ include('components/subnav.html.twig', {
+    label: 'structure.sections'|trans,
+    entries: [
+        { href: path('structure'), label: 'unit.section'|trans, current: current == 'units' },
+        { href: path('structure_buildings'), label: 'building.section'|trans, current: current == 'buildings' },
+    ],
+}) }}

@@ -1,0 +1,165 @@
+{#
+    Das Abrechnungsdokument im Überblick.
+
+    Nichts hier ist wirksam. Erst „Übernehmen“ erzeugt Posten, und das geht nur, wenn
+    über jede Angabe entschieden ist und keine Pflichtangabe fehlt.
+
+    Die Angaben stehen je Seite des Originals nebenan. Alle auf einmal hieße: bei einer
+    sechsseitigen Abrechnung sechs eingebettete Rahmen, von denen jeder das ganze Dokument
+    lädt.
+
+    document  BillingDocument
+    pages     list<ReviewPage> — nur für die Reihe unter dem Titel
+    summary   ImportSummary
+    refusal   ?string  Grund, warum noch nicht übernommen werden kann
+    addable   list<BillingField>
+#}
+{% extends 'layout/app.html.twig' %}
+
+{% block title %}{{ document.originalName }} · {{ 'app.name'|trans }}{% endblock %}
+
+{% block content %}
+    {{ include('layout/page-header.html.twig', {
+        title: document.originalName,
+        lead: document.unit.name,
+    }) }}
+
+    {{ include('billing/_document-subnav.html.twig', {document: document, pages: pages, current: null}) }}
+
+    <div class="card">
+        <dl class="detail-rows">
+            <dt>{{ 'billing.state_label'|trans }}</dt>
+            <dd><span class="badge">{{ document.state.label|trans }}</span></dd>
+
+            <dt>{{ 'billing.document.vendor'|trans }}</dt>
+            <dd>{{ document.parserName ?? '—' }}</dd>
+
+            <dt>{{ 'billing.document.detected_range'|trans }}</dt>
+            <dd>
+                {% if document.detectedStart and document.detectedEnd %}
+                    {{ document.detectedStart|local_date }} – {{ document.detectedEnd|local_date }}
+                {% else %}
+                    <span class="hint">{{ 'billing.document.not_detected'|trans }}</span>
+                {% endif %}
+            </dd>
+
+            <dt>{{ 'billing.document.period'|trans }}</dt>
+            <dd>
+                {% if document.period %}
+                    <a href="{{ path('billing_period_show', {id: document.period.id}) }}">{{ document.period.name }}</a>
+                {% else %}
+                    <span class="hint">{{ 'billing.document.period_none'|trans }}</span>
+                {% endif %}
+            </dd>
+
+            <dt>{{ 'billing.document.uploaded_at'|trans }}</dt>
+            <dd>
+                {{ document.uploadedAt|local_datetime }}
+                {% if document.uploadedBy %}
+                    <span class="hint">{{ document.uploadedBy.email }}</span>
+                {% endif %}
+            </dd>
+
+            <dt>{{ 'billing.document.checksum'|trans }}</dt>
+            <dd><span class="key">{{ document.checksum }}</span></dd>
+        </dl>
+
+        <div class="structure-actions">
+            <a class="button button--secondary" href="{{ path('billing_document_file', {id: document.id, position: 1}) }}">
+                {{ 'billing.document.open_original'|trans }}
+            </a>
+            <a class="button button--secondary" href="{{ path('billing_documents') }}">{{ 'billing.document.back'|trans }}</a>
+        </div>
+    </div>
+
+    <div class="card">
+        <p class="section-label">{{ 'billing.document.summary.title'|trans }}</p>
+
+        <dl class="detail-rows">
+            <dt>{{ 'billing.document.summary.open'|trans }}</dt>
+            <dd>{{ summary.open }}</dd>
+
+            <dt>{{ 'billing.document.value_state.confirmed'|trans }}</dt>
+            <dd>{{ summary.confirmed }}</dd>
+
+            <dt>{{ 'billing.document.value_state.corrected'|trans }}</dt>
+            <dd>{{ summary.corrected }}</dd>
+
+            <dt>{{ 'billing.document.value_state.discarded'|trans }}</dt>
+            <dd>{{ summary.discarded }}</dd>
+        </dl>
+
+        {% if summary.missing is not empty %}
+            <div class="review__missing">
+                <p>{{ 'billing.document.summary.missing'|trans }}</p>
+                <ul class="list">
+                    {% for field in summary.missing %}
+                        <li>{{ field.label|trans }}</li>
+                    {% endfor %}
+                </ul>
+            </div>
+        {% endif %}
+
+        {% if refusal %}
+            <p class="notice notice--warn">{{ refusal|trans }}</p>
+        {% endif %}
+
+        <div class="structure-actions">
+            <form method="post" action="{{ path('billing_document_adopt', {id: document.id}) }}">
+                <input type="hidden" name="_token" value="{{ csrf_token('billing_document_adopt') }}">
+                <button class="button" type="submit" {{ refusal ? 'disabled' : '' }}>
+                    {{ 'billing.document.adopt'|trans }}
+                </button>
+            </form>
+
+            {% if not document.isAdopted %}
+                <form method="post" action="{{ path('billing_document_reject', {id: document.id}) }}">
+                    <input type="hidden" name="_token" value="{{ csrf_token('billing_document_reject') }}">
+                    <button class="button button--secondary" type="submit">{{ 'billing.document.reject'|trans }}</button>
+                </form>
+
+                {# Ein nicht übernommenes Dokument darf verschwinden: Es nennt Namen,
+                   Anschrift und Verbrauch eines Haushalts. #}
+                <form method="post" action="{{ path('billing_document_remove', {id: document.id}) }}">
+                    <input type="hidden" name="_token" value="{{ csrf_token('billing_document_remove') }}">
+                    <button class="button button--secondary" type="submit">{{ 'structure.remove'|trans }}</button>
+                </form>
+
+                <form method="post" action="{{ path('billing_document_reread', {id: document.id}) }}">
+                    <input type="hidden" name="_token" value="{{ csrf_token('billing_document_reread') }}">
+                    <button class="button button--secondary" type="submit">{{ 'billing.document.reread_action'|trans }}</button>
+                </form>
+            {% endif %}
+        </div>
+    </div>
+
+    {% if summary.missing is not empty and not document.isAdopted %}
+        <div class="card">
+            <p class="section-label">{{ 'billing.document.add.title'|trans }}</p>
+            <p class="hint">{{ 'billing.document.add.text'|trans }}</p>
+
+            <form method="post" action="{{ path('billing_document_add', {id: document.id}) }}">
+                <input type="hidden" name="_token" value="{{ csrf_token('billing_document_add') }}">
+
+                <label for="add-field">{{ 'billing.document.add.field'|trans }}</label>
+                <select id="add-field" name="field">
+                    {% for field in addable %}
+                        <option value="{{ field.value }}">{{ field.label|trans }}</option>
+                    {% endfor %}
+                </select>
+
+                <label for="add-value">{{ 'billing.document.add.value'|trans }}</label>
+                <input id="add-value" type="text" name="value">
+
+                <button class="button" type="submit">{{ 'billing.document.add.submit'|trans }}</button>
+            </form>
+        </div>
+    {% endif %}
+
+    {% if pages is empty %}
+        {{ include('components/empty-state.html.twig', {
+            title: 'billing.document.nothing.title'|trans,
+            text: 'billing.document.nothing.text'|trans,
+        }) }}
+    {% endif %}
+{% endblock %}

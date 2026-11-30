@@ -1,0 +1,75 @@
+name: Funktionswunsch
+description: Etwas fehlt oder ginge besser
+labels: ["wunsch"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Vor dem Ausfüllen lohnt ein Blick in die bestehenden Issues und in den
+        Übersicht der [Funktionen](../blob/main/docs/funktionen.md) — vielleicht gibt es das
+        Gewünschte schon.
+
+  - type: textarea
+    id: problem
+    attributes:
+      label: Welches Problem soll gelöst werden?
+      description: >-
+        Die Lage, nicht die Lösung. „Ich sehe nicht, welcher Raum nachts am längsten
+        heizt" sagt mehr als „bitte eine Spalte ergänzen".
+    validations:
+      required: true
+
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Wie könnte es aussehen?
+      description: Ein Vorschlag, gern grob. Eine Skizze hilft mehr als drei Absätze.
+    validations:
+      required: true
+
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Was haben Sie stattdessen versucht?
+      description: >-
+        Ein vorhandener Weg, der fast passt, ist ein wichtiger Hinweis — vielleicht fehlt
+        nur eine Kleinigkeit daran.
+
+  - type: dropdown
+    id: area
+    attributes:
+      label: Bereich
+      options:
+        - Messung und Geräte
+        - Auswertung und Heizintervalle
+        - Steuerung, Zeitpläne, Automationen
+        - Abrechnung und Kosten
+        - Benachrichtigungen
+        - Schnittstelle und Ausgabe der Daten
+        - Betrieb, Sicherung, Installation
+        - Oberfläche und Bedienung
+        - Etwas anderes
+    validations:
+      required: true
+
+  - type: checkboxes
+    id: scope
+    attributes:
+      label: Zum Rahmen des Projekts
+      description: >-
+        Was die Anwendung bewusst nicht tut, steht in der [deutschen README](../blob/main/README.de.md) unter „Grenzen".
+      options:
+        - label: >-
+            Der Wunsch verlangt nicht, gemessene Heizaktivität in Verbrauchseinheiten
+            umzurechnen.
+          required: true
+        - label: >-
+            Der Wunsch verlangt keine Zahl, die das Gerät nicht liefert.
+          required: true
+
+  - type: checkboxes
+    id: participation
+    attributes:
+      label: Mitwirkung
+      options:
+        - label: Ich würde das selbst umsetzen, wenn der Vorschlag angenommen wird.

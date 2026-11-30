@@ -1,0 +1,99 @@
+{#
+    Der Verlauf aller Steueraktionen.
+
+    Nicht löschbar. Es gibt hier keine Schaltfläche dafür und keine Adresse: Eine
+    Historie, die sich bereinigen lässt, belegt nichts. Wer aufräumen will, verwendet die
+    Aufbewahrungsfrist.
+#}
+{% extends 'layout/app.html.twig' %}
+
+{% block title %}{{ 'control_history.title'|trans }} · {{ 'app.name'|trans }}{% endblock %}
+
+{% block content %}
+    {{ include('layout/page-header.html.twig', {
+        title: 'control_history.title'|trans,
+        lead: 'control_history.lead'|trans,
+    }) }}
+
+    <form class="card filterbar" method="get" action="{{ path('control_history') }}">
+        <label for="history-period">{{ 'analysis.period'|trans }}</label>
+        <select id="history-period" name="zeitraum">
+            {% for preset in ['heute', 'gestern', '7t', '30t', 'monat', 'vormonat', 'jahr'] %}
+                <option value="{{ preset }}"{{ period.preset.value == preset ? ' selected' : '' }}>
+                    {{ ('period.preset.' ~ preset)|trans }}
+                </option>
+            {% endfor %}
+        </select>
+
+        <label for="history-room">{{ 'control.column.room'|trans }}</label>
+        <select id="history-room" name="raum">
+            <option value="">{{ 'device.filter.any'|trans }}</option>
+            {% for room in rooms %}
+                <option value="{{ room.id }}"{{ filter.room == room.id ? ' selected' : '' }}>{{ room.name }}</option>
+            {% endfor %}
+        </select>
+
+        <label for="history-actor">{{ 'control_history.actor'|trans }}</label>
+        <select id="history-actor" name="urheber">
+            <option value="">{{ 'device.filter.any'|trans }}</option>
+            {% for user in users %}
+                <option value="{{ user.id }}"{{ filter.actor == user.id ? ' selected' : '' }}>{{ user.displayName }}</option>
+            {% endfor %}
+        </select>
+
+        <label for="history-state">{{ 'control_history.outcome'|trans }}</label>
+        <select id="history-state" name="ergebnis">
+            <option value="">{{ 'device.filter.any'|trans }}</option>
+            {% for state in states %}
+                <option value="{{ state.value }}"{{ filter.state == state.value ? ' selected' : '' }}>{{ state.label|trans }}</option>
+            {% endfor %}
+        </select>
+
+        <button class="button" type="submit">{{ 'device.filter.apply'|trans }}</button>
+        <a class="button button--secondary" href="{{ path('control_history') }}">{{ 'device.filter.reset'|trans }}</a>
+    </form>
+
+    {% if groups is empty %}
+        {{ include('components/empty-state.html.twig', {
+            title: 'control_history.empty.title'|trans,
+            text: 'control_history.empty.text'|trans,
+        }) }}
+    {% else %}
+        <div class="card">
+            <div class="table-scroll">
+                <table>
+                    <thead>
+                        <tr>
+                            <th scope="col">{{ 'control_history.when'|trans }}</th>
+                            <th scope="col">{{ 'control.action'|trans }}</th>
+                            <th scope="col">{{ 'control_history.actor'|trans }}</th>
+                            <th scope="col">{{ 'control_history.devices'|trans }}</th>
+                            <th scope="col">{{ 'control_history.outcome'|trans }}</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for group in groups %}
+                            <tr>
+                                <td><a href="{{ path('control_history_detail', {id: group.id}) }}">{{ group.createdAt|local_datetime }}</a></td>
+                                <td>
+                                    {{ group.operation.label|trans }}
+                                    {% if group.isRollback %}
+                                        <span class="badge">{{ 'control_history.is_rollback'|trans }}</span>
+                                    {% endif %}
+                                </td>
+                                <td>{{ group.actor ? group.actor.displayName : 'control_history.by_application'|trans }}</td>
+                                <td>{{ group.commands|length }}</td>
+                                <td>
+                                    {# Ein Teilfehler ist ohne Öffnen erkennbar. #}
+                                    <span class="badge{{ group.state.value in ['partially_failed', 'failed'] ? ' badge--warn' : '' }}">
+                                        {{ group.state.label|trans }}
+                                    </span>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    {% endif %}
+{% endblock %}

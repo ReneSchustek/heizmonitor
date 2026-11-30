@@ -1,0 +1,81 @@
+{#
+    Die Vergleichstabelle einer Einheit: Räume gegen Abrechnungsperioden.
+
+    Leer ist nicht null. Eine Periode ohne Erfassungsgerät zeigt keinen Wert, sondern
+    ein Zeichen mit Erklärung. Null hieße „nicht geheizt", leer heißt „nicht gemessen".
+
+    Die normierte Spalte steht neben dem Rohwert, nicht an seiner Stelle. Wer eine
+    Abrechnung anficht, argumentiert mit dem abgerechneten Wert.
+
+    table    ConsumptionTable
+    columns  list<ConsumptionColumn>
+    sort     ConsumptionSort
+#}
+{# Die gewählte Ordnung steht als `aria-sort` am Spaltenkopf — ein zweites Zeichen am
+   Verweis sagte dasselbe noch einmal. #}
+{% macro sortLink(value, label) %}
+    <a href="{{ path('consumption_comparison', {sortierung: value}) }}">{{ label }}</a>
+{% endmacro %}
+
+{% import _self as head %}
+
+<div class="table-scroll" data-table-keep>
+    <table>
+        <thead>
+            <tr>
+                <th scope="col"{% if sort.isColumn(columns[0]) %} aria-sort="{{ sort.direction }}"{% endif %}>
+                    {{ head.sortLink(columns[0].value, columns[0].label|trans) }}
+                </th>
+
+                {% for period in table.periods %}
+                    <th scope="col"{% if sort.isPeriod(period.id) %} aria-sort="{{ sort.direction }}"{% endif %}>
+                        {{ head.sortLink('periode-' ~ period.id, period.name) }}
+                        {# Die Länge gehört zur Zahl: 313 in elf Monaten gegen 643 in zwölf
+                           ist kein Vergleich, solange sie nicht danebensteht. #}
+                        <span class="hint">{{ 'billing.period.days'|trans({'%count%': period.days}) }}</span>
+                    </th>
+                {% endfor %}
+
+                {% for column in columns|slice(1) %}
+                    <th scope="col"{% if sort.isColumn(column) %} aria-sort="{{ sort.direction }}"{% endif %}>
+                        {{ head.sortLink(column.value, column.label|trans) }}
+                    </th>
+                {% endfor %}
+
+                <th scope="col">{{ 'consumption.column.trend'|trans }}</th>
+            </tr>
+        </thead>
+
+        <tbody>
+            {% for row in table.rows %}
+                <tr>
+                    <th scope="row">
+                        {% if row.isUnassigned %}
+                            {{ 'meter.device.without_room'|trans }}
+                        {% else %}
+                            <a href="{{ path('room_billing', {id: row.room.id}) }}">{{ row.room.name }}</a>
+                        {% endif %}
+                    </th>
+
+                    {% for cell in row.cells %}
+                        {{ include('meter/_comparison-cell.html.twig', {cell: cell, reference: table.reference}) }}
+                    {% endfor %}
+
+                    {{ include('meter/_comparison-summary.html.twig', {row: row}) }}
+                </tr>
+            {% endfor %}
+        </tbody>
+
+        <tfoot>
+            <tr>
+                <th scope="row">{{ 'consumption.all_rooms'|trans }}</th>
+
+                {% for cell in table.total.cells %}
+                    {{ include('meter/_comparison-cell.html.twig', {cell: cell, reference: table.reference}) }}
+                {% endfor %}
+
+                {{ include('meter/_comparison-summary.html.twig', {row: table.total}) }}
+            </tr>
+        </tfoot>
+    </table>
+</div>

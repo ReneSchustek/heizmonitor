@@ -1,0 +1,54 @@
+{#
+    Die Auszeiten eines Objekts: Urlaub und Handgriff zwischendurch.
+
+    Oben steht, was geplant ist, läuft, zurückgenommen wird oder gescheitert ist. Was
+    vorbei ist, steht darunter und ohne Hinweis.
+#}
+{% extends 'layout/app.html.twig' %}
+
+{% block title %}{{ 'override.title'|trans }} · {{ 'app.name'|trans }}{% endblock %}
+
+{% block content %}
+    {{ include('layout/page-header.html.twig', {
+        title: 'override.title'|trans,
+        lead: 'override.lead'|trans,
+        action: {href: path('override_vacation'), label: 'override.new_vacation'|trans},
+    }) }}
+
+    <div class="card">
+        <p class="hint">{{ 'override.same_pattern'|trans }}</p>
+        <div class="structure-actions">
+            <a class="button" href="{{ path('override_vacation') }}">{{ 'override.new_vacation'|trans }}</a>
+            <a class="button button--secondary" href="{{ path('override_temporary') }}">{{ 'override.new_temporary'|trans }}</a>
+        </div>
+    </div>
+
+    {% if open is empty %}
+        {{ include('components/empty-state.html.twig', {
+            title: 'override.empty.title'|trans,
+            text: 'override.empty.text'|trans,
+        }) }}
+    {% else %}
+        {% for override in open %}
+            {{ include('override/_row.html.twig', {override: override, property: property, now: now}) }}
+        {% endfor %}
+    {% endif %}
+
+    {% if past is not empty %}
+        <div class="card">
+            <p class="section-label">{{ 'override.past'|trans }}</p>
+            <ul class="list">
+                {% for override in past %}
+                    <li>
+                        <a href="{{ path('override_show', {id: override.id}) }}">{{ override.name }}</a>
+                        <span class="hint">
+                            {{ override.startsAt|local_datetime(property.timezone) }} –
+                            {{ override.endsAt|local_datetime(property.timezone) }}
+                        </span>
+                        <span class="badge">{{ override.state.label|trans }}</span>
+                    </li>
+                {% endfor %}
+            </ul>
+        </div>
+    {% endif %}
+{% endblock %}

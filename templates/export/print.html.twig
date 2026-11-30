@@ -1,0 +1,54 @@
+{#
+    Die Druckansicht — der Weg zum PDF.
+
+    Ein eigener PDF-Erzeuger wäre ein Systempaket im Docker-Bild und für Fremdnutzer eine
+    weitere Voraussetzung. Der Druckdialog des Browsers kann es und ist überall da; dieselbe
+    Entscheidung wie beim Prüfbericht.
+
+    Die Ansicht ist auf 2000 Zeilen begrenzt. Ein Druck darüber hinaus ist kein Bericht mehr.
+
+    property  Property
+    request   ExportRequest
+    header    array<string, string> — Schlüssel und Überschrift
+    rows      list<array>
+    limited   ob die Ansicht abgeschnitten ist
+#}
+{% extends 'layout/plain.html.twig' %}
+
+{% block title %}{{ request.subject.label|trans }} · {{ 'app.name'|trans }}{% endblock %}
+
+{% block content %}
+    <div class="page-head">
+        <div>
+            <h1 class="page-head__title">{{ request.subject.label|trans }}</h1>
+            <p class="page-head__lead">{{ property.name }}</p>
+        </div>
+    </div>
+
+    {% if limited %}
+        <p class="notice notice--warn">{{ 'export.print_limited'|trans({'%count%': rows|length}) }}</p>
+    {% endif %}
+
+    <div class="table-scroll">
+        <table>
+            <thead>
+                <tr>
+                    {% for label in header %}
+                        <th scope="col">{{ label }}</th>
+                    {% endfor %}
+                </tr>
+            </thead>
+            <tbody>
+                {% for row in rows %}
+                    <tr>
+                        {% for value in row %}
+                            <td>{{ value }}</td>
+                        {% endfor %}
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <p class="hint">{{ 'export.print_hint'|trans }}</p>
+{% endblock %}

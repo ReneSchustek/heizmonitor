@@ -1,0 +1,96 @@
+{#
+    Die Abrechnungsperioden je Einheit.
+
+    Kein Kalenderjahr. Eine Periode ist ein Zeitraum mit Namen und kann etwa vom
+    1. Dezember bis zum 30. November laufen.
+
+    Lücken stehen dabei. Ein Zeitraum ohne Abrechnung kommt vor; ihn zu verschweigen wäre
+    eine Behauptung von Vollständigkeit.
+#}
+{% extends 'layout/app.html.twig' %}
+
+{% block title %}{{ 'billing.title'|trans }} · {{ 'app.name'|trans }}{% endblock %}
+
+{% block content %}
+    {{ include('layout/page-header.html.twig', {
+        title: 'billing.title'|trans,
+        lead: 'billing.lead'|trans,
+        action: {href: path('cost_categories'), label: 'billing.category.title'|trans},
+        help: help_topic('billing'),
+    }) }}
+
+    {% if entries is empty %}
+        {{ include('components/empty-state.html.twig', {
+            title: 'billing.empty.title'|trans,
+            text: 'billing.empty.text'|trans,
+        }) }}
+    {% endif %}
+
+    {% for entry in entries %}
+        <div class="card">
+            <p class="section-label">{{ entry.unit.name }}</p>
+
+            <div class="structure-actions">
+                <a class="button" href="{{ path('billing_period_new', {unit: entry.unit.id}) }}">
+                    {{ 'billing.period.new'|trans }}
+                </a>
+                <a class="button button--secondary" href="{{ path('payments') }}">
+                    {{ 'billing.payment.title'|trans }}
+                </a>
+            </div>
+
+            {% if entry.periods is empty %}
+                <p class="hint">{{ 'billing.period.none'|trans }}</p>
+            {% else %}
+                <div class="table-scroll">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th scope="col">{{ 'billing.column.period'|trans }}</th>
+                                <th scope="col">{{ 'billing.column.range'|trans }}</th>
+                                <th scope="col">{{ 'billing.column.costs'|trans }}</th>
+                                <th scope="col">{{ 'billing.column.payments'|trans }}</th>
+                                <th scope="col">{{ 'billing.column.balance'|trans }}</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for row in entry.periods %}
+                                <tr>
+                                    <td>
+                                        <a href="{{ path('billing_period_show', {id: row.period.id}) }}">{{ row.period.name }}</a>
+                                        {% if row.period.isClosed %}
+                                            <span class="badge">{{ row.period.state.label|trans }}</span>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        {{ row.period.startsOn|local_date }} – {{ row.period.endsOn|local_date }}
+                                    </td>
+                                    <td>{{ row.balance.costs|money }}</td>
+                                    <td>
+                                        {{ row.balance.payments.total|money }}
+                                        {% if not row.balance.payments.isComplete %}
+                                            <span class="badge badge--warn">{{ 'billing.payment.incomplete'|trans({'%count%': row.balance.payments.missing|length}) }}</span>
+                                        {% endif %}
+                                    </td>
+                                    <td>{{ row.balance.balance|money }}</td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% endif %}
+
+            {% if entry.gaps is not empty %}
+                <p class="section-label">{{ 'billing.gap.title'|trans }}</p>
+                <ul class="list">
+                    {% for gap in entry.gaps %}
+                        <li>
+                            {{ gap.from|local_date }} – {{ gap.until|local_date }}
+                            <span class="hint">{{ 'billing.gap.days'|trans({'%count%': gap.days}) }}</span>
+                        </li>
+                    {% endfor %}
+                </ul>
+            {% endif %}
+        </div>
+    {% endfor %}
+{% endblock %}

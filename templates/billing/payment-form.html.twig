@@ -1,0 +1,45 @@
+{#
+    Eine Abschlagsänderung eintragen.
+
+    Der bis dahin gültige Satz endet am Tag davor, das übernimmt die Anwendung. Wer ihn von
+    Hand beenden müsste, ließe irgendwann eine Lücke oder eine Überschneidung stehen.
+
+    Dieselbe Maske berichtigt einen bestehenden Satz. Zwei Masken für dasselbe Formular
+    liefen nach der ersten Änderung auseinander.
+
+    unit      Unit
+    payment   Payment beim Berichtigen, sonst nichts
+    previous  Der zuletzt gültige Satz beim Anlegen
+    form      Formular
+#}
+{% extends 'layout/app.html.twig' %}
+
+{% block title %}{{ (payment ? 'billing.payment.edit' : 'billing.payment.new')|trans }} · {{ 'app.name'|trans }}{% endblock %}
+
+{% block content %}
+    {{ include('layout/page-header.html.twig', {
+        title: (payment ? 'billing.payment.edit' : 'billing.payment.new')|trans,
+        lead: unit.name,
+    }) }}
+
+    <div class="card">
+        {% if payment %}
+            <p class="hint">{{ 'billing.payment.edit_help'|trans }}</p>
+        {% elseif previous %}
+            <p class="hint">{{ 'billing.payment.replaces'|trans({'%amount%': previous.amount|money, '%from%': previous.validFrom|local_date}) }}</p>
+        {% else %}
+            <p class="hint">{{ 'billing.payment.first'|trans }}</p>
+        {% endif %}
+    </div>
+
+    <div class="card">
+        {{ form_start(form) }}
+        {{ form_widget(form) }}
+
+        <div class="structure-actions">
+            <button class="button" type="submit">{{ 'structure.save'|trans }}</button>
+            <a class="button button--secondary" href="{{ path('payments') }}">{{ 'structure.cancel'|trans }}</a>
+        </div>
+        {{ form_end(form) }}
+    </div>
+{% endblock %}

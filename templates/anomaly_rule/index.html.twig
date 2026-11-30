@@ -1,0 +1,99 @@
+{#
+    Das Regelwerk: welche Art wo gilt, ab wann und wie schwer.
+
+    Alle Arten mit ihrer Vorgabe, und daneben, wo eine Ausnahme davon abweicht.
+    Eine Liste, die nur die Ausnahmen zeigt, verschweigt, was tatsächlich gilt.
+
+    kinds  list<{kind: AnomalyKind, threshold: float, exceptions: list<AnomalyRule>}>
+#}
+{% extends 'layout/app.html.twig' %}
+
+{% block title %}{{ 'anomaly.rule.title'|trans }} · {{ 'app.name'|trans }}{% endblock %}
+
+{% block content %}
+    {{ include('layout/page-header.html.twig', {
+        title: 'anomaly.rule.title'|trans,
+        lead: 'anomaly.rule.lead'|trans,
+    }) }}
+
+    <div class="card">
+        <p class="notice">{{ 'anomaly.rule.default_hint'|trans }}</p>
+
+        <div class="structure-actions">
+            <a class="button" href="{{ path('anomaly_rule_new') }}">{{ 'anomaly.rule.new'|trans }}</a>
+            <a class="button button--secondary" href="{{ path('anomalies') }}">{{ 'anomaly.title'|trans }}</a>
+        </div>
+    </div>
+
+    {% for entry in kinds %}
+        <div class="card">
+            <p class="section-label">{{ entry.kind.label|trans }}</p>
+
+            <dl class="detail-rows">
+                <dt>{{ 'anomaly.rule.default_threshold'|trans }}</dt>
+                <dd>{{ entry.threshold|decimal(2) }}</dd>
+
+                <dt>{{ 'anomaly.rule.default_severity'|trans }}</dt>
+                <dd><span class="badge badge--{{ entry.kind.defaultSeverity.tone }}">{{ entry.kind.defaultSeverity.label|trans }}</span></dd>
+
+                <dt>{{ 'anomaly.rule.scope'|trans }}</dt>
+                <dd>{{ entry.kind.scope.label|trans }}</dd>
+
+                <dt>{{ 'anomaly.rule.checked'|trans }}</dt>
+                <dd>{{ (entry.kind.live ? 'anomaly.rule.live' : 'anomaly.rule.nightly')|trans }}</dd>
+            </dl>
+
+            {% if entry.exceptions is empty %}
+                <p class="hint">{{ 'anomaly.rule.no_exception'|trans }}</p>
+            {% else %}
+                <div class="table-scroll">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th scope="col">{{ 'anomaly.rule.applies_to'|trans }}</th>
+                                <th scope="col">{{ 'anomaly.rule.active'|trans }}</th>
+                                <th scope="col">{{ 'anomaly.rule.threshold'|trans }}</th>
+                                <th scope="col">{{ 'anomaly.rule.severity'|trans }}</th>
+                                <th scope="col">{{ 'anomaly.rule.note'|trans }}</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for rule in entry.exceptions %}
+                                <tr>
+                                    <td>
+                                        <a href="{{ path('anomaly_rule_edit', {id: rule.id}) }}">
+                                            {%- if rule.device %}{{ rule.device.name }}
+                                            {%- elseif rule.room %}{{ rule.room.name }}
+                                            {%- else %}{{ 'anomaly.rule.whole_property'|trans }}{% endif -%}
+                                        </a>
+                                    </td>
+                                    <td>
+                                        <span class="badge badge--{{ rule.active ? 'ok' : 'neutral' }}">
+                                            {{ (rule.active ? 'anomaly.rule.on' : 'anomaly.rule.off')|trans }}
+                                        </span>
+                                    </td>
+                                    <td>
+                                        {% if rule.threshold is null %}
+                                            {# Leer ist nicht null: Ohne eigene Schwelle gilt die Einstellung. #}
+                                            <span class="hint">{{ 'anomaly.rule.uses_default'|trans }}</span>
+                                        {% else %}
+                                            {{ rule.threshold|decimal(2) }}
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        {% if rule.severity is null %}
+                                            <span class="hint">{{ 'anomaly.rule.uses_default'|trans }}</span>
+                                        {% else %}
+                                            <span class="badge badge--{{ rule.severity.tone }}">{{ rule.severity.label|trans }}</span>
+                                        {% endif %}
+                                    </td>
+                                    <td>{{ rule.note ?? '' }}</td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% endif %}
+        </div>
+    {% endfor %}
+{% endblock %}

@@ -1,0 +1,58 @@
+{#
+    Die Gegenüberstellung, je Einheit für die zuletzt erfasste Abrechnungsperiode.
+
+    entries  Je Einheit: unit und report (DivergenceReport oder null)
+#}
+{% extends 'layout/app.html.twig' %}
+
+{% block title %}{{ 'divergence.title'|trans }} · {{ 'app.name'|trans }}{% endblock %}
+
+{% block content %}
+    {{ include('layout/page-header.html.twig', {
+        title: 'divergence.title'|trans,
+        lead: 'divergence.lead'|trans,
+    }) }}
+
+    {% if entries is empty %}
+        {{ include('components/empty-state.html.twig', {
+            title: 'billing.empty.title'|trans,
+            text: 'billing.empty.text'|trans,
+        }) }}
+    {% endif %}
+
+    {% for entry in entries %}
+        <div class="card">
+            <p class="section-label">{{ entry.unit.name }}</p>
+
+            {% if not entry.report %}
+                <p class="hint">{{ 'consumption.no_periods'|trans }}</p>
+            {% else %}
+                <p class="hint">
+                    {{ 'divergence.latest_period'|trans({'%period%': entry.report.period.name}) }}
+                </p>
+
+                {% if entry.report.hasComparisons %}
+                    <p>
+                        {{ 'divergence.summary'|trans({
+                            '%comparable%': entry.report.comparable|length,
+                            '%pronounced%': entry.report.pronounced|length,
+                        }) }}
+                    </p>
+                {% else %}
+                    {# Kein Vergleich ist besser als ein haltloser. Warum keiner zustande
+                       kam, steht auf der Periodenseite an jedem Raum. #}
+                    <p class="notice">{{ 'divergence.none_comparable'|trans }}</p>
+                {% endif %}
+
+                <div class="structure-actions">
+                    <a class="button" href="{{ path('divergence_period', {id: entry.report.period.id}) }}">
+                        {{ 'divergence.open'|trans }}
+                    </a>
+                    <a class="button button--secondary" href="{{ path('divergence_report', {id: entry.report.period.id}) }}">
+                        {{ 'divergence.print'|trans }}
+                    </a>
+                </div>
+            {% endif %}
+        </div>
+    {% endfor %}
+{% endblock %}

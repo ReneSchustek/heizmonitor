@@ -1,0 +1,40 @@
+{% extends 'layout/auth.html.twig' %}
+
+{% block title %}{{ 'two_factor.challenge.title'|trans }} · {{ 'app.name'|trans }}{% endblock %}
+
+{% block content %}
+    <h1 class="auth__title">{{ 'two_factor.challenge.title'|trans }}</h1>
+    <p class="auth__lead">{{ 'two_factor.challenge.lead'|trans }}</p>
+
+    {# Die Meldung des Bundles wird bewusst nicht durchgereicht: Sie käme aus einem fremden
+       Katalog und benennt das Verfahren. Ein falscher Code ist ein falscher Code. #}
+    {% if authenticationError %}
+        <p class="notice notice--error" role="alert">{{ 'two_factor.challenge.wrong_code'|trans }}</p>
+    {% endif %}
+
+    {% if availableTwoFactorProviders|length > 1 %}
+        <p class="hint">
+            {{ 'two_factor.challenge.other_ways'|trans }}
+            {% for provider in availableTwoFactorProviders %}
+                <a href="{{ path('2fa_login', {preferProvider: provider}) }}">{{ ('two_factor.provider.' ~ provider)|trans }}</a>
+            {% endfor %}
+        </p>
+    {% endif %}
+
+    <form method="post" action="{{ checkPathUrl ? checkPathUrl : path(checkPathRoute) }}">
+        <label for="_auth_code">{{ 'two_factor.challenge.code'|trans }}</label>
+        <input type="text" id="_auth_code" name="{{ authCodeParameterName }}"
+               autocomplete="one-time-code" inputmode="numeric" required autofocus>
+
+        {% if isCsrfProtectionEnabled %}
+            <input type="hidden" name="{{ csrfParameterName }}" value="{{ csrf_token(csrfTokenId) }}">
+        {% endif %}
+
+        <button class="button button--block" type="submit">{{ 'two_factor.challenge.submit'|trans }}</button>
+    </form>
+
+    <p class="hint">
+        {{ 'two_factor.challenge.backup_hint'|trans }}
+        <a href="{{ logoutPath }}">{{ 'two_factor.challenge.cancel'|trans }}</a>
+    </p>
+{% endblock %}

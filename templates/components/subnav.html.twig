@@ -1,0 +1,23 @@
+{#
+    Die Unterseiten eines Bereichs.
+
+    Sie steht unter dem Seitenkopf und nicht in der Seitenleiste. Die Leiste führt
+    zwischen Bereichen, diese Reihe innerhalb eines Bereichs — wer beides mischt, hat eine
+    Leiste, die je nach Seite anders aussieht.
+
+    Verweise, keine Reiter. Jede Unterseite hat ihre eigene Adresse: Sie lässt sich
+    weitergeben, sie steht im Verlauf, und der Zurück-Knopf tut, was er soll.
+
+    Der aktive Punkt ist gefüllt und trägt `aria-current` — er ist damit nicht allein über
+    die Farbe erkennbar.
+
+    label    Was die Sprachausgabe über diese Navigation sagt, bereits übersetzt.
+    entries  list<{href, label, current}>
+#}
+<nav class="subnav" aria-label="{{ label }}">
+    {% for entry in entries %}
+        <a class="subnav__link{{ entry.current ? ' subnav__link--active' : '' }}"
+           href="{{ entry.href }}"
+           {%- if entry.current %} aria-current="page"{% endif %}>{{ entry.label }}</a>
+    {% endfor %}
+</nav>

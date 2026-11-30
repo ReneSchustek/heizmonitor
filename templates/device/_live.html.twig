@@ -1,0 +1,35 @@
+{#
+    Die Momentaufnahme eines Geräts.
+
+    Gezeigt wird ausschließlich, was das Gerät gemeldet hat. Kein Platzhalter, kein Strich
+    für „unbekannt", keine Null für ein Ventil, das nichts zurückmeldet: Eine Null wäre die
+    Aussage, das Ventil sei zu — und die hat niemand gemacht.
+
+    reading  LiveReading
+#}
+{% if not reading.isReachable %}
+    <p class="hint">{{ reading.problem|trans }}</p>
+{% elseif reading.entries is empty %}
+    <p class="hint">{{ 'live.nothing_reported'|trans }}</p>
+{% else %}
+    <dl>
+        {% for entry in reading.entries %}
+            <dt>{{ entry.capability.label|trans }}</dt>
+            <dd>
+                {%- if entry.value is same as(true) or entry.value is same as(false) -%}
+                    {{ (entry.value ? 'live.yes' : 'live.no')|trans }}
+                {%- elseif entry.number is null -%}
+                    {# Etwa die Betriebsart: Sie kommt als Wort und wird nicht gerechnet. #}
+                    {{ entry.value }}
+                {%- elseif entry.capability.unit == '°C' -%}
+                    {{ entry.number|temperature(entry.capability.decimals) }}
+                {%- else -%}
+                    {{ entry.number|decimal(entry.capability.decimals) }}{{ entry.capability.unit ? ' ' ~ entry.capability.unit : '' }}
+                {%- endif -%}
+            </dd>
+        {% endfor %}
+    </dl>
+{% endif %}
+
+{# Ein Wert ohne Zeitangabe ist wertlos: Niemand weiß, ob er von jetzt oder von gestern ist. #}
+<p class="hint">{{ 'live.checked_at'|trans({'%moment%': reading.checkedAt|local_datetime}) }}</p>

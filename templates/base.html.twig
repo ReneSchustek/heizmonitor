@@ -1,0 +1,38 @@
+{#
+    Grundgerüst aller Seiten.
+
+    `data-theme` steht nur dann am Wurzelelement, wenn der Besucher sich entschieden hat.
+    Ohne Entscheidung fehlt das Attribut, und die helle Belegung des Stylesheets gilt. So
+    bleibt die Anwendung ohne JavaScript vollständig bedienbar.
+#}
+{% set theme = app.request ? app.request.cookies.get('theme') : null %}
+<!DOCTYPE html>
+<html lang="{{ app.request ? app.request.locale : default_locale }}"{% if theme in ['light', 'dark'] %} data-theme="{{ theme }}"{% endif %}>
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <title>{% block title %}{{ 'app.name'|trans }}{% endblock %}</title>
+
+        {# Das Zeichen im Tab. Es liegt im eigenen Bestand und wird über den AssetMapper
+           ausgeliefert — nichts im ausgelieferten HTML ruft einen fremden Host. #}
+        <link rel="icon" type="image/png" sizes="32x32" href="{{ asset('images/heizmonitor-favicon.png') }}">
+        <link rel="apple-touch-icon" href="{{ asset('images/heizmonitor-touch-icon.png') }}">
+
+        {# Als eigenes Element und nicht als Einfuhr aus dem Skript: Der AssetMapper legt
+           eine aus JavaScript eingeführte Stilvorlage als `data:`-Modul in die Importkarte.
+           Eine Sicherheitsregel, die `data:` für Skripte verbietet — und das gehört sich —,
+           lässt dann die ganze Einfuhrkette scheitern, und mit ihr jede Bedienung, die an
+           JavaScript hängt. #}
+        <link rel="stylesheet" href="{{ asset('styles/app.css') }}">
+
+        {% block javascripts %}
+            {% block importmap %}{{ importmap('app') }}{% endblock %}
+        {% endblock %}
+    </head>
+    <body>
+        {# Wer mit der Tastatur kommt, soll die Navigation überspringen können. #}
+        <a class="skip-link" href="#content">{{ 'layout.skip_to_content'|trans }}</a>
+
+        {% block body %}{% endblock %}
+    </body>
+</html>

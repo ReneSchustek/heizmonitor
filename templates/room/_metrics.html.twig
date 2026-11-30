@@ -1,0 +1,65 @@
+{#
+    Die Kennzahlen des Raums im gewählten Zeitraum — dieselben wie in der Auswertung.
+
+    metrics  RoomComparison
+    period   AnalysisPeriod
+#}
+<div class="card">
+    <p class="section-label">{{ 'room_detail.metrics'|trans }}</p>
+
+    <dl class="detail-rows">
+        <dt>{{ 'analysis.column.ist'|trans }}</dt>
+        <dd>{{ metrics.current.temperatureAverage is null ? 'analysis.no_values'|trans : metrics.current.temperatureAverage|temperature }}</dd>
+
+        <dt>{{ 'room_detail.column.minimum'|trans }}</dt>
+        <dd>{{ metrics.current.temperatureMinimum is null ? 'analysis.no_values'|trans : metrics.current.temperatureMinimum|temperature }}</dd>
+
+        <dt>{{ 'room_detail.column.maximum'|trans }}</dt>
+        <dd>{{ metrics.current.temperatureMaximum is null ? 'analysis.no_values'|trans : metrics.current.temperatureMaximum|temperature }}</dd>
+
+        <dt>{{ 'room_detail.column.median'|trans }}</dt>
+        <dd>{{ metrics.current.temperatureMedian is null ? 'analysis.no_values'|trans : metrics.current.temperatureMedian|temperature }}</dd>
+
+        <dt>{{ 'analysis.column.soll'|trans }}</dt>
+        <dd>{{ metrics.current.targetAverage is null ? 'analysis.no_values'|trans : metrics.current.targetAverage|temperature }}</dd>
+
+        <dt>{{ 'analysis.column.abweichung'|trans }}</dt>
+        <dd>{{ metrics.current.deviation is null ? 'analysis.no_values'|trans : metrics.current.deviation|decimal(1) ~ ' K' }}</dd>
+
+        <dt>{{ 'room_detail.below_target'|trans }}</dt>
+        <dd>{{ 'heating.duration'|trans({'%hours%': (metrics.current.minutesBelowTarget // 60), '%minutes%': metrics.current.minutesBelowTarget % 60}) }}</dd>
+
+        <dt>{{ 'room_detail.above_target'|trans }}</dt>
+        <dd>{{ 'heating.duration'|trans({'%hours%': (metrics.current.minutesAboveTarget // 60), '%minutes%': metrics.current.minutesAboveTarget % 60}) }}</dd>
+
+        <dt>{{ 'analysis.column.heizdauer'|trans }}</dt>
+        <dd>{{ 'analysis.hours'|trans({'%hours%': (metrics.current.heatingSeconds / 3600)|decimal(1)}) }}</dd>
+
+        <dt>{{ 'analysis.column.abdeckung'|trans }}</dt>
+        <dd>
+            {{ 'analysis.coverage'|trans({
+                '%percent%': (metrics.current.coverage * 100)|decimal(0),
+                '%days%': metrics.current.days,
+                '%total%': period.days,
+            }) }}
+            {% if not metrics.current.isWellCovered %}
+                <span class="badge badge--warn">{{ 'analysis.thin'|trans }}</span>
+            {% endif %}
+        </dd>
+
+        <dt>{{ 'analysis.basis'|trans }}</dt>
+        <dd>{{ metrics.current.source.label|trans }}</dd>
+
+        <dt>{{ 'analysis.column.comparison'|trans }}</dt>
+        <dd>
+            {% if metrics.temperature.isKnown %}
+                {{ 'analysis.change'|trans({'%value%': metrics.temperature.absolute|decimal(1)}) }}
+                {% if metrics.coverageDiffers %}
+                    <span class="badge badge--warn">{{ 'analysis.uneven'|trans }}</span>
+                {% endif %}
+            {% else %}
+                <span class="hint">{{ 'analysis.no_comparison'|trans }}</span>
+            {% endif %}
+        </dd>
+    </dl>
+</div>

@@ -1,0 +1,67 @@
+{#
+    Das Verzeichnis der Endpunkte.
+
+    Es kommt aus derselben Beschreibung, die auch die Maschine bekommt. Eine zweite,
+    von Hand gepflegte Liste liefe nach der ersten Änderung auseinander — und niemand
+    merkte es, weil ein Nachschlagewerk keine Prüfung hat.
+
+    endpoints  die Endpunkte aus der Beschreibung
+#}
+{% extends 'layout/app.html.twig' %}
+
+{% block title %}{{ 'api.endpoints'|trans }} · {{ 'app.name'|trans }}{% endblock %}
+
+{% block content %}
+    {{ include('layout/page-header.html.twig', {
+        title: 'api.endpoints'|trans,
+        lead: 'api.doc.intro'|trans,
+    }) }}
+
+    {{ include('components/subnav.html.twig', {
+        label: 'api.sections'|trans,
+        entries: [
+            { href: path('api_tokens'), label: 'api.token.title'|trans, current: false },
+            { href: path('api_endpoints'), label: 'api.endpoints'|trans, current: true },
+        ],
+    }) }}
+
+    <div class="card">
+        <div class="table-scroll">
+            <table>
+                <thead>
+                    <tr>
+                        <th scope="col">{{ 'api.column.path'|trans }}</th>
+                        <th scope="col">{{ 'api.column.method'|trans }}</th>
+                        <th scope="col">{{ 'api.column.summary'|trans }}</th>
+                        <th scope="col">{{ 'api.column.scope'|trans }}</th>
+                        <th scope="col">{{ 'api.column.filters'|trans }}</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for path, operations in endpoints %}
+                        {% for method, operation in operations %}
+                            <tr>
+                                <td><code>{{ 'api.base'|trans }}{{ path }}</code></td>
+                                <td><code>{{ method|upper }}</code></td>
+                                <td>{{ operation.summary }}</td>
+                                <td>{{ ('api.scope.' ~ operation['x-scope'])|trans }}</td>
+                                <td>
+                                    {% if operation.parameters is empty %}
+                                        <span class="hint">—</span>
+                                    {% else %}
+                                        <code>{{ operation.parameters|map(parameter => parameter.name)|join(', ') }}</code>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="card">
+        <p class="section-label">{{ 'api.example'|trans }}</p>
+        <pre class="code-list"><code>{{ 'api.example_call'|trans }}</code></pre>
+    </div>
+{% endblock %}

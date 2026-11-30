@@ -1,0 +1,29 @@
+{#
+    Gerüst der Seiten vor der Anmeldung (Anmeldung, zweiter Faktor): links die Marke, rechts der
+    Inhalt. Am Handy schrumpft die Markenfläche zu einem Band, damit die Felder über der Tastatur
+    bleiben. Fehlerseiten bleiben auf `plain`: Dort geht es um die Meldung, nicht um einen Empfang.
+#}
+{% extends 'base.html.twig' %}
+
+{% block body %}
+    <div class="auth">
+        <aside class="auth__brand">
+            <img class="auth__logo" src="{{ asset('images/heizmonitor-mark.webp') }}" alt="" width="96" height="96">
+            <div>
+                <p class="auth__name">{{ 'app.name'|trans }}</p>
+                <p class="auth__tagline">{{ 'security.login.tagline'|trans }}</p>
+            </div>
+        </aside>
+
+        <main class="auth__main" id="content" tabindex="-1">
+            <div class="auth__switch">
+                {{ include('layout/theme-switch.html.twig') }}
+            </div>
+
+            <div class="auth__panel">
+                {% block content %}{% endblock %}
+                {{ include('layout/footer.html.twig') }}
+            </div>
+        </main>
+    </div>
+{% endblock %}

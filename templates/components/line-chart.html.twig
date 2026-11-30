@@ -1,0 +1,62 @@
+{#
+    Eine Linie über eine Reihe von Werten.
+
+    Lücken bleiben Lücken. Ein fehlender Wert unterbricht die Linie; eine durchgezogene
+    Linie über eine nicht gemessene Stelle behauptete einen Verlauf, den niemand kennt.
+
+    Die Punkte tragen ihren Wert als Titel. Wer mit der Maus darüber geht, liest die
+    Zahl; wer eine Sprachausgabe benutzt, liest die Tabelle daneben.
+
+    Die Achse beginnt bei null, wenn nichts anderes gesagt wird. Bei Mengen ist das
+    richtig; bei Temperaturen nicht — deshalb lassen sich beide Ränder vorgeben.
+
+    points    list<{value: float|null, title: string}>
+    label     Beschriftung für die Sprachausgabe, bereits übersetzt
+    scaleLow  unterer Rand der Achse; ohne Angabe null
+    scaleHigh oberer Rand der Achse; ohne Angabe der größte Wert
+    spark     flache Bauweise für eine Kennzahl-Kachel
+#}
+{% set numbers = points|filter(point => point.value is not null)|map(point => point.value) %}
+
+{% if numbers|length > 1 %}
+    {% set lowest = scaleLow|default(0) %}
+    {% set highest = scaleHigh|default(max(numbers) > 0 ? max(numbers) : 1) %}
+    {% set span = highest - lowest > 0 ? highest - lowest : 1 %}
+    {% set step = 100 / (points|length - 1) %}
+
+    {% set segments = [] %}
+    {% set current = [] %}
+    {% for point in points %}
+        {% if point.value is not null %}
+            {% set current = current|merge([{
+                x: (loop.index0 * step)|round(2),
+                y: (56 - (point.value - lowest) / span * 52)|round(2),
+                title: point.title,
+            }]) %}
+        {% elseif current|length > 0 %}
+            {% set segments = segments|merge([current]) %}
+            {% set current = [] %}
+        {% endif %}
+    {% endfor %}
+    {% if current|length > 0 %}
+        {% set segments = segments|merge([current]) %}
+    {% endif %}
+
+    {# Zeichenfläche 100 mal 60: Die Grundlinie liegt bei 56, der höchste Wert 52 darüber,
+       oben bleibt ein Rand von 4. #}
+    <svg class="chart {{ spark|default(false) ? 'chart--spark' : 'chart--tall' }}" viewBox="0 0 100 60"
+         preserveAspectRatio="none" role="img"
+         aria-label="{{ label }}">
+        {% for segment in segments %}
+            {% if segment|length > 1 %}
+                <polyline class="chart__line" points="{{ segment|map(p => p.x ~ ',' ~ p.y)|join(' ') }}"></polyline>
+            {% endif %}
+
+            {% for point in segment %}
+                <line class="chart__dot" x1="{{ point.x }}" y1="{{ point.y }}" x2="{{ point.x }}" y2="{{ point.y }}">
+                    <title>{{ point.title }}</title>
+                </line>
+            {% endfor %}
+        {% endfor %}
+    </svg>
+{% endif %}

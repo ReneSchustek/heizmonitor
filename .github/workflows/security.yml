@@ -1,0 +1,37 @@
+# Wöchentliche Prüfung der Abhängigkeiten auf bekannte Sicherheitslücken.
+#
+# Der Prüflauf tut dasselbe — aber nur, wenn jemand etwas ändert. Eine Lücke wird
+# veröffentlicht, ohne dass sich an diesem Projekt eine Zeile ändert; wer allein auf Pushs
+# prüft, erfährt in einer ruhigen Woche gar nichts.
+name: Abhängigkeiten
+
+on:
+  schedule:
+    # Montags um 06:00 UTC.
+    - cron: '0 6 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    name: Bekannte Sicherheitslücken
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Quellcode holen
+        uses: actions/checkout@v5
+
+      - name: PHP einrichten
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.5'
+          coverage: none
+          tools: composer:v2
+
+      # --locked prüft die Sperrdatei unmittelbar. Ohne sie müsste erst installiert
+      # werden, und die Antwort wäre dieselbe.
+      - name: Abhängigkeiten prüfen
+        run: composer audit --locked

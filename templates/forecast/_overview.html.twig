@@ -1,0 +1,54 @@
+{#
+    Die Hochrechnung einer Periode: erst die Grundlage, dann die Wohnung, dann die Räume.
+
+    overview  ForecastOverview
+#}
+<div class="card">
+    <p class="section-label">{{ 'forecast.basis_title'|trans }}</p>
+
+    <dl class="detail-rows">
+        <dt>{{ 'divergence.period'|trans }}</dt>
+        <dd>
+            {{ overview.period.name }}
+            <span class="hint">
+                {{ overview.period.startsOn|local_date }} – {{ overview.period.endsOn|local_date }}
+                ({{ 'billing.period.days'|trans({'%count%': overview.period.days}) }})
+            </span>
+        </dd>
+
+        <dt>{{ 'forecast.weather'|trans }}</dt>
+        <dd>
+            {% if overview.hasWeather %}
+                {{ 'forecast.weather_available'|trans }}
+            {% else %}
+                {# Ohne Wetterquelle fehlen zwei Verfahren. Das steht hier einmal und nicht
+                   nur als Absage an jedem einzelnen Raum. #}
+                <span class="hint">{{ 'forecast.weather_missing'|trans }}</span>
+            {% endif %}
+        </dd>
+    </dl>
+
+    <p>{{ 'forecast.explanation'|trans }}</p>
+</div>
+
+<div class="card">
+    {{ include('forecast/_range.html.twig', {
+        range: overview.unit,
+        title: 'forecast.whole_unit'|trans,
+    }) }}
+</div>
+
+{{ include('forecast/_costs.html.twig', {costs: overview.costs}) }}
+
+{% if overview.rooms is not empty %}
+    <div class="card">
+        <p class="section-label">{{ 'forecast.per_room'|trans }}</p>
+
+        {% for range in overview.rooms %}
+            {{ include('forecast/_range.html.twig', {
+                range: range,
+                title: range.room ? range.room.name : 'meter.device.without_room'|trans,
+            }) }}
+        {% endfor %}
+    </div>
+{% endif %}

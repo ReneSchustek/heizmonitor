@@ -1,0 +1,34 @@
+{#
+    Eine Heizkostenabrechnung hochladen.
+
+    Hochladen ist noch keine Übernahme. Was hier ankommt, wird archiviert und gelesen;
+    wirksam wird davon nichts, bevor jemand jeden Wert angesehen hat.
+
+    property  Property
+    form      Formular
+#}
+{% extends 'layout/app.html.twig' %}
+
+{% block title %}{{ 'billing.document.new'|trans }} · {{ 'app.name'|trans }}{% endblock %}
+
+{% block content %}
+    {{ include('layout/page-header.html.twig', {
+        title: 'billing.document.new'|trans,
+        lead: 'billing.document.new_lead'|trans,
+    }) }}
+
+    <div class="card">
+        <p class="hint">{{ 'billing.document.new_hint'|trans }}</p>
+    </div>
+
+    <div class="card">
+        {{ form_start(form) }}
+        {{ form_widget(form) }}
+
+        <div class="structure-actions">
+            <button class="button" type="submit">{{ 'billing.document.upload'|trans }}</button>
+            <a class="button button--secondary" href="{{ path('billing_documents') }}">{{ 'structure.cancel'|trans }}</a>
+        </div>
+        {{ form_end(form) }}
+    </div>
+{% endblock %}

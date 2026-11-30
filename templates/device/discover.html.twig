@@ -1,0 +1,80 @@
+{#
+    Die gefundenen Geräte einer Verbindung.
+
+    Ankreuzen und Raum in einer Maske: Auf jede Übernahme eine zweite Runde Zuordnung
+    folgen zu lassen, wäre doppelte Arbeit für dieselbe Entscheidung.
+#}
+{% extends 'layout/app.html.twig' %}
+
+{% block title %}{{ 'device.discover.title'|trans }} · {{ 'app.name'|trans }}{% endblock %}
+
+{% block content %}
+    {{ include('layout/page-header.html.twig', {
+        title: 'device.discover.title'|trans,
+        lead: connection.name,
+    }) }}
+
+    {% set open = offers|filter(offer => not offer.adopted)|length %}
+
+    {% if offers is empty %}
+        {{ include('components/empty-state.html.twig', {
+            title: 'device.discover.none.title'|trans,
+            text: 'device.discover.none.text'|trans,
+        }) }}
+    {% elseif open == 0 %}
+        {# „Nichts gefunden" und „alles schon übernommen" sind zwei Lagen. #}
+        {{ include('components/empty-state.html.twig', {
+            title: 'device.discover.all_adopted.title'|trans,
+            text: 'device.discover.all_adopted.text'|trans,
+        }) }}
+    {% endif %}
+
+    <form class="card" method="post" action="{{ path('devices_adopt', {id: connection.id}) }}">
+        <input type="hidden" name="_token" value="{{ csrf_token('devices_adopt') }}">
+
+        {% for offer in offers %}
+            <div class="structure-unit">
+                <div class="structure-actions">
+                    {% if offer.adopted %}
+                        <span class="badge">{{ 'device.discover.adopted'|trans }}</span>
+                    {% else %}
+                        <label>
+                            <input type="checkbox" name="device[{{ offer.candidate.externalId }}][adopt]" value="1">
+                            {{ 'device.discover.take'|trans }}
+                        </label>
+                    {% endif %}
+
+                    <strong>{{ offer.candidate.name }}</strong>
+                    <span class="badge">{{ offer.type.label|trans }}</span>
+                    <span class="hint">{{ offer.candidate.manufacturer }} {{ offer.candidate.model }}</span>
+
+                    {% if not offer.adopted %}
+                        <label class="visually-hidden" for="room-{{ loop.index }}">{{ 'device.room'|trans }}</label>
+                        <select id="room-{{ loop.index }}" name="device[{{ offer.candidate.externalId }}][room]">
+                            <option value="">{{ 'device.without_room'|trans }}</option>
+                            {% for room in rooms %}
+                                <option value="{{ room.id }}">{{ room.name }}</option>
+                            {% endfor %}
+                        </select>
+                    {% endif %}
+                </div>
+
+                <p class="hint">
+                    {%- for capability in offer.candidate.capabilities -%}
+                        {{ capability.label|trans }}{{ loop.last ? '' : ', ' }}
+                    {%- endfor -%}
+                    {%- if not offer.usable %}{{ 'device.discover.unusable'|trans }}{% endif -%}
+                </p>
+
+                {% if offer.candidate.unknown is not empty %}
+                    <p class="hint">
+                        {{ 'device.discover.unknown'|trans({'%list%': offer.candidate.unknown|join(', ')}) }}
+                    </p>
+                {% endif %}
+            </div>
+        {% endfor %}
+
+        <button class="button" type="submit">{{ 'device.discover.adopt'|trans }}</button>
+        <a class="button button--secondary" href="{{ path('connections') }}">{{ 'device.discover.back'|trans }}</a>
+    </form>
+{% endblock %}

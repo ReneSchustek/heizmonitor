@@ -1,0 +1,42 @@
+{#
+    Die Kostenprognose — oder der Grund, warum sie entfällt.
+
+    costs  CostForecast
+#}
+<div class="card">
+    <p class="section-label">{{ 'forecast.costs_title'|trans }}</p>
+
+    {% if not costs.isAvailable %}
+        {# Ohne vollständige Kostenstruktur der Vorperiode wird nicht gerechnet. Ein Betrag
+           auf halber Grundlage sieht genauso überzeugend aus wie ein belastbarer. #}
+        <p class="notice">{{ costs.refusal|trans }}</p>
+    {% else %}
+        <p class="metric forecast-headline">
+            <span>
+                {% if costs.spans %}
+                    {{ 'forecast.range'|trans({
+                        '%from%': costs.lowest|money,
+                        '%to%': costs.highest|money,
+                    }) }}
+                {% else %}
+                    {{ costs.lowest|money }}
+                {% endif %}
+            </span>
+            <span class="badge badge--warn">{{ 'forecast.marker'|trans }}</span>
+        </p>
+
+        <dl class="detail-rows">
+            <dt>{{ 'forecast.base_costs'|trans }}</dt>
+            <dd>
+                {{ costs.baseCosts|money }}
+                <span class="hint">{{ 'forecast.base_costs_help'|trans }}</span>
+            </dd>
+
+            <dt>{{ 'forecast.consumption_costs'|trans }}</dt>
+            <dd>
+                {{ costs.previousConsumptionCosts|money }}
+                <span class="hint">{{ 'forecast.consumption_costs_help'|trans }}</span>
+            </dd>
+        </dl>
+    {% endif %}
+</div>

@@ -1,0 +1,65 @@
+{#
+    Einen Zeitplan anlegen oder ändern.
+
+    Die Umschaltpunkte stehen als Sammlung im selben Formular: Ein Plan ohne Punkte schaltet
+    nichts, und ihn erst anzulegen, um ihn danach zu füllen, wären zwei Schritte für eine
+    Entscheidung.
+
+    Zeilen kommen und gehen über gewöhnliche Schaltflächen, nicht über JavaScript. Das
+    Formular kommt einmal zurück und steht danach mit einer Zeile mehr oder weniger da —
+    ohne Skript, ohne Vorlage im Datenattribut, ohne zweite Wahrheit über den Aufbau.
+#}
+{% extends 'layout/app.html.twig' %}
+
+{% block title %}{{ 'schedule.title'|trans }} · {{ 'app.name'|trans }}{% endblock %}
+
+{% block content %}
+    {{ include('layout/page-header.html.twig', {
+        title: schedule.id ? schedule.name : 'schedule.new'|trans,
+        lead: 'schedule.lead'|trans,
+    }) }}
+
+    <div class="card">
+        <p class="hint">{{ 'schedule.specificity'|trans }}</p>
+        <p class="hint">{{ 'schedule.one_scope_help'|trans }}</p>
+    </div>
+
+    <div class="card">
+        {{ form_start(form) }}
+        {{ form_row(form.name) }}
+        {{ form_row(form.active) }}
+        {{ form_row(form.device) }}
+        {{ form_row(form.room) }}
+        {{ form_row(form.group) }}
+
+        <p class="section-label">{{ 'schedule.entries'|trans }}</p>
+
+        {% if form.entries|length == 0 %}
+            <p class="hint">{{ 'schedule.no_points'|trans }}</p>
+        {% endif %}
+
+        {% for entry in form.entries %}
+            <div class="collection-item">
+                {{ form_widget(entry) }}
+                <button class="button button--secondary" type="submit" name="punkt_weg" value="{{ entry.vars.name }}">
+                    {{ 'schedule.remove_point'|trans }}
+                </button>
+            </div>
+        {% endfor %}
+
+        <button class="button button--secondary" type="submit" name="punkt_mehr" value="1">
+            {{ 'schedule.add_point'|trans }}
+        </button>
+
+        {# Die Sammlung ist oben Zeile für Zeile ausgegeben; ohne diesen Vermerk stünde
+           sie unten ein zweites Mal. #}
+        {% do form.entries.setRendered %}
+        {{ form_rest(form) }}
+
+        <div class="structure-actions">
+            <button class="button" type="submit">{{ 'structure.save'|trans }}</button>
+            <a class="button button--secondary" href="{{ path('schedules') }}">{{ 'structure.cancel'|trans }}</a>
+        </div>
+        {{ form_end(form) }}
+    </div>
+{% endblock %}

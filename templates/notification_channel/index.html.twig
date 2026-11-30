@@ -1,0 +1,100 @@
+{#
+    Die eingerichteten Versandwege.
+
+    Der Schlüssel steht nirgends — nur, ob einer hinterlegt ist. Wer ihn anzeigt, hat ihn
+    an zwei Orten.
+
+    channels  list<NotificationChannel>
+#}
+{% extends 'layout/app.html.twig' %}
+
+{% block title %}{{ 'notification.channel.title'|trans }} · {{ 'app.name'|trans }}{% endblock %}
+
+{% block content %}
+    {{ include('layout/page-header.html.twig', {
+        title: 'notification.channel.title'|trans,
+        lead: 'notification.channel.lead'|trans,
+    }) }}
+
+    <div class="card">
+        <div class="structure-actions">
+            <a class="button" href="{{ path('notification_channel_new') }}">{{ 'notification.channel.new'|trans }}</a>
+            <a class="button button--secondary" href="{{ path('notifications') }}">{{ 'notification.queue'|trans }}</a>
+            <a class="button button--secondary" href="{{ path('notification_rules') }}">{{ 'notification.rule.title'|trans }}</a>
+        </div>
+    </div>
+
+    {% if channels is empty %}
+        <div class="card">
+            {{ include('components/empty-state.html.twig', {
+                title: 'notification.channel.empty.title'|trans,
+                text: 'notification.channel.empty.text'|trans,
+            }) }}
+        </div>
+    {% else %}
+        {% for channel in channels %}
+            <div class="card">
+                <p class="section-label">{{ channel.name }}</p>
+
+                <div class="finding__head">
+                    <span class="badge">{{ channel.kind.label|trans }}</span>
+                    <span class="badge badge--{{ channel.active ? 'ok' : 'neutral' }}">
+                        {{ (channel.active ? 'structure.active' : 'structure.inactive')|trans }}
+                    </span>
+                    {% if channel.troubled %}
+                        <span class="badge badge--error">{{ 'notification.channel.troubled'|trans }}</span>
+                    {% endif %}
+                </div>
+
+                <dl class="detail-rows">
+                    {% if channel.endpoint %}
+                        <dt>{{ 'notification.channel.endpoint'|trans }}</dt>
+                        <dd>{{ channel.endpoint }}</dd>
+                    {% endif %}
+
+                    <dt>{{ channel.kind.recipientLabel|trans }}</dt>
+                    <dd>{{ channel.recipient is empty ? '—' : channel.recipient }}</dd>
+
+                    <dt>{{ 'notification.channel.secret'|trans }}</dt>
+                    {# Nur ob, nie welcher. #}
+                    <dd>{{ (channel.hasSecret ? 'notification.channel.secret_stored' : 'notification.channel.secret_missing')|trans }}</dd>
+
+                    <dt>{{ 'notification.channel.last_success'|trans }}</dt>
+                    <dd>
+                        {% if channel.lastSuccessAt %}
+                            {{ channel.lastSuccessAt|local_datetime }}
+                        {% else %}
+                            <span class="hint">{{ 'notification.channel.never_used'|trans }}</span>
+                        {% endif %}
+                    </dd>
+
+                    {% if channel.lastFailureAt %}
+                        <dt>{{ 'notification.channel.last_failure'|trans }}</dt>
+                        <dd>
+                            {{ channel.lastFailureAt|local_datetime }}
+                            {% if channel.lastError %}
+                                <span class="hint">{{ channel.lastError }}</span>
+                            {% endif %}
+                        </dd>
+                    {% endif %}
+                </dl>
+
+                <div class="structure-actions">
+                    <a class="button button--secondary" href="{{ path('notification_channel_edit', {id: channel.id}) }}">
+                        {{ 'notification.channel.edit'|trans }}
+                    </a>
+
+                    <form method="post" action="{{ path('notification_channel_test', {id: channel.id}) }}">
+                        <input type="hidden" name="_token" value="{{ csrf_token('notification_channel_test') }}">
+                        <button class="button button--secondary" type="submit">{{ 'notification.channel.test'|trans }}</button>
+                    </form>
+
+                    <form method="post" action="{{ path('notification_channel_remove', {id: channel.id}) }}">
+                        <input type="hidden" name="_token" value="{{ csrf_token('notification_channel_remove') }}">
+                        <button class="button button--secondary" type="submit">{{ 'structure.remove'|trans }}</button>
+                    </form>
+                </div>
+            </div>
+        {% endfor %}
+    {% endif %}
+{% endblock %}

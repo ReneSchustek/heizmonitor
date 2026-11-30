@@ -1,0 +1,28 @@
+{#
+    Das Ergebnis einer Steueraktion.
+
+    Solange sie läuft, holt die Seite den Stand nach — ohne Neuladen und ohne Dauerlauf:
+    Der Abruf endet, sobald die Aktion beendet ist.
+#}
+{% extends 'layout/app.html.twig' %}
+
+{% block title %}{{ 'control.result_title'|trans }} · {{ 'app.name'|trans }}{% endblock %}
+
+{% block content %}
+    {{ include('layout/page-header.html.twig', {
+        title: 'control.result_title'|trans,
+        lead: group.reason,
+    }) }}
+
+    <div data-controller="control-progress"
+         data-control-progress-url-value="{{ path('control_result_state', {id: group.id}) }}"
+         data-control-progress-done-value="{{ group.state.isFinished ? '1' : '' }}">
+        <div data-control-progress-target="output" aria-live="polite">
+            {{ include('control/_result.html.twig', {group: group, reversible: reversible}) }}
+        </div>
+    </div>
+
+    <div class="card">
+        <a class="button button--secondary" href="{{ path('control') }}">{{ 'control.back'|trans }}</a>
+    </div>
+{% endblock %}

@@ -1,0 +1,27 @@
+twig:
+    file_name_pattern: '*.twig'
+
+    # Eine eigene Linie für alle Formulare: Die Vorgabe des Rahmenwerks setzt eine
+    # Fehlermeldung farblos über das Feld, wo sie wie ein weiterer Hinweis aussieht.
+    form_themes:
+        - 'form/theme.html.twig'
+    globals:
+        # Fehlerseiten werden auch ohne Anfragekontext gerendert; dann fehlt die Sprache
+        # der Anfrage und die Vorgabe der Anwendung muss einspringen.
+        default_locale: '%kernel.default_locale%'
+
+        # Die Fassung steht in der Fußzeile jeder Seite und im Impressum. Sie käme sonst
+        # aus jedem Controller einzeln — und würde irgendwo vergessen.
+        app_version: '%app.version%'
+
+        # Die Adressen der Passkey-Abläufe. Sie stehen global, weil die Anmeldeseite an
+        # zwei Stellen entsteht — im Controller und, bei zu vielen Fehlversuchen, im
+        # Listener. Eine Angabe, die jede Stelle mitreichen müsste, wird irgendwo vergessen.
+        passkey_login_options_path: '%app.passkey.login_options_path%'
+        passkey_login_result_path: '%app.passkey.login_result_path%'
+        passkey_registration_options_path: '%app.passkey.registration_options_path%'
+        passkey_registration_result_path: '%app.passkey.registration_result_path%'
+
+when@test:
+    twig:
+        strict_variables: true

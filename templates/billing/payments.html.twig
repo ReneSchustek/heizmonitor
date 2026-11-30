@@ -1,0 +1,92 @@
+{#
+    Die Abschlagsreihe je Einheit.
+
+    Eine Änderung überschreibt nichts. Jeder Satz bleibt mit seinem Zeitraum stehen — nur
+    so stimmt die Summe des letzten Jahres auch nach der nächsten Erhöhung noch.
+#}
+{% extends 'layout/app.html.twig' %}
+
+{% block title %}{{ 'billing.payment.title'|trans }} · {{ 'app.name'|trans }}{% endblock %}
+
+{% block content %}
+    {{ include('layout/page-header.html.twig', {
+        title: 'billing.payment.title'|trans,
+        lead: 'billing.payment.lead'|trans,
+    }) }}
+
+    {% if entries is empty %}
+        {{ include('components/empty-state.html.twig', {
+            title: 'billing.empty.title'|trans,
+            text: 'billing.empty.text'|trans,
+        }) }}
+    {% endif %}
+
+    {% for entry in entries %}
+        <div class="card">
+            <p class="section-label">{{ entry.unit.name }}</p>
+
+            <p class="hint">
+                {% if entry.current %}
+                    {{ 'billing.payment.current'|trans({'%amount%': entry.current.amount|money}) }}
+                {% else %}
+                    {{ 'billing.payment.none_current'|trans }}
+                {% endif %}
+            </p>
+
+            <a class="button" href="{{ path('payment_new', {unit: entry.unit.id}) }}">
+                {{ 'billing.payment.new'|trans }}
+            </a>
+
+            {% if entry.payments is not empty %}
+                <div class="table-scroll">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th scope="col">{{ 'billing.payment.valid_from'|trans }}</th>
+                                <th scope="col">{{ 'billing.payment.valid_until'|trans }}</th>
+                                <th scope="col">{{ 'billing.payment.amount'|trans }}</th>
+                                <th scope="col">{{ 'billing.payment.water'|trans }}</th>
+                                <th scope="col">{{ 'billing.payment.heating'|trans }}</th>
+                                <th scope="col">{{ 'billing.payment.rest'|trans }}</th>
+                                <th scope="col">{{ 'control.column.note'|trans }}</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for payment in entry.payments %}
+                                <tr>
+                                    <td>{{ payment.validFrom|local_date }}</td>
+                                    <td>
+                                        {% if payment.validUntil %}
+                                            {{ payment.validUntil|local_date }}
+                                        {% else %}
+                                            <span class="hint">{{ 'billing.payment.open'|trans }}</span>
+                                        {% endif %}
+                                    </td>
+                                    <td>{{ payment.amount|money }}</td>
+                                    <td>{{ payment.waterAmount ? payment.waterAmount|money : '' }}</td>
+                                    <td>{{ payment.heatingAmount ? payment.heatingAmount|money : '' }}</td>
+                                    <td>
+                                        {# Der Rest wird ausgewiesen und nicht verteilt: Wer
+                                           ihn aufschlüge, erfände eine Aufteilung. #}
+                                        {{ payment.rest|money }}
+                                    </td>
+                                    <td>
+                                        <div class="structure-actions">
+                                            <a class="button button--secondary" href="{{ path('payment_edit', {id: payment.id}) }}">
+                                                {{ 'structure.edit'|trans }}
+                                            </a>
+                                            <form method="post" action="{{ path('payment_remove', {id: payment.id}) }}">
+                                                <input type="hidden" name="_token" value="{{ csrf_token('payment_remove') }}">
+                                                <button class="button button--secondary" type="submit">{{ 'structure.remove'|trans }}</button>
+                                            </form>
+                                        </div>
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% endif %}
+        </div>
+    {% endfor %}
+{% endblock %}

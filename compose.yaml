@@ -1,0 +1,128 @@
+name: heizmonitor
+
+# Kein Dienst veröffentlicht einen Port ins Netz. Der Webserver bindet ausschließlich auf
+# 127.0.0.1; erreicht wird der Stapel über einen Tunnel. Wer das ändert, öffnet die
+# Anwendung dem Internet — dann gehört ein vorgelagerter Reverse Proxy mit TLS davor.
+
+x-app-environment: &app-environment
+  APP_ENV: prod
+  APP_DEBUG: "0"
+  APP_SECRET: ${APP_SECRET:?APP_SECRET fehlt. Vorlage und Erklärung stehen in .env.example}
+  DATABASE_URL: "postgresql://heizmonitor:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD fehlt. Vorlage und Erklärung stehen in .env.example}@db:5432/heizmonitor?serverVersion=17&charset=utf8"
+  MESSENGER_TRANSPORT_DSN: "doctrine://default?auto_setup=0"
+  LOCK_DSN: "flock"
+  MAILER_DSN: ${MAILER_DSN:-null://null}
+  MAILER_FROM: ${MAILER_FROM:-heizmonitor@example.org}
+  WEBAUTHN_RP_ID: ${WEBAUTHN_RP_ID:?WEBAUTHN_RP_ID fehlt. Vorlage und Erklärung stehen in .env.example}
+  DEFAULT_URI: ${DEFAULT_URI:-http://127.0.0.1:8080}
+  # Leer ist die richtige Vorgabe: Der Stapel steht für sich. Erst wer einen Reverse Proxy
+  # davorstellt, trägt hier dessen Adresse ein — sonst hält die Anwendung jede Anfrage für
+  # unverschlüsselt und schickt das Sitzungscookie ohne "secure" hinaus.
+  SYMFONY_TRUSTED_PROXIES: ${SYMFONY_TRUSTED_PROXIES:-}
+  SYMFONY_TRUSTED_HOSTS: ${SYMFONY_TRUSTED_HOSTS:-}
+  BACKUP_PUBLIC_KEY: ${BACKUP_PUBLIC_KEY:-}
+  # Betriebsgrenzen. Ohne diese Zeilen gälte, was in der .env des Abbilds steht — ein
+  # geänderter Wert in .env.docker bliebe dann wirkungslos, ohne dass sich etwas meldet.
+  CONNECTION_TIMEOUT: ${CONNECTION_TIMEOUT:-10}
+  BILLING_DOCUMENT_MAX_BYTES: ${BILLING_DOCUMENT_MAX_BYTES:-20971520}
+  BILLING_DOCUMENT_MAX_PAGES: ${BILLING_DOCUMENT_MAX_PAGES:-50}
+  BILLING_DOCUMENT_TIMEOUT: ${BILLING_DOCUMENT_TIMEOUT:-30}
+  BILLING_DOCUMENT_MAX_IMAGE_BYTES: ${BILLING_DOCUMENT_MAX_IMAGE_BYTES:-15728640}
+  BILLING_DOCUMENT_RECOGNITION_TIMEOUT: ${BILLING_DOCUMENT_RECOGNITION_TIMEOUT:-120}
+
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: heizmonitor
+      POSTGRES_USER: heizmonitor
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD fehlt. Vorlage und Erklärung stehen in .env.example}
+      # Ohne diese Zeile legt das Abbild die Datenbank mit der Sortierung des Wirtssystems
+      # an — und ein Umzug auf einen anderen Rechner sortiert dann anders.
+      POSTGRES_INITDB_ARGS: "--locale=C --encoding=UTF8"
+    volumes:
+      - db_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U heizmonitor -d heizmonitor"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+    restart: unless-stopped
+
+  app:
+    build:
+      context: .
+      target: app
+    entrypoint: ["/usr/local/bin/app-entrypoint.sh"]
+    command: ["php-fpm", "-F"]
+    environment: *app-environment
+    volumes:
+      - app_var:/app/var
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "php", "-r", "exit(@fsockopen('127.0.0.1', 9000) ? 0 : 1);"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+      start_period: 90s
+    restart: unless-stopped
+
+  worker:
+    build:
+      context: .
+      target: app
+    # Begrenzte Laufzeit und Speichergrenze: ein Arbeiter, der sich festgefahren hat, endet
+    # von selbst und wird neu gestartet, statt still stehen zu bleiben.
+    #
+    # Jeder Zeitplan braucht seinen Verbraucher. `scheduler_polling` treibt den
+    # Minutentakt: Ohne ihn entstehen keine Messwerte. `scheduler_maintenance` treibt die
+    # Nacht — Wetter, Verdichtung, Löschlauf, Prognosetagebuch und die vollständige Prüfung
+    # auf Auffälligkeiten. Fehlt er, fällt nichts aus und nichts meldet sich: Die Anwendung
+    # läuft weiter und wird nur jeden Tag ein Stück unvollständiger, ohne dass es jemandem
+    # auffällt.
+    command:
+      - php
+      - bin/console
+      - messenger:consume
+      - async
+      - scheduler_polling
+      - scheduler_maintenance
+      - --time-limit=3600
+      - --memory-limit=128M
+      - --no-interaction
+    environment: *app-environment
+    volumes:
+      - app_var:/app/var
+    depends_on:
+      app:
+        condition: service_healthy
+    restart: unless-stopped
+
+  web:
+    build:
+      context: .
+      target: web
+    ports:
+      - "127.0.0.1:${HTTP_PORT:-8080}:80"
+    # Nur für die Zustandsprüfung: Sie muss denselben Gastgebernamen führen wie ein echter
+    # Aufruf, sonst weist die Anwendung sie ab, sobald SYMFONY_TRUSTED_HOSTS gesetzt ist.
+    environment:
+      DEFAULT_URI: ${DEFAULT_URI:-http://127.0.0.1}
+    depends_on:
+      app:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "/usr/local/bin/healthcheck.sh"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
+volumes:
+  db_data:
+  # Alles, was die Anwendung selbst ablegt: Abrechnungsdokumente, Ausleitungen, Sicherungen
+  # und das Protokoll. Ohne diesen Datenträger stünde es im Abbild — und wäre beim nächsten
+  # Bau verloren. Der Zwischenspeicher liegt mit darin; er wird bei jedem Start neu gebaut.
+  app_var:

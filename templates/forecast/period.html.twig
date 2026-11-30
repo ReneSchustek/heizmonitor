@@ -1,0 +1,32 @@
+{#
+    Die Hochrechnung einer Abrechnungsperiode.
+
+    period    BillingPeriod
+    overview  ForecastOverview
+#}
+{% extends 'layout/app.html.twig' %}
+
+{% block title %}{{ 'forecast.title'|trans }} · {{ period.name }} · {{ 'app.name'|trans }}{% endblock %}
+
+{% block content %}
+    {{ include('layout/page-header.html.twig', {
+        title: 'forecast.title'|trans,
+        lead: period.name ~ ' · ' ~ period.unit.name,
+    }) }}
+
+    {{ include('forecast/_overview.html.twig', {overview: overview}) }}
+
+    {{ include('forecast/_review.html.twig', {review: review}) }}
+
+    <div class="card">
+        <div class="structure-actions">
+            <a class="button" href="{{ path('forecast_export', {id: period.id}) }}">
+                {{ 'forecast.export_link'|trans }}
+            </a>
+            <a class="button button--secondary" href="{{ path('forecast') }}">{{ 'divergence.back'|trans }}</a>
+            <a class="button button--secondary" href="{{ path('meter_readings', {period: period.id}) }}">
+                {{ 'forecast.to_readings'|trans }}
+            </a>
+        </div>
+    </div>
+{% endblock %}

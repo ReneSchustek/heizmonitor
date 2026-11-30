@@ -1,0 +1,18 @@
+{% extends 'layout/app.html.twig' %}
+
+{% block title %}{{ 'property.title'|trans }} · {{ 'app.name'|trans }}{% endblock %}
+
+{% block content %}
+    {{ include('layout/page-header.html.twig', {
+        title: property.id ? property.name : 'property.new'|trans,
+        lead: 'property.form_lead'|trans,
+    }) }}
+
+    <div class="card">
+        {{ form_start(form) }}
+        {{ form_widget(form) }}
+        <button class="button" type="submit">{{ 'structure.save'|trans }}</button>
+        <a class="button button--secondary" href="{{ path('properties') }}">{{ 'structure.cancel'|trans }}</a>
+        {{ form_end(form) }}
+    </div>
+{% endblock %}

@@ -1,0 +1,24 @@
+{#
+    Eine Kostenart anlegen oder ändern.
+#}
+{% extends 'layout/app.html.twig' %}
+
+{% block title %}{{ 'billing.category.title'|trans }} · {{ 'app.name'|trans }}{% endblock %}
+
+{% block content %}
+    {{ include('layout/page-header.html.twig', {
+        title: category.id ? category.name : 'billing.category.new'|trans,
+        lead: 'billing.category.lead'|trans,
+    }) }}
+
+    <div class="card">
+        {{ form_start(form) }}
+        {{ form_widget(form) }}
+
+        <div class="structure-actions">
+            <button class="button" type="submit">{{ 'structure.save'|trans }}</button>
+            <a class="button button--secondary" href="{{ path('cost_categories') }}">{{ 'structure.cancel'|trans }}</a>
+        </div>
+        {{ form_end(form) }}
+    </div>
+{% endblock %}

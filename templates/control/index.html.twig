@@ -1,0 +1,87 @@
+{#
+    Mehrere Räume auf einmal verstellen.
+
+    Ein Formular, zwei Schritte: Auswahl und Aktion führen zur Vorschau, die Vorschau führt
+    zur Ausführung. Der zweite Schritt ist ein eigener Knopf mit eigenem Ziel — wer die
+    Vorschau nicht gesehen hat, kann nichts auslösen.
+
+    Eine relative Änderung bezieht sich auf den jeweiligen aktuellen Wert, nicht auf einen
+    gemeinsamen.
+#}
+{% extends 'layout/app.html.twig' %}
+
+{% block title %}{{ 'control.title'|trans }} · {{ 'app.name'|trans }}{% endblock %}
+
+{% block content %}
+    {{ include('layout/page-header.html.twig', {
+        title: 'control.title'|trans,
+        lead: 'control.lead'|trans,
+    }) }}
+
+    {# Links, was verstellt wird, rechts, wie: Auf breitem Schirm stehen beide nebeneinander
+       und die Aktion bleibt beim Ankreuzen im Blick; schmal folgt sie der Auswahl. #}
+    <form class="card control-form" method="post" action="{{ path('control') }}">
+        <div class="control-form__selection">
+            {{ include('components/device-selection.html.twig', {
+                rooms: rooms,
+                groups: groups,
+                selection: selection,
+                follows: true,
+            }) }}
+        </div>
+
+        <fieldset class="choice-field control-form__action">
+            <legend class="choice-field__legend">{{ 'control.action'|trans }}</legend>
+
+            <label for="control-action" class="visually-hidden">{{ 'control.action'|trans }}</label>
+            <select id="control-action" name="aktion">
+                {% for choice in choices %}
+                    <option value="{{ choice.value }}"{{ chosen == choice ? ' selected' : '' }}>{{ choice.label|trans }}</option>
+                {% endfor %}
+            </select>
+
+            <label for="control-amount">{{ 'control.amount'|trans }}</label>
+            <input id="control-amount" type="text" inputmode="decimal" name="betrag" value="{{ amount }}" aria-describedby="control-amount-help">
+            <p class="hint" id="control-amount-help">{{ 'control.amount_help'|trans }}</p>
+
+            <label for="control-mode">{{ 'control.mode'|trans }}</label>
+            <select id="control-mode" name="modus">
+                {% for mode in modes %}
+                    <option value="{{ mode.value }}">{{ mode.label|trans }}</option>
+                {% endfor %}
+            </select>
+
+            <button class="button" type="submit">{{ 'control.preview'|trans }}</button>
+        </fieldset>
+    </form>
+
+    {% if plan.isEmpty %}
+        {{ include('components/empty-state.html.twig', {
+            title: 'control.empty.title'|trans,
+            text: 'control.empty.text'|trans,
+        }) }}
+    {% else %}
+        {{ include('control/_preview.html.twig', {
+            plan: plan,
+            chosen: chosen.value,
+            amount: amount,
+            selection: selection,
+        }) }}
+    {% endif %}
+
+    {% if latest is not empty %}
+        <div class="card">
+            <p class="section-label">{{ 'control.latest'|trans }}</p>
+            <ul class="list">
+                {% for entry in latest %}
+                    <li>
+                        <a href="{{ path('control_result', {id: entry.id}) }}">
+                            {{ entry.createdAt|local_datetime }} · {{ entry.operation.label|trans }}
+                        </a>
+                        <span class="badge">{{ entry.state.label|trans }}</span>
+                    </li>
+                {% endfor %}
+            </ul>
+        </div>
+    {% endif %}
+{% endblock %}

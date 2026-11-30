@@ -1,0 +1,12 @@
+{#
+    Die Marke für einen geschätzten Wert.
+
+    Sie steht in jeder Ansicht am Wert und nicht nur in der Detailliste: Ein Sprung zwischen
+    zwei Perioden erklärt sich häufig allein daraus, dass die eine geschätzt und die andere
+    abgelesen wurde. Wer die Marke nur an einer Stelle zeigt, sucht die Ursache anderswo.
+
+    estimated  Ob der Wert geschätzt ist.
+#}
+{% if estimated %}
+    <span class="badge badge--warn" title="{{ 'meter.reading.estimated_help'|trans }}">{{ 'meter.reading.estimated_short'|trans }}</span>
+{% endif %}

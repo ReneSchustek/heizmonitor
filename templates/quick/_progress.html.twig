@@ -1,0 +1,26 @@
+{#
+    Das Ergebnis einer Schnellaktion, an derselben Stelle wie die Vorschau.
+
+    Solange die Aktion läuft, wird der Stand nachgeholt — derselbe Ausschnitt und derselbe
+    Takt wie auf der Ergebnisseite.
+
+    group       ControlCommandGroup
+    reversible  ob sich die Aktion schon zurücknehmen lässt
+#}
+<div data-controller="control-progress"
+     data-control-progress-url-value="{{ path('control_result_state', {id: group.id}) }}"
+     data-control-progress-done-value="{{ group.state.isFinished ? '1' : '' }}">
+    <div data-control-progress-target="output" aria-live="polite">
+        {{ include('control/_result.html.twig', {group: group, reversible: reversible}) }}
+    </div>
+</div>
+
+<div class="structure-actions">
+    <a class="button button--secondary" href="{{ path('control_result', {id: group.id}) }}">
+        {{ 'quick.open_result'|trans }}
+    </a>
+
+    <button class="button button--secondary" type="button" data-action="quick-action#done">
+        {{ 'quick.close'|trans }}
+    </button>
+</div>

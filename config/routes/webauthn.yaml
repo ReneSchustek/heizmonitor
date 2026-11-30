@@ -1,0 +1,16 @@
+# Die Adressen der Anmeldung legt das Bundle selbst an — es kennt sie aus der
+# Firewall-Konfiguration und stellt sie über einen eigenen Lader bereit.
+webauthn:
+    resource: .
+    type: webauthn
+
+# Das Eintragen läuft über eigene Steuerungen und braucht deshalb eigene Adressen.
+passkey_creation_options:
+    path: '%app.passkey.registration_options_path%'
+    controller: app.passkey.creation_options_controller
+    methods: [POST]
+
+passkey_creation_result:
+    path: '%app.passkey.registration_result_path%'
+    controller: app.passkey.creation_result_controller
+    methods: [POST]

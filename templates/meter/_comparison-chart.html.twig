@@ -1,0 +1,69 @@
+{#
+    Die Entwicklung als Balken, je Raum eine Gruppe.
+
+    Als Zeichnung und nicht als gestapelte Kästen: Ein Balken über einen Stil am Element
+    entzöge sich der Gestaltungslinie. Gezeichnet wird in einem festen Raster; die Anzeige
+    entscheidet über die Breite.
+
+    Schätzwerte tragen eine Schraffur, nicht nur eine andere Farbe. Wer Farben nicht
+    unterscheidet, sieht sonst denselben Balken — und die Tabelle darunter nennt die Zahlen
+    ohnehin.
+
+    Ohne Wert kein Balken. Eine Periode ohne Erfassungsgerät bleibt an ihrer Stelle leer;
+    ein Balken der Höhe null behauptete, es sei nicht geheizt worden.
+
+    table  ConsumptionTable
+#}
+{% set values = [] %}
+{% for row in table.rows %}
+    {% for cell in row.cells|filter(cell => cell.isMeasured) %}
+        {% set values = values|merge([cell.total.asNumber]) %}
+    {% endfor %}
+{% endfor %}
+
+{% if values is not empty %}
+    {% set highest = max(values) > 0 ? max(values) : 1 %}
+    {% set groupWidth = 100 / (table.rows|length) %}
+    {% set barWidth = groupWidth / (table.periods|length + 1) %}
+
+    {# Raster 100 × 60: Der höchste Balken ist 56 hoch und steht auf der Grundlinie bei y = 58.
+       Ein Balken füllt 85 Prozent seiner Spalte, der Rest ist der Abstand. #}
+
+    <svg class="chart chart--tall" viewBox="0 0 100 60" preserveAspectRatio="none" role="img"
+         aria-label="{{ 'consumption.chart_label'|trans }}">
+        <defs>
+            {# Die Schraffur ist die zweite Unterscheidung neben der Farbe. #}
+            <pattern id="estimate-hatch" width="4" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+                <rect width="4" height="4" class="chart__bar--estimate-ground"></rect>
+                <line x1="0" y1="0" x2="0" y2="4" class="chart__hatch"></line>
+            </pattern>
+        </defs>
+
+        {% for row in table.rows %}
+            {% for cell in row.cells %}
+                {% if cell.isMeasured %}
+                    {% set height = cell.total.asNumber / highest * 56 %}
+                    <rect class="chart__bar{{ cell.estimated ? ' chart__bar--estimate' : '' }}"
+                          x="{{ (loop.parent.loop.index0 * groupWidth + loop.index0 * barWidth)|round(2) }}"
+                          y="{{ (58 - height)|round(2) }}"
+                          width="{{ (barWidth * 0.85)|round(2) }}"
+                          height="{{ height|round(2) }}">
+                        <title>
+                            {{ row.isUnassigned ? 'meter.device.without_room'|trans : row.room.name }} ·
+                            {{ cell.period.name }}: {{ cell.total|quantity }}
+                            {{ cell.estimated ? '(' ~ 'meter.reading.estimated_short'|trans ~ ')' : '' }}
+                        </title>
+                    </rect>
+                {% endif %}
+            {% endfor %}
+        {% endfor %}
+    </svg>
+
+    {# Ein Balken ohne Maßstab ordnet nur ein. Die Zahl sagt, was die volle Höhe bedeutet. #}
+    <p class="hint">{{ 'consumption.chart_hint'|trans }}</p>
+    <p class="hint">{{ 'consumption.chart_scale'|trans({
+        '%value%': highest|decimal(0),
+        '%first%': (table.periods|first).name,
+        '%last%': (table.periods|last).name,
+    }) }}</p>
+{% endif %}

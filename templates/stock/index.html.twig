@@ -1,0 +1,75 @@
+{#
+    Der Datenbestand eines Objekts.
+
+    Die Warnung steht oben und nicht als Fußnote: Eine stehengebliebene Verdichtung ist der
+    einzige Befund dieser Seite, der etwas kostet, wenn er ungesehen bleibt.
+#}
+{% extends 'layout/app.html.twig' %}
+
+{% block title %}{{ 'stock.title'|trans }} · {{ 'app.name'|trans }}{% endblock %}
+
+{% block content %}
+    {{ include('layout/page-header.html.twig', {
+        title: 'stock.title'|trans,
+        lead: property.name,
+    }) }}
+
+    {% if stock.aggregationStale %}
+        <p class="notice notice--warn" role="alert">{{ 'stock.stale'|trans }}</p>
+    {% endif %}
+
+    {% if stock.isEmpty %}
+        {{ include('components/empty-state.html.twig', {
+            title: 'stock.empty.title'|trans,
+            text: 'stock.empty.text'|trans,
+        }) }}
+    {% endif %}
+
+    <div class="tiles">
+        {{ include('components/tile.html.twig', {
+            title: 'stock.measurements'|trans,
+            glyph: 'chart-line',
+            metric: stock.measurements|decimal(0),
+            text: 'stock.measurements_hint'|trans,
+        }) }}
+
+        {{ include('components/tile.html.twig', {
+            title: 'stock.size'|trans,
+            glyph: 'floppy-disk',
+            metric: 'stock.megabytes'|trans({'%value%': stock.megabytes|decimal(1)}),
+            text: 'stock.size_hint'|trans,
+        }) }}
+    </div>
+
+    <div class="card">
+        <p class="section-label">{{ 'stock.timeline'|trans }}</p>
+
+        <dl class="detail-rows">
+            <dt>{{ 'stock.oldest'|trans }}</dt>
+            <dd>{{ stock.oldest ? stock.oldest|local_datetime : 'stock.none'|trans }}</dd>
+
+            <dt>{{ 'stock.newest'|trans }}</dt>
+            <dd>{{ stock.newest ? stock.newest|local_datetime : 'stock.none'|trans }}</dd>
+
+            <dt>{{ 'stock.last_aggregation'|trans }}</dt>
+            <dd>
+                {{ stock.lastAggregation ? stock.lastAggregation|local_datetime : 'stock.never'|trans }}
+                {% if stock.aggregationStale %}
+                    <span class="badge badge--warn">{{ 'stock.overdue'|trans }}</span>
+                {% endif %}
+            </dd>
+
+            <dt>{{ 'stock.next_prune'|trans }}</dt>
+            <dd>{{ stock.nextPrune ? stock.nextPrune|local_datetime : 'stock.no_prune'|trans }}</dd>
+
+            <dt>{{ 'property.retention'|trans }}</dt>
+            <dd>{{ ('property.retention_choice.' ~ (property.retention ?? 'default'))|trans }}</dd>
+        </dl>
+
+        <p class="hint">{{ 'stock.retention_hint'|trans }}</p>
+
+        <a class="button button--secondary" href="{{ path('property_edit', {id: property.id}) }}">
+            {{ 'stock.change_retention'|trans }}
+        </a>
+    </div>
+{% endblock %}

@@ -1,0 +1,11 @@
+# CSRF-Schutz über die Sitzung, nicht zustandslos.
+#
+# Der zustandslose Weg legt die Marke in ein Cookie und lässt sie von einem Stimulus-Controller
+# in das Formular schreiben. Ohne JavaScript scheitert damit jede Anmeldung — und eine
+# Anmeldeseite, die ein Skript voraussetzt, ist der falsche Ort zum Sparen. Der Preis ist
+# eine Sitzung schon vor der Anmeldung; die kostet bei einer selbst betriebenen Anwendung
+# nichts.
+framework:
+    form:
+        csrf_protection: true
+    csrf_protection: true

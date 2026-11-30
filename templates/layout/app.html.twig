@@ -1,0 +1,42 @@
+{#
+    Gerüst der Anwendungsseiten: Seitenleiste links, Arbeitsfläche rechts.
+
+    Die Rückmeldungen stehen über dem Inhalt und in einem Bereich mit `aria-live` — eine
+    Meldung, die nur zu sehen ist, erreicht niemanden, der die Seite vorlesen lässt.
+#}
+{% extends 'base.html.twig' %}
+
+{% block body %}
+    <div class="shell">
+        {{ include('layout/sidebar.html.twig') }}
+
+        <main class="page" id="content" tabindex="-1" data-controller="small-screen">
+            {#
+                Das Band des Demo-Bestands. Es steht auf jeder Seite und nicht nur auf der
+                Startseite: Ein erfundener Messwert, den jemand für einen gemessenen hält,
+                ist der Fehler, den diese Anwendung nirgends zulässt.
+            #}
+            {% if current_property() and current_property().demo %}
+                <p class="notice notice--demo">{{ 'demo.banner'|trans }}</p>
+            {% endif %}
+
+            {#
+                Die Meldung kommt als Übersetzungsschlüssel aus dem Controller. Eine
+                Meldung, die bereits ausformuliert ist, weil sie eine Zahl nennt, die erst
+                dort feststeht, geht unverändert durch: Der Übersetzer gibt zurück, was er
+                nicht findet.
+            #}
+            <div aria-live="polite">
+                {% for type, messages in app.flashes %}
+                    {% for message in messages %}
+                        <p class="notice notice--{{ type }}">{{ message|trans }}</p>
+                    {% endfor %}
+                {% endfor %}
+            </div>
+
+            {% block content %}{% endblock %}
+
+            {{ include('layout/footer.html.twig') }}
+        </main>
+    </div>
+{% endblock %}

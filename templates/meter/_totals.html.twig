@@ -1,0 +1,56 @@
+{#
+    Der abgerechnete Verbrauch je Raum und Art.
+
+    Die Summe steht über der Gerätekette. Wurde mitten in der Periode getauscht, ist der
+    Verbrauch des Raums die Summe beider Geräte; wer nur das aktuelle liest, sieht die halbe
+    Wahrheit. Deshalb steht ausdrücklich dabei, dass summiert wurde.
+
+    Ein Schätzwert trägt seine Marke bis in die Summe. Sie dort fallen zu lassen wäre
+    die stillere Art, sie zu unterschlagen.
+
+    Keine Zahl ohne Grundlage. Ohne Ablesung steht hier die Auskunft darüber und keine
+    Null.
+
+    totals  list<RoomConsumption>
+#}
+{% if totals is empty %}
+    <p class="hint">{{ 'billing.consumption.none'|trans }}</p>
+{% else %}
+    <div class="table-scroll">
+        <table>
+            <thead>
+                <tr>
+                    <th scope="col">{{ 'meter.reading.room'|trans }}</th>
+                    <th scope="col">{{ 'meter.device.kind'|trans }}</th>
+                    <th scope="col">{{ 'meter.reading.consumption'|trans }}</th>
+                    <th scope="col">{{ 'meter.reading.devices'|trans }}</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for total in totals %}
+                    <tr>
+                        <td>
+                            {% if total.isUnassigned %}
+                                {{ 'meter.device.without_room'|trans }}
+                                <span class="hint">{{ 'meter.reading.unassigned_help'|trans }}</span>
+                            {% else %}
+                                {{ total.room.name }}
+                            {% endif %}
+                        </td>
+                        <td>{{ total.kind.label|trans }}</td>
+                        <td>
+                            {{ total.total|quantity }}
+                            {{ include('meter/_estimate.html.twig', {estimated: total.isEstimated}) }}
+                        </td>
+                        <td>
+                            {{ total.readings|length }}
+                            {% if total.spansSeveralDevices %}
+                                <span class="hint">{{ 'meter.reading.summed'|trans }}</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+{% endif %}

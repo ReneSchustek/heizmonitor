@@ -1,0 +1,111 @@
+{#
+    Die Automationen eines Objekts.
+
+    Der Schalter steht in der Liste: Wer merkt, dass eine Automation Unsinn macht, will sie
+    mit einem Griff stillstellen und nicht erst ein Formular ausfüllen.
+
+    automations  list<Automation>
+#}
+{% extends 'layout/app.html.twig' %}
+
+{% block title %}{{ 'automation.title'|trans }} · {{ 'app.name'|trans }}{% endblock %}
+
+{% block content %}
+    {{ include('layout/page-header.html.twig', {
+        title: 'automation.title'|trans,
+        lead: 'automation.lead'|trans,
+    }) }}
+
+    <div class="card">
+        <div class="structure-actions">
+            <a class="button" href="{{ path('automation_new') }}">{{ 'automation.new'|trans }}</a>
+        </div>
+    </div>
+
+    {% if automations is empty %}
+        <div class="card">
+            {{ include('components/empty-state.html.twig', {
+                title: 'automation.empty.title'|trans,
+                text: 'automation.empty.text'|trans,
+            }) }}
+        </div>
+    {% else %}
+        {% for automation in automations %}
+            <div class="card">
+                <div class="finding__head">
+                    <span class="finding__rule">{{ automation.name }}</span>
+                    <span class="badge badge--{{ automation.active ? 'ok' : 'neutral' }}">
+                        {{ (automation.active ? 'structure.active' : 'structure.inactive')|trans }}
+                    </span>
+                    {% if automation.lastOutcome %}
+                        <span class="badge badge--{{ automation.lastOutcome.tone }}">
+                            {{ automation.lastOutcome.label|trans }}
+                        </span>
+                    {% endif %}
+                </div>
+
+                <dl class="detail-rows">
+                    <dt>{{ 'automation.column.trigger'|trans }}</dt>
+                    <dd>
+                        {{ automation.trigger.label|trans }}
+                        <span class="hint">{{ automation.trigger.help|trans }}</span>
+                    </dd>
+
+                    <dt>{{ 'automation.column.actions'|trans }}</dt>
+                    <dd>
+                        {% if automation.actions is empty %}
+                            <span class="hint">—</span>
+                        {% else %}
+                            {{ automation.actions|map(action => action.kind.label|trans)|join(', ') }}
+                        {% endif %}
+                    </dd>
+
+                    <dt>{{ 'automation.column.conditions'|trans }}</dt>
+                    <dd>
+                        {% if automation.conditions is empty %}
+                            <span class="hint">—</span>
+                        {% else %}
+                            {{ automation.conditions|map(condition => condition.kind.label|trans)|join(', ') }}
+                        {% endif %}
+                    </dd>
+
+                    <dt>{{ 'automation.column.limit'|trans }}</dt>
+                    <dd>{{ automation.dailyLimit }}</dd>
+
+                    <dt>{{ 'automation.column.last'|trans }}</dt>
+                    <dd>
+                        {% if automation.lastRunAt %}
+                            {{ automation.lastRunAt|local_datetime }}
+                        {% else %}
+                            <span class="hint">—</span>
+                        {% endif %}
+                    </dd>
+                </dl>
+
+                <div class="structure-actions">
+                    <a class="button button--secondary" href="{{ path('automation_dry_run', {id: automation.id}) }}">
+                        {{ 'automation.dry_run.run_now'|trans }}
+                    </a>
+                    <a class="button button--secondary" href="{{ path('automation_edit', {id: automation.id}) }}">
+                        {{ 'automation.edit'|trans }}
+                    </a>
+                    <a class="button button--secondary" href="{{ path('automation_runs', {id: automation.id}) }}">
+                        {{ 'automation.runs.title'|trans }}
+                    </a>
+
+                    <form method="post" action="{{ path('automation_toggle', {id: automation.id}) }}">
+                        <input type="hidden" name="_token" value="{{ csrf_token('automation_toggle') }}">
+                        <button class="button button--secondary" type="submit">
+                            {{ (automation.active ? 'structure.deactivate' : 'structure.activate')|trans }}
+                        </button>
+                    </form>
+
+                    <form method="post" action="{{ path('automation_remove', {id: automation.id}) }}">
+                        <input type="hidden" name="_token" value="{{ csrf_token('automation_remove') }}">
+                        <button class="button button--secondary" type="submit">{{ 'structure.remove'|trans }}</button>
+                    </form>
+                </div>
+            </div>
+        {% endfor %}
+    {% endif %}
+{% endblock %}

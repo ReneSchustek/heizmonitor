@@ -1,0 +1,117 @@
+{#
+    Kosten, Abschläge, Saldo und Preis je Verbrauchseinheit über die Abrechnungsperioden.
+
+    trends  list<CostTrend>
+#}
+{% extends 'layout/app.html.twig' %}
+
+{% block title %}{{ 'cost.trend_title'|trans }} · {{ 'app.name'|trans }}{% endblock %}
+
+{% block content %}
+    {{ include('layout/page-header.html.twig', {
+        title: 'cost.trend_title'|trans,
+        lead: 'cost.trend_lead'|trans,
+    }) }}
+
+    {% if trends is empty %}
+        {{ include('components/empty-state.html.twig', {
+            title: 'billing.empty.title'|trans,
+            text: 'billing.empty.text'|trans,
+        }) }}
+    {% endif %}
+
+    {% for trend in trends %}
+        <div class="card">
+            <p class="section-label">{{ trend.unit.name }}</p>
+
+            {% if trend.isEmpty %}
+                <p class="hint">{{ 'consumption.no_periods'|trans }}</p>
+            {% else %}
+                {# Kosten und Abschläge stehen in zwei Diagrammen mit derselben Skala: Gleich hohe
+                   Balken heißen gleich hohe Beträge. #}
+                {% set highest = max(trend.entries|map(entry => entry.costs.asNumber)|merge(trend.entries|map(entry => entry.payments.total.asNumber))) %}
+                <p class="section-label">{{ 'cost.chart_costs'|trans }}</p>
+                {{ include('components/bar-chart.html.twig', {
+                    label: 'cost.chart_costs'|trans,
+                    tall: true,
+                    scale: highest,
+                    bars: trend.entries|map(entry => {
+                        value: entry.costs.asNumber,
+                        label: entry.period.name,
+                        title: entry.period.name ~ ': ' ~ (entry.costs|money),
+                    }),
+                }) }}
+
+                <p class="section-label">{{ 'billing.column.payments'|trans }}</p>
+                {{ include('components/bar-chart.html.twig', {
+                    label: 'billing.column.payments'|trans,
+                    scale: highest,
+                    bars: trend.entries|map(entry => {
+                        value: entry.payments.total.asNumber,
+                        label: entry.period.name,
+                        title: entry.period.name ~ ': ' ~ (entry.payments.total|money),
+                        muted: true,
+                    }),
+                }) }}
+
+                {% if trend.hasPrices %}
+                    <p class="section-label">{{ 'cost.price_per_unit'|trans }}</p>
+                    {{ include('components/line-chart.html.twig', {
+                        label: 'cost.price_per_unit'|trans,
+                        points: trend.entries|map(entry => {
+                            value: entry.pricePerUnit ? entry.pricePerUnit.asNumber : null,
+                            title: entry.period.name ~ ': ' ~ (entry.pricePerUnit ? entry.pricePerUnit|money : 'cost.no_price'|trans),
+                        }),
+                    }) }}
+                {% endif %}
+
+                <div class="table-scroll">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th scope="col">{{ 'billing.column.period'|trans }}</th>
+                                <th scope="col">{{ 'billing.column.costs'|trans }}</th>
+                                <th scope="col">{{ 'billing.column.payments'|trans }}</th>
+                                <th scope="col">{{ 'billing.column.balance'|trans }}</th>
+                                <th scope="col">{{ 'cost.price_per_unit'|trans }}</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for entry in trend.entries %}
+                                <tr>
+                                    <td>
+                                        <a href="{{ path('billing_period_show', {id: entry.period.id}) }}">{{ entry.period.name }}</a>
+                                        <span class="hint">{{ 'billing.period.days'|trans({'%count%': entry.period.days}) }}</span>
+                                    </td>
+                                    <td>{{ entry.costs|money }}</td>
+                                    <td>
+                                        {{ entry.payments.total|money }}
+                                        {% if not entry.payments.isComplete %}
+                                            <span class="badge badge--warn">
+                                                {{ 'billing.payment.incomplete'|trans({'%count%': entry.payments.missing|length}) }}
+                                            </span>
+                                        {% endif %}
+                                    </td>
+                                    <td>{{ entry.balance|money }}</td>
+                                    <td>
+                                        {% if entry.pricePerUnit %}
+                                            {{ entry.pricePerUnit|money }}
+                                        {% else %}
+                                            {# Leer ist nicht null: Ohne Ablesung oder ohne
+                                               Kosten gibt es keinen Preis je Einheit. #}
+                                            <span class="hint">{{ 'cost.no_price'|trans }}</span>
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+
+                {% if trend.hasPrices %}
+                    <p class="hint">{{ 'cost.price_hint'|trans }}</p>
+                {% endif %}
+            {% endif %}
+        </div>
+    {% endfor %}
+{% endblock %}

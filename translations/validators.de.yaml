@@ -1,0 +1,54 @@
+# Meldungen der Prüfregeln.
+#
+# Der Katalog steht ab der ersten Zeile Oberfläche bereit, damit eine Prüfmeldung nie als
+# fest verdrahteter Text entsteht und später nachgezogen werden muss. Er ist noch leer:
+# Solange es keine eigene Prüfregel gibt, gibt es auch nichts zu übersetzen — die
+# mitgelieferten Meldungen von Symfony sind bereits deutsch und gehören nicht hierher.
+#
+# Eine erfundene Beispielmeldung stünde hier als Text, den niemand anzeigt.
+
+two_factor:
+    totp:
+        code_format: Der Code besteht aus sechs Ziffern.
+
+property:
+    currency_format: Die Währung wird als dreistelliges Kürzel angegeben, etwa EUR.
+    latitude_format: Der Breitengrad steht in Grad mit Punkt als Trennzeichen, etwa 52.52.
+    longitude_format: Der Längengrad steht in Grad mit Punkt als Trennzeichen, etwa 13.405.
+
+connection:
+    address_invalid: Die Adresse beginnt mit http:// oder https:// und enthält keine Leerzeichen.
+    poll_interval_invalid: Das Intervall wird als Dauer nach ISO 8601 angegeben, etwa PT10M.
+
+schedule:
+    one_scope_only: >-
+        Ein Plan gilt für ein Gerät, ein Zimmer oder eine Gruppe — nicht für mehreres. Ohne
+        jede Zuordnung gilt er für das ganze Objekt.
+
+override:
+    bad_period: Das Ende muss nach dem Beginn liegen.
+    overlaps: >-
+        In diesem Zeitraum ist bereits ein Urlaub geplant. Zwei Urlaube über dieselbe
+        Wohnung wären ein Widerspruch: Welcher Vorzustand am Ende gälte, wäre nicht mehr zu
+        sagen.
+    no_end: >-
+        Aus diesen Angaben lässt sich kein Ende bestimmen. Bei einer Dauer wird die Zahl der
+        Minuten gebraucht, bei einem Zeitpunkt einer, der nach dem Beginn liegt.
+
+billing:
+    document:
+        file_missing: Bitte eine Datei auswählen.
+        file_type: >-
+            Nur PDF-Dateien lassen sich auswerten. Geprüft wird der Inhalt und nicht die
+            Endung.
+    amount_invalid: >-
+        Bitte einen Betrag mit höchstens zwei Nachkommastellen eintragen, zum Beispiel
+        128,50. Ein gerundeter Wert wäre nicht der Betrag, der auf der Abrechnung steht.
+    quantity_invalid: >-
+        Bitte eine Menge eintragen, zum Beispiel 412 oder 8,375. Was sich nicht als Zahl
+        lesen lässt, wäre ein Verbrauch, mit dem sich nicht rechnen lässt.
+
+profile:
+    password:
+        wrong: Das bisherige Kennwort stimmt nicht.
+        too_short: Das neue Kennwort braucht mindestens {{ limit }} Zeichen.

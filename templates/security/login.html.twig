@@ -1,0 +1,72 @@
+{#
+    Das Formular funktioniert ohne JavaScript. Der Controller „password" ergänzt nur das Ein- und
+    Ausblenden des Kennworts und den Hinweis auf die Feststelltaste.
+#}
+{% extends 'layout/auth.html.twig' %}
+
+{% block title %}{{ 'security.login.title'|trans }} · {{ 'app.name'|trans }}{% endblock %}
+
+{% block content %}
+    <h1 class="auth__title">{{ 'security.login.title'|trans }}</h1>
+    <p class="auth__lead">{{ 'security.login.lead'|trans }}</p>
+
+    {% if error %}
+        {# Die Meldung kommt aus dem Sicherheitskatalog und ist bewusst unspezifisch:
+           Sie sagt nie, ob die Adresse existiert. #}
+        <p class="notice notice--error" role="alert">
+            {{ error.messageKey|trans(error.messageData, 'security') }}
+        </p>
+    {% endif %}
+
+    <form method="post" action="{{ path('security_login') }}" data-controller="password">
+        <div class="form-row">
+            <label for="username">{{ 'security.login.email'|trans }}</label>
+            <div class="input-icon">
+                <span class="input-icon__glyph" aria-hidden="true">{{ icon('envelope') }}</span>
+                <input type="email" id="username" name="_username" value="{{ last_username }}"
+                       autocomplete="username" required autofocus>
+            </div>
+        </div>
+
+        <div class="form-row">
+            <label for="password">{{ 'security.login.password'|trans }}</label>
+            <div class="input-icon">
+                <span class="input-icon__glyph" aria-hidden="true">{{ icon('lock') }}</span>
+                <input type="password" id="password" name="_password" autocomplete="current-password" required
+                       data-password-target="input" data-action="keyup->password#checkCapsLock blur->password#hideCapsLock">
+                {# Ohne JavaScript bliebe der Knopf funktionslos und ist deshalb erst einmal verborgen. #}
+                <button class="input-icon__toggle" type="button" hidden
+                        data-password-target="toggle" data-action="password#toggle"
+                        aria-controls="password" aria-pressed="false"
+                        aria-label="{{ 'security.login.show_password'|trans }}"
+                        data-password-show-label-param="{{ 'security.login.show_password'|trans }}"
+                        data-password-hide-label-param="{{ 'security.login.hide_password'|trans }}">
+                    <span data-password-target="showIcon">{{ icon('eye') }}</span>
+                    <span data-password-target="hideIcon" hidden>{{ icon('eye-slash') }}</span>
+                </button>
+            </div>
+            {# Die Ansage hängt am Absatz, der immer da ist: Eine Region, die selbst erst erscheint,
+               lesen Sprachausgaben oft nicht vor. #}
+            <p class="auth__capslock" role="status"><span data-password-target="capsLock" hidden>{{ 'security.login.caps_lock'|trans }}</span></p>
+        </div>
+
+        <input type="hidden" name="_csrf_token" value="{{ csrf_token('authenticate') }}">
+
+        <button class="button button--block" type="submit">{{ 'security.login.submit'|trans }}</button>
+    </form>
+
+    {# Der Passkey steht neben dem Kennwort, nicht dahinter: Das Gerät hat den Benutzer
+       bereits geprüft, bevor es den Schlüssel herausgibt. #}
+    <div class="card"
+         data-controller="passkey"
+         data-passkey-options-url-value="{{ passkey_login_options_path }}"
+         data-passkey-result-url-value="{{ passkey_login_result_path }}"
+         data-passkey-redirect-url-value="{{ path('dashboard') }}"
+         data-passkey-unsupported-value="{{ 'passkey.unsupported'|trans }}"
+         data-passkey-failed-value="{{ 'passkey.login_failed'|trans }}">
+        <button class="button button--secondary" type="button" data-passkey-target="button" data-action="passkey#login">
+            {{ 'passkey.login'|trans }}
+        </button>
+        <p class="notice notice--error" data-passkey-target="status" role="alert"></p>
+    </div>
+{% endblock %}

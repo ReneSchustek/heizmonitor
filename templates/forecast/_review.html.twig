@@ -1,0 +1,44 @@
+{#
+    Welches Verfahren in dieser Wohnung bisher am nächsten lag.
+
+    review  ForecastReview
+#}
+<div class="card">
+    <p class="section-label">{{ 'forecast.review_title'|trans }}</p>
+
+    {% if review.isEmpty %}
+        <p class="hint">{{ 'forecast.review_empty'|trans }}</p>
+    {% else %}
+        {% if not review.isMeaningful %}
+            {# Zwei Winter unterscheiden sich stärker voneinander als zwei Verfahren. #}
+            <p class="notice">{{ 'forecast.review_thin'|trans({'%count%': review.periodsExamined}) }}</p>
+        {% endif %}
+
+        <p>{{ 'forecast.review_lead'|trans({'%method%': review.closest.label|trans}) }}</p>
+
+        <div class="table-scroll">
+            <table>
+                <thead>
+                    <tr>
+                        <th scope="col">{{ 'forecast.column.method'|trans }}</th>
+                        <th scope="col">{{ 'forecast.column.checkpoint'|trans }}</th>
+                        <th scope="col">{{ 'forecast.column.deviation'|trans }}</th>
+                        <th scope="col">{{ 'forecast.column.checks'|trans }}</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for score in review.scores %}
+                        <tr>
+                            <td>{{ score.label|trans }}</td>
+                            <td>{{ score.checkpoint.label|trans }}</td>
+                            <td>{{ 'divergence.percent'|trans({'%value%': score.averageDeviation|number_format(1, ',', '.')}) }}</td>
+                            <td>{{ score.checks }}</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <p class="hint">{{ 'forecast.review_note'|trans }}</p>
+    {% endif %}
+</div>

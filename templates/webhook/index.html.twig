@@ -1,0 +1,96 @@
+{#
+    Die Ereignisziele eines Objekts.
+
+    Wann ein Ziel zuletzt getragen hat, steht daran. Ein Ziel, das seit drei Wochen
+    scheitert, fällt sonst niemandem auf: Ein Aufruf, der nicht ankommt, meldet sich nicht.
+
+    webhooks  list<Webhook>
+#}
+{% extends 'layout/app.html.twig' %}
+
+{% block title %}{{ 'webhook.title'|trans }} · {{ 'app.name'|trans }}{% endblock %}
+
+{% block content %}
+    {{ include('layout/page-header.html.twig', {
+        title: 'webhook.title'|trans,
+        lead: 'webhook.lead'|trans,
+    }) }}
+
+    <div class="card">
+        <div class="structure-actions">
+            <a class="button" href="{{ path('webhook_new') }}">{{ 'webhook.new'|trans }}</a>
+            <a class="button button--secondary" href="{{ path('api_tokens') }}">{{ 'api.title'|trans }}</a>
+        </div>
+    </div>
+
+    {% if webhooks is empty %}
+        <div class="card">
+            {{ include('components/empty-state.html.twig', {
+                title: 'webhook.empty.title'|trans,
+                text: 'webhook.empty.text'|trans,
+            }) }}
+        </div>
+    {% else %}
+        {% for webhook in webhooks %}
+            <div class="card">
+                <div class="finding__head">
+                    <span class="finding__rule">{{ webhook.name }}</span>
+                    <span class="badge badge--{{ webhook.active ? 'ok' : 'neutral' }}">
+                        {{ (webhook.active ? 'structure.active' : 'structure.inactive')|trans }}
+                    </span>
+                    {% if webhook.hasSecret %}
+                        <span class="badge badge--ok">{{ 'webhook.signed'|trans }}</span>
+                    {% else %}
+                        <span class="badge badge--warn">{{ 'webhook.unsigned'|trans }}</span>
+                    {% endif %}
+                </div>
+
+                <dl class="detail-rows">
+                    <dt>{{ 'webhook.target'|trans }}</dt>
+                    <dd><code>{{ webhook.target }}</code></dd>
+
+                    <dt>{{ 'webhook.events'|trans }}</dt>
+                    <dd>{{ webhook.events|map(event => event.label|trans)|join(', ') }}</dd>
+
+                    <dt>{{ 'webhook.last_success'|trans }}</dt>
+                    <dd>
+                        {% if webhook.lastSuccessAt %}
+                            {{ webhook.lastSuccessAt|local_datetime }}
+                        {% else %}
+                            <span class="hint">—</span>
+                        {% endif %}
+                    </dd>
+
+                    <dt>{{ 'webhook.last_failure'|trans }}</dt>
+                    <dd>
+                        {% if webhook.lastFailureAt %}
+                            {{ webhook.lastFailureAt|local_datetime }}
+                            <span class="hint">{{ webhook.lastError }}</span>
+                        {% else %}
+                            <span class="hint">—</span>
+                        {% endif %}
+                    </dd>
+                </dl>
+
+                <div class="structure-actions">
+                    <a class="button button--secondary" href="{{ path('webhook_edit', {id: webhook.id}) }}">
+                        {{ 'structure.edit'|trans }}
+                    </a>
+                    <a class="button button--secondary" href="{{ path('webhook_deliveries', {id: webhook.id}) }}">
+                        {{ 'webhook.deliveries'|trans }}
+                    </a>
+
+                    <form method="post" action="{{ path('webhook_test', {id: webhook.id}) }}">
+                        <input type="hidden" name="_token" value="{{ csrf_token('webhook_test') }}">
+                        <button class="button button--secondary" type="submit">{{ 'webhook.test'|trans }}</button>
+                    </form>
+
+                    <form method="post" action="{{ path('webhook_remove', {id: webhook.id}) }}">
+                        <input type="hidden" name="_token" value="{{ csrf_token('webhook_remove') }}">
+                        <button class="button button--secondary" type="submit">{{ 'structure.remove'|trans }}</button>
+                    </form>
+                </div>
+            </div>
+        {% endfor %}
+    {% endif %}
+{% endblock %}

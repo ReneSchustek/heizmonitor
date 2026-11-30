@@ -1,0 +1,16 @@
+{% extends 'layout/plain.html.twig' %}
+
+{% block title %}{{ 'security.no_account.title'|trans }} · {{ 'app.name'|trans }}{% endblock %}
+
+{% block content %}
+    {{ include('layout/page-header.html.twig', {
+        title: 'security.no_account.title'|trans,
+        lead: 'security.no_account.lead'|trans,
+    }) }}
+
+    <div class="card">
+        <p>{{ 'security.no_account.text'|trans }}</p>
+        <pre><code>{{ 'security.no_account.command'|trans }}</code></pre>
+        <p class="hint">{{ 'security.no_account.hint'|trans }}</p>
+    </div>
+{% endblock %}

@@ -1,0 +1,33 @@
+{#
+    Die Zeitleiste eines Tages als Zeichnung.
+
+    Als SVG und nicht als Reihe von Kästen: Ein Balken müsste sonst über einen Stil am
+    Element positioniert werden, und feste Maße in einer Vorlage entziehen sich der
+    Gestaltungslinie. Die Zeichnung rechnet in Minuten — 1440 davon hat ein Tag —, die
+    Anzeige entscheidet über die Breite.
+
+    Farbe trägt hier nichts: Die Balken stehen zusätzlich in der Tabelle darunter, und jeder
+    trägt seine Beschriftung für die Sprachausgabe.
+
+    entry  HeatingDay
+#}
+<svg class="timeline" viewBox="0 0 1440 24" preserveAspectRatio="none" role="img"
+     aria-label="{{ 'heating.timeline'|trans({'%room%': entry.room.name}) }}">
+    <rect class="timeline__ground" x="0" y="8" width="1440" height="8"></rect>
+
+    {% for hour in [0, 6, 12, 18] %}
+        <rect class="timeline__mark" x="{{ hour * 60 }}" y="4" width="2" height="16"></rect>
+    {% endfor %}
+
+    {% for bar in entry.bars %}
+        <rect class="timeline__bar{{ bar.interval.interrupted ? ' timeline__bar--interrupted' : '' }}"
+              x="{{ bar.offset }}" y="6" width="{{ bar.length }}" height="12">
+            <title>{{ 'heating.bar'|trans({
+                '%from%': bar.interval.startedAt|local_datetime,
+                '%device%': bar.interval.device.name,
+            }) }}</title>
+        </rect>
+    {% endfor %}
+</svg>
+
+<p class="hint">{{ 'heating.hours'|trans }}</p>

@@ -1,0 +1,22 @@
+{% extends 'layout/app.html.twig' %}
+
+{% block title %}{{ device.name }} · {{ 'app.name'|trans }}{% endblock %}
+
+{% block content %}
+    {{ include('layout/page-header.html.twig', {
+        title: device.name,
+        lead: 'device.form_lead'|trans,
+    }) }}
+
+    <div class="card">
+        <p class="hint">
+            {{ device.manufacturer }} {{ device.model }} · {{ 'device.external_id'|trans({'%id%': device.externalId}) }}
+        </p>
+
+        {{ form_start(form) }}
+        {{ form_widget(form) }}
+        <button class="button" type="submit">{{ 'device.save'|trans }}</button>
+        <a class="button button--secondary" href="{{ path('devices') }}">{{ 'device.cancel'|trans }}</a>
+        {{ form_end(form) }}
+    </div>
+{% endblock %}

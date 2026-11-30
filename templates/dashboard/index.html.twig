@@ -1,0 +1,238 @@
+{#
+    Die Startseite.
+
+    Oben die Übersicht, dann die Räume, dann die Auswertung und zuletzt die Abrechnung. Die Räume
+    stehen vor den Diagrammen: Wer unterwegs öffnet, will die Temperatur und einen Knopf, keine
+    Grafik.
+
+    Die Kacheln zeigen den Augenblick, alles Übrige den gewählten Zeitraum. Beides auf
+    einer Seite, aber nie in einer Zahl vermischt: „gerade 21,4 °C" und „im Mittel 20,8 °C
+    über sieben Tage" sind zwei verschiedene Auskünfte.
+#}
+{% extends 'layout/app.html.twig' %}
+
+{% block title %}{{ 'dashboard.title'|trans }} · {{ 'app.name'|trans }}{% endblock %}
+
+{% block content %}
+    {{ include('layout/page-header.html.twig', {
+        title: 'dashboard.title'|trans,
+        lead: property ? property.name : 'dashboard.lead'|trans,
+        help: help_topic('overview'),
+    }) }}
+
+    {% if property is null %}
+        {{ include('components/empty-state.html.twig', {
+            title: 'dashboard.no_property.title'|trans,
+            text: 'dashboard.no_property.text'|trans,
+        }) }}
+    {% else %}
+        {{ include('dashboard/_overview.html.twig', {
+            health: health,
+            state: state,
+            tiles: tiles,
+            metrics: summary.metrics,
+            vacations: vacations,
+            nextSwitch: nextSwitch,
+        }) }}
+
+        {# Die Einzelheiten zur Übersicht. Zugeklappt, damit die Räume ohne Scrollen folgen. #}
+        <details class="dashboard-section" id="einzelheiten">
+            <summary class="section-label">{{ icon('circle-info') }}{{ 'dashboard.overview.details'|trans }}</summary>
+        {% if vacations is not empty %}
+            {# Ein laufender Urlaub erklärt jede Zahl darunter. Er steht deshalb über allem
+               anderen und nicht in einer Randspalte. #}
+            {% for vacation in vacations %}
+                <div class="card">
+                    <p class="badge badge--warn">{{ vacation.kind.label|trans }}</p>
+                    <p>
+                        {{ vacation.name }} ·
+                        {% if vacation.isRelative %}
+                            {{ 'override.relative_value'|trans({'%delta%': vacation.delta|decimal}) }}
+                        {% else %}
+                            {{ vacation.celsius|temperature }}
+                        {% endif %}
+                        <span class="hint">{{ vacation.endsAt|remaining(now) }}</span>
+                    </p>
+                    {% if is_granted('ROLE_ADMIN') %}
+                        <a class="button button--secondary" href="{{ path('override_show', {id: vacation.id}) }}">
+                            {{ 'override.show'|trans }}
+                        </a>
+                    {% endif %}
+                </div>
+            {% endfor %}
+        {% endif %}
+
+
+            {{ include('dashboard/_status.html.twig', {state: state}) }}
+            {{ include('dashboard/_anomalies.html.twig', {anomalies: anomalies}) }}
+        </details>
+
+        <div data-controller="live-values quick-action"
+             data-live-values-url-value="{{ path('dashboard_tiles') }}"
+             data-live-values-working-value="{{ 'dashboard.refreshing'|trans }}"
+             data-live-values-failed-value="{{ 'dashboard.refresh_failed'|trans }}"
+             data-quick-action-preview-url-value="{{ path('quick_action_preview') }}"
+             data-quick-action-tiles-url-value="{{ path('dashboard_tiles') }}"
+             data-quick-action-vacation-url-value="{{ path('override_vacation') }}"
+             data-quick-action-token-value="{{ csrf_token('quick_action') }}"
+             data-quick-action-all-value="{{ 'quick.scope_all'|trans({'%count%': tiles|length}) }}"
+             data-quick-action-selected-value="{{ 'quick.scope_selected'|trans({'%count%': '__zahl__'}) }}"
+             data-quick-action-working-value="{{ 'quick.working'|trans }}"
+             data-quick-action-failed-value="{{ 'quick.failed'|trans }}">
+
+            <p class="section-label">{{ icon('house') }}{{ 'dashboard.rooms'|trans }}</p>
+
+            {% if is_granted('ROLE_ADMIN') %}
+                {{ include('dashboard/_quick-bar.html.twig', {
+                    steps: steps,
+                    profiles: profiles,
+                    total: tiles|length,
+                }) }}
+
+                {# Die Vorschau erscheint als Überlagerung. Das Element bringt seine
+                   Tastaturbedienung mit: Der Fokus bleibt darin, Esc schließt, und danach
+                   steht er wieder auf der Schaltfläche, die sie geöffnet hat. #}
+                <dialog class="overlay" data-quick-action-target="dialog"
+                        aria-label="{{ 'quick.title'|trans }}">
+                    <div class="overlay__body" data-quick-action-target="output" aria-live="polite"></div>
+                </dialog>
+            {% endif %}
+
+            {# Auf Abruf und nicht im Takt: Ein Hintergrundintervall im Browser erzeugte
+               Last, ohne etwas zu zeigen, denn neue Werte kommen ohnehin nur im Takt der
+               Abfrage. #}
+            <p>
+                <button class="button button--secondary" type="button"
+                        data-live-values-target="button"
+                        data-action="live-values#load">
+                    {{ 'dashboard.refresh'|trans }}
+                </button>
+            </p>
+
+            <div data-live-values-target="output" aria-live="polite">
+                {{ include('dashboard/_tiles.html.twig', {tiles: tiles}) }}
+            </div>
+        </div>
+
+        <details class="dashboard-section" open data-closed-on-small>
+            <summary class="section-label">{{ icon('chart-line') }}{{ 'dashboard.overview.analysis'|trans }}</summary>
+
+        {# Die Auswahl gilt für alles, was einen Zeitraum hat — nicht für die Kacheln
+           darunter: Die zeigen den letzten Stand und keinen Mittelwert. #}
+        {{ include('components/period-select.html.twig', {
+            action: path('dashboard'),
+            id: 'dashboard-period',
+            presets: presets,
+            period: range,
+            timezone: property.timezone,
+            dates: true,
+        }) }}
+
+        {{ include('dashboard/_metrics.html.twig', {metrics: summary.metrics}) }}
+
+        {# Was aus der Regelprüfung kommt, steht oben; was hier steht, ist eine
+           Beobachtung in den Zahlen. Beides getrennt, weil es zweierlei ist. #}
+        {{ include('dashboard/_outliers.html.twig', {outliers: summary.outliers, period: range}) }}
+
+        {{ include('dashboard/_courses.html.twig', {
+            summary: summary,
+            period: range,
+            metrics: metrics,
+            chosen: chosen,
+        }) }}
+
+        {{ include('dashboard/_scatter.html.twig', {
+            scatter: summary.scatter,
+            hasWeather: summary.hasWeather,
+        }) }}
+
+        </details>
+
+        <p class="section-label">{{ icon('file-invoice') }}{{ 'dashboard.billing.section'|trans }}</p>
+
+        {% if billing is null %}
+            {# Keine Zahl ohne Grundlage: Solange keine Abrechnungsperiode läuft, steht hier
+               kein „0 €" und kein Strich, sondern die Auskunft, warum keine Zahl dasteht.
+               Wer abgeschlossene Jahre führt, hört dabei nicht, er habe noch keines. #}
+            {{ include('components/empty-state.html.twig', {
+                title: (hasPeriods ? 'dashboard.billing.none_running.title' : 'dashboard.billing.empty.title')|trans,
+                text: (hasPeriods ? 'dashboard.billing.none_running.text' : 'dashboard.billing.empty.text')|trans,
+            }) }}
+        {% else %}
+            <div class="card">
+                <p class="metric__label">{{ billing.period.name }}</p>
+                <p class="hint">
+                    {{ billing.period.startsOn|local_date }} – {{ billing.period.endsOn|local_date }}
+                </p>
+
+                <dl class="detail-rows">
+                    <dt>{{ 'billing.column.payments'|trans }}</dt>
+                    <dd>
+                        {{ billing.payments.total|money }}
+                        <span class="hint">{{ 'billing.payment.months'|trans({'%count%': billing.payments.months}) }}</span>
+                    </dd>
+
+                    <dt>{{ 'billing.column.costs'|trans }}</dt>
+                    <dd>{{ billing.costs|money }}</dd>
+                </dl>
+
+                {% if not billing.isComplete %}
+                    <p class="badge badge--warn">{{ 'billing.payment.incomplete'|trans({'%count%': billing.payments.missing|length}) }}</p>
+                {% endif %}
+
+                {% if is_granted('ROLE_ADMIN') %}
+                    <a class="button button--secondary" href="{{ path('billing_period_show', {id: billing.period.id}) }}">
+                        {{ 'dashboard.billing.open'|trans }}
+                    </a>
+                {% endif %}
+            </div>
+
+            {% if forecast is null or forecast.unit.isEmpty %}
+                {# Ohne Grundlage keine Zahl: Hier steht die Auskunft darüber und keine
+                   erfundene Prognose. #}
+                {{ include('components/empty-state.html.twig', {
+                    title: 'billing.forecast.title'|trans,
+                    text: 'billing.forecast.text'|trans,
+                }) }}
+            {% else %}
+                <div class="card">
+                    <p class="metric__label">{{ 'forecast.title'|trans }}</p>
+
+                    <p class="metric forecast-headline">
+                        <span>
+                            {% if forecast.unit.spans %}
+                                {{ 'forecast.range'|trans({
+                                    '%from%': forecast.unit.lowest.value|quantity,
+                                    '%to%': forecast.unit.highest.value|quantity,
+                                }) }}
+                            {% else %}
+                                {{ forecast.unit.lowest.value|quantity }}
+                            {% endif %}
+                        </span>
+                        <span class="badge badge--warn">{{ 'forecast.marker'|trans }}</span>
+                    </p>
+
+                    {% if forecast.costs.isAvailable %}
+                        <p class="metric forecast-headline">
+                            <span>
+                                {% if forecast.costs.spans %}
+                                    {{ 'forecast.range'|trans({
+                                        '%from%': forecast.costs.lowest|money,
+                                        '%to%': forecast.costs.highest|money,
+                                    }) }}
+                                {% else %}
+                                    {{ forecast.costs.lowest|money }}
+                                {% endif %}
+                            </span>
+                            <span class="badge badge--warn">{{ 'forecast.marker'|trans }}</span>
+                        </p>
+                    {% endif %}
+
+                    <a class="button button--secondary" href="{{ path('forecast_period', {id: forecast.period.id}) }}">
+                        {{ 'billing.forecast.open'|trans }}
+                    </a>
+                </div>
+            {% endif %}
+        {% endif %}
+    {% endif %}
+{% endblock %}

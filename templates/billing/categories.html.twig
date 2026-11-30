@@ -1,0 +1,83 @@
+{#
+    Die Kostenarten eines Objekts.
+
+    Die Vorschläge stehen unten und nicht in der Liste: Sie sind noch keine Kostenarten. Wer
+    einen anlegt, bekommt eine gewöhnliche und kann sie ändern und abschalten.
+#}
+{% extends 'layout/app.html.twig' %}
+
+{% block title %}{{ 'billing.category.title'|trans }} · {{ 'app.name'|trans }}{% endblock %}
+
+{% block content %}
+    {{ include('layout/page-header.html.twig', {
+        title: 'billing.category.title'|trans,
+        lead: 'billing.category.lead'|trans,
+        action: {href: path('cost_category_new'), label: 'billing.category.new'|trans},
+    }) }}
+
+    {% if categories is empty %}
+        {{ include('components/empty-state.html.twig', {
+            title: 'billing.category.empty.title'|trans,
+            text: 'billing.category.empty.text'|trans,
+        }) }}
+    {% else %}
+        <div class="card">
+            <div class="table-scroll">
+                <table>
+                    <thead>
+                        <tr>
+                            <th scope="col">{{ 'billing.category.name'|trans }}</th>
+                            <th scope="col">{{ 'billing.category.kind'|trans }}</th>
+                            <th scope="col">{{ 'billing.category.distribution_key'|trans }}</th>
+                            <th scope="col">{{ 'control.column.note'|trans }}</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for category in categories %}
+                            <tr>
+                                <td>
+                                    {{ category.name }}
+                                    {% if not category.active %}
+                                        <span class="badge">{{ 'billing.category.inactive'|trans }}</span>
+                                    {% endif %}
+                                </td>
+                                <td>{{ category.kind.label|trans }}</td>
+                                <td>{{ category.distributionKey }}</td>
+                                <td>
+                                    <div class="structure-actions">
+                                        <a class="button button--secondary" href="{{ path('cost_category_edit', {id: category.id}) }}">
+                                            {{ 'structure.edit'|trans }}
+                                        </a>
+                                        <form method="post" action="{{ path('cost_category_remove', {id: category.id}) }}">
+                                            <input type="hidden" name="_token" value="{{ csrf_token('cost_category_remove') }}">
+                                            <button class="button button--secondary" type="submit">{{ 'structure.remove'|trans }}</button>
+                                        </form>
+                                    </div>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    {% endif %}
+
+    <div class="card">
+        <p class="section-label">{{ 'billing.category.suggestions'|trans }}</p>
+        <p class="hint">{{ 'billing.category.suggestions_help'|trans }}</p>
+
+        <ul class="list">
+            {% for suggestion in suggestions %}
+                <li>
+                    <strong>{{ suggestion.label|trans }}</strong>
+                    <span class="hint">{{ suggestion.description|trans }}</span>
+
+                    <form method="post" action="{{ path('cost_category_from_suggestion', {key: suggestion.key}) }}">
+                        <input type="hidden" name="_token" value="{{ csrf_token('cost_category_suggestion') }}">
+                        <button class="button button--secondary" type="submit">{{ 'billing.category.create_from'|trans }}</button>
+                    </form>
+                </li>
+            {% endfor %}
+        </ul>
+    </div>
+{% endblock %}

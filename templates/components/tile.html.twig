@@ -1,0 +1,42 @@
+{#
+    Die Kachel — Leitform der Linie.
+
+    Kopf farbig, Körper hell, nie umgekehrt. Das Zeichen sitzt im Kopf, groß und stark
+    zurückgenommen. Beim Überfahren wechselt der Rand die Farbe; die Kachel hebt sich nicht
+    an, denn Tiefe vorzutäuschen passt nicht zu einer Marke, die direkt sein will.
+
+    title   Kopfzeile, bereits übersetzt.
+    glyph   Name des Zeichens im Kopf, etwa `house`. Schmückend, nie tragend.
+    href    Macht die Kachel anklickbar. Ohne sie ist sie eine Anzeige.
+    metric  Kennzahl, groß im Körper.
+    label   Beschriftung über der Kennzahl, klein und gesperrt.
+    text    Beschreibender Satz im Körper.
+    badge   Die eine Angabe, die den Datensatz einordnet.
+    name    Was die Sprachausgabe sagt, wenn der Titel allein nicht trägt.
+#}
+{% set tag = href|default(null) ? 'a' : 'div' %}
+<{{ tag }} class="tile"{% if href|default(null) %} href="{{ href }}"{% endif %}
+   {%- if name|default(null) %} aria-label="{{ name }}"{% endif %}>
+    <div class="tile__head">
+        <span class="tile__title">{{ title }}</span>
+        {% if glyph|default(null) %}
+            {# Der Name und nicht das fertige Element: Ein Zeichen, das als Zeichenkette
+               hereingereicht wird, verlässt Twig maskiert und stünde als Quelltext da. #}
+            <span class="tile__glyph" aria-hidden="true">{{ icon(glyph) }}</span>
+        {% endif %}
+    </div>
+    <div class="tile__body">
+        {% if label|default(null) %}
+            <p class="metric__label">{{ label }}</p>
+        {% endif %}
+        {% if metric|default(null) %}
+            <p class="metric">{{ metric }}</p>
+        {% endif %}
+        {% if text|default(null) %}
+            <p>{{ text }}</p>
+        {% endif %}
+        {% if badge|default(null) %}
+            <p class="tile__badge">{{ badge }}</p>
+        {% endif %}
+    </div>
+</{{ tag }}>

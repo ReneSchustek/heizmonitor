@@ -1,0 +1,88 @@
+{#
+    Die Vorschau vor dem Einspielen.
+
+    Beide Zahlen nebeneinander. Eine Sicherung mit weniger Zeilen ist nicht falsch — sie
+    ist älter. Wer nur die eine sieht, merkt das nicht.
+
+    name     Dateiname
+    preview  RestorePreview
+#}
+{% extends 'layout/app.html.twig' %}
+
+{% block title %}{{ 'backup.restore'|trans }} · {{ 'app.name'|trans }}{% endblock %}
+
+{% block content %}
+    {{ include('layout/page-header.html.twig', {
+        title: 'backup.restore'|trans,
+        lead: name,
+    }) }}
+
+    {% if not preview.isPossible %}
+        <div class="card">
+            <p class="notice notice--error">{{ preview.refusal|trans }}</p>
+            <a class="button button--secondary" href="{{ path('backups') }}">{{ 'divergence.back'|trans }}</a>
+        </div>
+    {% else %}
+        <div class="card">
+            <dl class="detail-rows">
+                <dt>{{ 'backup.column.created'|trans }}</dt>
+                <dd>{{ preview.manifest.createdAt|local_datetime }}</dd>
+
+                <dt>{{ 'backup.column.scope'|trans }}</dt>
+                <dd>{{ ('backup.scope.' ~ preview.manifest.scope)|trans }}</dd>
+
+                <dt>{{ 'backup.column.version'|trans }}</dt>
+                <dd>{{ preview.manifest.version }}</dd>
+
+                <dt>{{ 'backup.column.schema'|trans }}</dt>
+                <dd><code>{{ preview.manifest.schema }}</code></dd>
+
+                <dt>{{ 'backup.column.documents'|trans }}</dt>
+                <dd>{{ preview.manifest.documents }}</dd>
+            </dl>
+
+            <p class="hint">{{ preview.manifest.note }}</p>
+        </div>
+
+        <div class="card">
+            <p class="section-label">{{ 'backup.counts'|trans }}</p>
+
+            <div class="table-scroll">
+                <table>
+                    <thead>
+                        <tr>
+                            <th scope="col">{{ 'backup.column.table'|trans }}</th>
+                            <th scope="col">{{ 'backup.column.now'|trans }}</th>
+                            <th scope="col">{{ 'backup.column.after'|trans }}</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for row in preview.rows %}
+                            <tr>
+                                <td><code>{{ row.table }}</code></td>
+                                <td>{{ row.current }}</td>
+                                <td>{{ row.restored }}</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="card">
+            {% if preview.losses is not empty %}
+                <p class="notice notice--error">{{ 'backup.restore_losses'|trans({'%tables%': preview.losses|join(', ')}) }}</p>
+            {% endif %}
+            <p class="notice notice--warn">{{ 'backup.restore_warning'|trans }}</p>
+
+            <div class="structure-actions">
+                <form method="post" action="{{ path('backup_restore', {name: name}) }}">
+                    <input type="hidden" name="_token" value="{{ csrf_token('backup_restore') }}">
+                    <button class="button" type="submit">{{ 'backup.restore_now'|trans }}</button>
+                </form>
+
+                <a class="button button--secondary" href="{{ path('backups') }}">{{ 'divergence.back'|trans }}</a>
+            </div>
+        </div>
+    {% endif %}
+{% endblock %}

@@ -1,0 +1,10 @@
+framework:
+    router:
+        # Aus diesem Wert entstehen Adressen außerhalb einer Anfrage, etwa in Konsolenbefehlen.
+        # Beschrieben in https://symfony.com/doc/current/routing.html#generating-urls-in-commands
+        default_uri: '%env(DEFAULT_URI)%'
+
+when@prod:
+    framework:
+        router:
+            strict_requirements: null

@@ -1,0 +1,95 @@
+{#
+    Die Ausgabe der eigenen Daten.
+
+    Jeder Lauf entsteht im Hintergrund. Er steht sofort in der Liste; die Datei kommt
+    gleich danach. Ein Export über zwei Jahre Messwerte darf keinen Aufruf blockieren.
+
+    form  Formular
+    jobs  list<ExportJob>
+#}
+{% extends 'layout/app.html.twig' %}
+
+{% block title %}{{ 'export.title'|trans }} · {{ 'app.name'|trans }}{% endblock %}
+
+{% block content %}
+    {{ include('layout/page-header.html.twig', {
+        title: 'export.title'|trans,
+        lead: 'export.lead'|trans,
+    }) }}
+
+    <div class="card">
+        <p>{{ 'export.explanation'|trans }}</p>
+
+        {{ form_start(form) }}
+        {{ form_errors(form) }}
+        {{ form_widget(form) }}
+        <div class="structure-actions">
+            <button class="button" type="submit">{{ 'export.start'|trans }}</button>
+        </div>
+        {{ form_end(form) }}
+    </div>
+
+    <div class="card">
+        <p class="section-label">{{ 'export.runs'|trans }}</p>
+
+        {% if jobs is empty %}
+            {{ include('components/empty-state.html.twig', {
+                title: 'export.empty.title'|trans,
+                text: 'export.empty.text'|trans,
+            }) }}
+        {% else %}
+            <div class="table-scroll">
+                <table>
+                    <thead>
+                        <tr>
+                            <th scope="col">{{ 'export.column.created'|trans }}</th>
+                            <th scope="col">{{ 'export.column.subject'|trans }}</th>
+                            <th scope="col">{{ 'export.column.format'|trans }}</th>
+                            <th scope="col">{{ 'export.column.state'|trans }}</th>
+                            <th scope="col">{{ 'export.column.rows'|trans }}</th>
+                            <th scope="col">{{ 'structure.actions'|trans }}</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for job in jobs %}
+                            <tr>
+                                <td>{{ job.createdAt|local_datetime }}</td>
+                                <td>{{ job.subject.label|trans }}</td>
+                                <td>{{ job.format.label|trans }}</td>
+                                <td>
+                                    <span class="badge badge--{{ job.state.tone }}">{{ job.state.label|trans }}</span>
+                                    {% if job.problem %}
+                                        <span class="hint">{{ job.problem }}</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    {% if job.rows is not null %}
+                                        {{ job.rows }}
+                                    {% else %}
+                                        <span class="hint">—</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    <div class="structure-actions">
+                                        {% if job.state.isReady %}
+                                            <a class="button button--secondary" href="{{ path('export_download', {id: job.id}) }}">
+                                                {{ 'export.download'|trans }}
+                                            </a>
+                                        {% endif %}
+
+                                        <form method="post" action="{{ path('export_remove', {id: job.id}) }}">
+                                            <input type="hidden" name="_token" value="{{ csrf_token('export_remove') }}">
+                                            <button class="button button--secondary" type="submit">
+                                                {{ 'structure.remove'|trans }}
+                                            </button>
+                                        </form>
+                                    </div>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% endif %}
+    </div>
+{% endblock %}

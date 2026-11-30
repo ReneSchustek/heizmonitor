@@ -1,0 +1,112 @@
+{#
+    Die Temperaturanalyse.
+
+    Reihenfolge: Auswahl, Balken, Tabelle. Der Balken zeigt den Vergleich der Räume auf
+    einen Blick, die Tabelle die Zahlen dahinter — und an jeder Zeile die Abdeckung, ohne
+    die eine Zahl nichts wert ist.
+#}
+{% extends 'layout/app.html.twig' %}
+
+{% block title %}{{ 'analysis.title'|trans }} · {{ 'app.name'|trans }}{% endblock %}
+
+{% block content %}
+    {{ include('layout/page-header.html.twig', {
+        title: 'analysis.title'|trans,
+        lead: property.name,
+    }) }}
+
+    {# Die Auswahl steht in der Adresszeile: Ein Ergebnis soll sich weitergeben lassen. #}
+    {{ include('components/period-select.html.twig', {
+        action: path('analysis'),
+        id: 'analysis-period',
+        presets: presets,
+        period: period,
+        timezone: property.timezone,
+        dates: true,
+        hidden: {'sortierung': sort.value},
+    }) }}
+
+    <div class="card">
+        <p class="section-label">{{ 'analysis.selected'|trans }}</p>
+        <dl class="detail-rows">
+            <dt>{{ 'analysis.range'|trans }}</dt>
+            <dd>{{ period.from|local_datetime(property.timezone) }} – {{ period.until|local_datetime(property.timezone) }}</dd>
+
+            {% if period.previous %}
+                <dt>{{ 'analysis.compared_with'|trans }}</dt>
+                <dd>{{ period.previous.from|local_datetime(property.timezone) }} – {{ period.previous.until|local_datetime(property.timezone) }}</dd>
+            {% endif %}
+
+            <dt>{{ 'analysis.basis'|trans }}</dt>
+            {# Keine Auswertung ohne Angabe der Grundlage. #}
+            <dd>{{ (comparisons|first ? comparisons|first.current.source.label : 'analysis.source.aggregate')|trans }}</dd>
+        </dl>
+    </div>
+
+    {% if comparisons is empty %}
+        {{ include('components/empty-state.html.twig', {
+            title: 'analysis.empty.title'|trans,
+            text: 'analysis.empty.text'|trans,
+        }) }}
+    {% else %}
+        {{ include('analysis/_chart.html.twig', {comparisons: comparisons}) }}
+
+        <div class="card">
+            <div class="table-scroll" data-table-keep>
+                <table>
+                    <thead>
+                        <tr>
+                            {% for column in columns %}
+                                <th scope="col"{% if sort == column %} aria-sort="{{ column.direction }}"{% endif %}>
+                                    <a href="{{ path('analysis', period.toQuery|merge({sortierung: column.value})) }}">
+                                        {{ column.label|trans }}
+                                    </a>
+                                </th>
+                            {% endfor %}
+                            <th scope="col">{{ 'analysis.column.comparison'|trans }}</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for entry in comparisons %}
+                            <tr>
+                                <td>
+                                    <a href="{{ path('room_history', period.toQuery|merge({id: entry.room.id})) }}">{{ entry.room.name }}</a>
+                                </td>
+                                <td>{{ entry.current.temperatureAverage is null ? '' : entry.current.temperatureAverage|temperature }}</td>
+                                <td>{{ entry.current.targetAverage is null ? '' : entry.current.targetAverage|temperature }}</td>
+                                <td>{{ entry.current.deviation is null ? '' : entry.current.deviation|decimal(1) ~ ' K' }}</td>
+                                <td>{{ 'analysis.hours'|trans({'%hours%': (entry.current.heatingSeconds / 3600)|decimal(1)}) }}</td>
+                                <td>
+                                    {{ 'analysis.coverage'|trans({
+                                        '%percent%': (entry.current.coverage * 100)|decimal(0),
+                                        '%days%': entry.current.days,
+                                        '%total%': period.days,
+                                    }) }}
+                                    {% if not entry.current.isWellCovered %}
+                                        <span class="badge badge--warn">{{ 'analysis.thin'|trans }}</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    {% if entry.temperature.isKnown %}
+                                        {{ 'analysis.change'|trans({'%value%': entry.temperature.absolute|decimal(1)}) }}
+                                        {% if entry.temperature.percent is not null %}
+                                            ({{ 'analysis.percent'|trans({'%value%': entry.temperature.percent|decimal(0)}) }})
+                                        {% endif %}
+                                    {% else %}
+                                        <span class="hint">{{ 'analysis.no_comparison'|trans }}</span>
+                                    {% endif %}
+
+                                    {% if entry.coverageDiffers %}
+                                        <span class="badge badge--warn">{{ 'analysis.uneven'|trans }}</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+
+            <p class="hint">{{ 'analysis.coverage_hint'|trans }}</p>
+        </div>
+    {% endif %}
+{% endblock %}

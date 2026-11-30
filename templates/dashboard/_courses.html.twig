@@ -1,0 +1,133 @@
+{#
+    Das Raster der Räume: je Raum ein Verlauf und die Heizdauer je Tag.
+
+    Alle Kacheln teilen sich eine Skala. Das ist der Zweck des Rasters: Zwölf Zeichnungen
+    mit je eigener Achse sähen alle gleich aus, und der eine Raum, auf den es ankommt, fiele
+    nicht mehr auf.
+
+    Ausreißer stehen vorn und tragen ein Wort. Wer zwölf Kacheln von links nach rechts
+    absucht, findet den auffälligen als letzten; und eine Kachel, die sich nur durch ihre
+    Farbe unterscheidet, unterscheidet sich für manche gar nicht.
+
+    Unter den Balken steht keine Reihe von dreißig Zahlen. Auf dieser Fläche wäre sie
+    unlesbar; die Zusammenfassung steht daneben, die vollständige Reihe im Raumdetail.
+
+    summary  DashboardSummary
+    period   AnalysisPeriod
+    metrics  list<CourseMetric> — was zur Wahl steht
+    chosen   list<CourseMetric> — was dieses Konto gewählt hat
+#}
+<p class="section-label">{{ icon('chart-area') }}{{ 'dashboard.courses.title'|trans }}</p>
+
+{# Die Auswahl der Reihen. Sie steht über dem Raster und nicht in den Einstellungen: Wer
+   eine Reihe vermisst, sucht sie dort, wo er sie vermisst. #}
+<form class="card filterbar" method="post" action="{{ path('dashboard_metrics') }}">
+    <span class="filterbar__label">{{ 'dashboard.courses.series'|trans }}</span>
+
+    {% for metric in metrics %}
+        <label class="chip{{ metric in chosen ? ' chip--active' : '' }}">
+            <input type="checkbox" name="reihe[]" value="{{ metric.value }}"
+                   {{ metric in chosen ? 'checked' : '' }}>
+            {{ icon(metric.icon) }}
+            {{ metric.label|trans }}
+        </label>
+    {% endfor %}
+
+    {# Der gewählte Zeitraum reist mit: Wer eine Reihe dazunimmt, will danach denselben
+       Ausschnitt sehen und nicht wieder die Vorgabe. #}
+    {% for name, value in period.toQuery %}
+        <input type="hidden" name="{{ name }}" value="{{ value }}">
+    {% endfor %}
+
+    <input type="hidden" name="_token" value="{{ csrf_token('dashboard_metrics') }}">
+    <button class="button button--secondary" type="submit">{{ 'dashboard.courses.apply'|trans }}</button>
+</form>
+
+{% set courses = summary.orderedCourses %}
+
+{% if courses is empty %}
+    {{ include('components/empty-state.html.twig', {
+        title: 'dashboard.courses.empty.title'|trans,
+        text: 'dashboard.courses.empty.text'|trans,
+    }) }}
+{% else %}
+    {# Ziehen ordnet die Kacheln. Ohne JavaScript bleibt das Raster ein Raster in der
+       gespeicherten Reihenfolge — nicht sortierbar, aber vollständig lesbar. #}
+    <div class="courses"
+         data-controller="sortable"
+         data-sortable-url-value="{{ path('dashboard_order') }}"
+         data-sortable-token-value="{{ csrf_token('dashboard_order') }}"
+         data-sortable-parameter-value="raum[]"
+         data-sortable-failed-value="{{ 'dashboard.courses.order_failed'|trans }}">
+        {% for course in courses %}
+            <div class="card course room-tint--{{ course.room.color.value }}{{ summary.isOutlier(course.room) ? ' course--outlier' : '' }}"
+                 data-sortable-target="item"
+                 data-id="{{ course.room.id }}"
+                 data-action="dragstart->sortable#start dragover->sortable#over dragend->sortable#end">
+                <p class="course__head">
+                    <a href="{{ path('room_history', {id: course.room.id}|merge(period.toQuery)) }}">{{ course.room.name }}</a>
+
+                    {% if summary.isOutlier(course.room) %}
+                        <span class="badge badge--warn">{{ 'dashboard.courses.outlier'|trans }}</span>
+                    {% endif %}
+                </p>
+
+                {% if course.isEmpty %}
+                    {# Ein Raum ohne Werte sagt das. Eine leere Fläche sähe aus wie ein
+                       Raum, in dem nichts geschieht. #}
+                    <p class="hint">{{ 'dashboard.courses.no_values'|trans }}</p>
+                {% else %}
+                    <svg class="chart chart--mini" viewBox="0 0 1000 100" preserveAspectRatio="none" role="img"
+                         aria-label="{{ 'dashboard.courses.chart_label'|trans({'%room%': course.room.name}) }}">
+                        {# Jede Reihe trägt ihr eigenes Strichmuster: Wer Farben nicht
+                           unterscheidet, liest die Muster. Die Ventilstellung liegt im
+                           eigenen Band am unteren Rand — sie steht in Prozent und hat auf
+                           der Temperaturachse nichts zu suchen. #}
+                        {% for series in course.series %}
+                            {% for path in series.paths %}
+                                <polyline class="chart__line chart__line--{{ series.kind }}"
+                                          points="{{ path }}"></polyline>
+                            {% endfor %}
+                        {% endfor %}
+                    </svg>
+
+                    {% set bars = [] %}
+                    {% for day in course.heating %}
+                        {% set bars = bars|merge([{
+                            value: day.value,
+                            label: day.day|local_date,
+                            title: day.day|local_date ~ ': ' ~ (day.isKnown
+                                ? 'dashboard.courses.hours'|trans({'%hours%': day.value|decimal(1)})
+                                : 'dashboard.courses.no_measurement'|trans),
+                        }]) %}
+                    {% endfor %}
+
+                    {{ include('components/bar-chart.html.twig', {
+                        bars: bars,
+                        label: 'dashboard.courses.bars_label'|trans({'%room%': course.room.name}),
+                        legend: false,
+                        spark: true,
+                    }) }}
+
+                    <p class="hint">
+                        {{ 'dashboard.courses.total'|trans({'%hours%': course.heatingHours|decimal(1)}) }}
+
+                        {% if course.hasGaps %}
+                            · {{ 'dashboard.courses.gaps'|trans }}
+                        {% elseif course.coverage < 1 %}
+                            · {{ 'dashboard.courses.coverage'|trans({'%percent%': (course.coverage * 100)|round}) }}
+                        {% endif %}
+                    </p>
+                {% endif %}
+            </div>
+        {% endfor %}
+    </div>
+
+    <ul class="chart-legend">
+        {% for metric in chosen %}
+            <li>{{ icon(metric.icon) }} {{ metric.label|trans }}</li>
+        {% endfor %}
+        <li>{{ 'dashboard.courses.legend_bars'|trans }}</li>
+        <li>{{ 'dashboard.courses.drag_hint'|trans }}</li>
+    </ul>
+{% endif %}

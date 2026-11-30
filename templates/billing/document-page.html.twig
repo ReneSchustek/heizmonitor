@@ -1,0 +1,126 @@
+{#
+    Eine Seite des Originals mit den Angaben, die auf ihr gefunden wurden.
+
+    Links das Original, rechts die Angaben derselben Seite. Wer eine Zahl bestätigt,
+    soll sie im selben Blickfeld im Original sehen — das ist der Grund für die zwei Spalten
+    und der Grund, warum je Seite eine Seite steht: Ein Rahmen, der auf Seite vier springt,
+    während man Seite eins prüft, hilft niemandem.
+
+    document    BillingDocument
+    pages       list<ReviewPage> für die Reihe unter dem Titel
+    reviewPage  ReviewPage — die aufgerufene Seite
+#}
+{% extends 'layout/app.html.twig' %}
+
+{% block title %}
+    {{ reviewPage.isAdded ? 'billing.document.added_values'|trans : 'billing.document.page'|trans({'%page%': reviewPage.page}) }}
+    · {{ document.originalName }} · {{ 'app.name'|trans }}
+{% endblock %}
+
+{% block content %}
+    {{ include('layout/page-header.html.twig', {
+        title: reviewPage.isAdded
+            ? 'billing.document.added_values'|trans
+            : 'billing.document.page'|trans({'%page%': reviewPage.page}),
+        lead: document.originalName,
+    }) }}
+
+    {{ include('billing/_document-subnav.html.twig', {
+        document: document,
+        pages: pages,
+        current: reviewPage.isAdded ? 'added' : reviewPage.page,
+    }) }}
+
+    <div class="card">
+        <div class="review">
+            {% if not reviewPage.isAdded and document.fileFor(reviewPage.page) %}
+                {# Das Original steht daneben und nicht dahinter: Eine Fundstelle, die
+                   man erst suchen muss, wird nicht nachgesehen. Ein PDF trägt alle Seiten
+                   in einer Datei und springt an die Stelle; eine abfotografierte Abrechnung
+                   hat je Seite eine eigene Datei. #}
+                <iframe
+                    class="review__original"
+                    src="{{ path('billing_document_file', {id: document.id, position: document.fileFor(reviewPage.page).position}) }}{{ fragment }}"
+                    title="{{ 'billing.document.original'|trans }}"></iframe>
+            {% else %}
+                <p class="hint">{{ 'billing.document.added_hint'|trans }}</p>
+            {% endif %}
+
+            <div>
+                {% for value in reviewPage.values %}
+                    <div class="review__value {{ value.state.value == 'detected' ? 'review__value--open' }} {{ value.state.value == 'discarded' ? 'review__value--discarded' }}">
+                        <p>
+                            <strong>{{ value.field.label|trans }}</strong>
+                            <span class="badge">{{ value.state.label|trans }}</span>
+
+                            {# Erkannt ist nicht gelesen: Eine Texterkennung verwechselt 8
+                               und 6. Wer das nicht sieht, hält eine Vermutung für eine
+                               Ablesung. #}
+                            {% if value.isRecognised %}
+                                <span class="badge badge--warn">{{ value.origin.label|trans }}</span>
+                            {% endif %}
+                        </p>
+
+                        <dl class="detail-rows">
+                            <dt>{{ 'billing.document.value.detected'|trans }}</dt>
+                            <dd>
+                                {% if value.detectedValue %}
+                                    <span class="key">{{ value.detectedValue }}</span>
+                                    {% if value.unit %}<span class="hint">{{ value.unit }}</span>{% endif %}
+                                {% else %}
+                                    <span class="hint">{{ 'billing.document.value.none'|trans }}</span>
+                                {% endif %}
+                            </dd>
+
+                            {% if value.rawText %}
+                                <dt>{{ 'billing.document.value.raw'|trans }}</dt>
+                                <dd><span class="key">{{ value.rawText }}</span></dd>
+                            {% endif %}
+
+                            <dt>{{ 'billing.document.value.found_at'|trans }}</dt>
+                            <dd>
+                                {% if value.page %}
+                                    {{ 'billing.document.value.at_page'|trans({'%page%': value.page, '%line%': value.lineOnPage ?? 0}) }}
+                                {% else %}
+                                    <span class="hint">{{ 'billing.document.value.added_by_hand'|trans }}</span>
+                                {% endif %}
+                            </dd>
+
+                            {% if value.correctedValue %}
+                                <dt>{{ 'billing.document.value.corrected_to'|trans }}</dt>
+                                <dd>
+                                    <span class="key">{{ value.correctedValue }}</span>
+                                    <span class="hint">
+                                        {{ value.correctedAt|local_datetime }}
+                                        {% if value.correctedBy %}· {{ value.correctedBy.email }}{% endif %}
+                                    </span>
+                                </dd>
+                            {% endif %}
+                        </dl>
+
+                        {% if not document.isAdopted %}
+                            <div class="structure-actions">
+                                <form method="post" action="{{ path('billing_document_value_confirm', {id: document.id, value: value.id}) }}">
+                                    <input type="hidden" name="_token" value="{{ csrf_token('billing_document_value') }}">
+                                    <button class="button" type="submit">{{ 'billing.document.value.confirm'|trans }}</button>
+                                </form>
+
+                                <form method="post" action="{{ path('billing_document_value_discard', {id: document.id, value: value.id}) }}">
+                                    <input type="hidden" name="_token" value="{{ csrf_token('billing_document_value') }}">
+                                    <button class="button button--secondary" type="submit">{{ 'billing.document.value.discard'|trans }}</button>
+                                </form>
+                            </div>
+
+                            <form class="review__correction" method="post" action="{{ path('billing_document_value_correct', {id: document.id, value: value.id}) }}">
+                                <input type="hidden" name="_token" value="{{ csrf_token('billing_document_value') }}">
+                                <label class="visually-hidden" for="correction-{{ value.id }}">{{ 'billing.document.value.correction'|trans }}</label>
+                                <input id="correction-{{ value.id }}" type="text" name="correction" value="{{ value.effectiveValue }}">
+                                <button class="button button--secondary" type="submit">{{ 'billing.document.value.correct'|trans }}</button>
+                            </form>
+                        {% endif %}
+                    </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+{% endblock %}

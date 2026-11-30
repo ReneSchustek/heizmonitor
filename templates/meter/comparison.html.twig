@@ -1,0 +1,104 @@
+{#
+    Der Verbrauchsvergleich über die Abrechnungsjahre.
+
+    Reihenfolge: Diagramm, Tabelle, Legende. Das Diagramm zeigt die Entwicklung auf einen
+    Blick, die Tabelle die Zahlen dahinter — und die Legende, was sie relativiert.
+
+    entries  Je Einheit: unit und table (ConsumptionTable)
+    columns  list<ConsumptionColumn>
+    sort     ConsumptionSort
+#}
+{% extends 'layout/app.html.twig' %}
+
+{% block title %}{{ 'consumption.title'|trans }} · {{ 'app.name'|trans }}{% endblock %}
+
+{% block content %}
+    {{ include('layout/page-header.html.twig', {
+        title: 'consumption.title'|trans,
+        lead: 'consumption.lead'|trans,
+    }) }}
+
+    {% if entries is empty %}
+        {{ include('components/empty-state.html.twig', {
+            title: 'billing.empty.title'|trans,
+            text: 'billing.empty.text'|trans,
+        }) }}
+    {% endif %}
+
+    {% for entry in entries %}
+        <div class="card">
+            <p class="section-label">{{ entry.unit.name }}</p>
+
+            {% if entry.table.isEmpty %}
+                <p class="hint">{{ 'consumption.no_periods'|trans }}</p>
+            {% elseif not entry.table.hasValues %}
+                {# Keine Zahl ohne Grundlage: Perioden ohne Ablesung ergäben eine Tabelle
+                   aus leeren Zellen, die nichts über Verbrauch sagt. #}
+                <p class="hint">{{ 'consumption.no_readings'|trans }}</p>
+                <a class="button button--secondary" href="{{ path('meter_devices') }}">{{ 'meter.title'|trans }}</a>
+            {% else %}
+                {% if entry.table.lengthsDiffer %}
+                    {# Ungleich lange Perioden sind kein Rohwertvergleich. Der Hinweis steht
+                       über der Tabelle und nicht in einer Fußnote. #}
+                    <p class="notice notice--warn">
+                        {{ 'consumption.lengths_differ'|trans({'%days%': entry.table.reference}) }}
+                    </p>
+                {% endif %}
+
+                {{ include('meter/_comparison-table.html.twig', {
+                    table: entry.table,
+                    columns: columns,
+                    sort: sort,
+                }) }}
+
+                <p class="section-label">{{ 'consumption.legend'|trans }}</p>
+                <dl class="detail-rows">
+                    <dt>{{ 'consumption.unmeasured'|trans }}</dt>
+                    <dd>{{ 'consumption.unmeasured_help'|trans }}</dd>
+
+                    {% if entry.table.hasEstimates %}
+                        <dt>{{ 'meter.reading.estimated_short'|trans }}</dt>
+                        <dd>{{ 'meter.reading.estimated_help'|trans }}</dd>
+                    {% endif %}
+
+                    {% if entry.table.hasDeviceChanges %}
+                        <dt>{{ 'consumption.device_change'|trans }}</dt>
+                        <dd>{{ 'consumption.device_change_help'|trans }}</dd>
+                    {% endif %}
+
+                    <dt>{{ 'consumption.normalised'|trans({'%days%': entry.table.reference}) }}</dt>
+                    <dd>{{ 'consumption.normalised_help'|trans }}</dd>
+                </dl>
+            {% endif %}
+        </div>
+
+        {% if entry.table.hasValues %}
+            <div class="card">
+                <p class="section-label">{{ 'consumption.chart'|trans }}</p>
+
+                {# Balken über alle Räume oder die Linie eines einzelnen. Die Wahl steht in
+                   der Adresszeile und kommt ohne JavaScript aus. #}
+                <div class="structure-actions">
+                    <a class="button{{ entry.single ? ' button--secondary' : '' }}"
+                       href="{{ path('consumption_comparison', {sortierung: sort.value}) }}">
+                        {{ 'consumption.chart_all'|trans }}
+                    </a>
+
+                    {% for row in entry.table.rows|filter(row => not row.isUnassigned and row.hasValues) %}
+                        <a class="button{{ entry.single and entry.single.room.id == row.room.id ? '' : ' button--secondary' }}"
+                           href="{{ path('consumption_comparison', {sortierung: sort.value, raum: row.room.id}) }}">
+                            {{ row.room.name }}
+                        </a>
+                    {% endfor %}
+                </div>
+
+                {% if entry.single %}
+                    {{ include('room/_consumption-chart.html.twig', {row: entry.single, room: entry.single.room}) }}
+                    <p class="hint">{{ 'consumption.chart_single_hint'|trans({'%room%': entry.single.room.name}) }}</p>
+                {% else %}
+                    {{ include('meter/_comparison-chart.html.twig', {table: entry.table}) }}
+                {% endif %}
+            </div>
+        {% endif %}
+    {% endfor %}
+{% endblock %}

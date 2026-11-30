@@ -1,0 +1,108 @@
+{#
+    Ein Gerät mit allem, was über es bekannt ist.
+
+    Die Momentaufnahme steht nicht mit in der Seite: Sie wird geholt, wenn jemand sie sehen
+    will. Ein Seitenaufruf, der jedes Mal die Anlage befragt, wäre so langsam wie die
+    langsamste Anlage im Haus.
+#}
+{% extends 'layout/app.html.twig' %}
+
+{% block title %}{{ device.name }} · {{ 'app.name'|trans }}{% endblock %}
+
+{% block content %}
+    {{ include('layout/page-header.html.twig', {
+        title: device.name,
+        lead: device.type.label|trans,
+        action: { label: 'device.edit'|trans, href: path('device_edit', {id: device.id}) },
+    }) }}
+
+    <div class="card"
+         data-controller="live-values"
+         data-live-values-url-value="{{ path('device_live', {id: device.id}) }}"
+         data-live-values-working-value="{{ 'live.loading'|trans }}"
+         data-live-values-failed-value="{{ 'live.failed'|trans }}">
+        <p class="section-label">{{ 'live.title'|trans }}</p>
+
+        <button class="button" type="button" data-action="live-values#load" data-live-values-target="button">
+            {{ 'live.load'|trans }}
+        </button>
+
+        <div data-live-values-target="output" role="status">
+            <p class="hint">{{ 'live.not_loaded'|trans }}</p>
+        </div>
+    </div>
+
+    <p class="section-label">{{ 'device.detail.master_data'|trans }}</p>
+    <div class="card">
+        <dl>
+            <dt>{{ 'device.detail.connection'|trans }}</dt>
+            <dd>{{ device.connection.name }}</dd>
+
+            <dt>{{ 'device.detail.room'|trans }}</dt>
+            <dd>
+                {% if device.room %}
+                    <a href="{{ path('room_live', {id: device.room.id}) }}">{{ device.room.name }}</a>
+                {% else %}
+                    {{ 'device.without_room'|trans }}
+                {% endif %}
+            </dd>
+
+            <dt>{{ 'device.detail.temperature_source'|trans }}</dt>
+            <dd>{{ device.temperatureSource.label|trans }}</dd>
+
+            <dt>{{ 'device.detail.manufacturer'|trans }}</dt>
+            <dd>{{ device.manufacturer }}</dd>
+
+            <dt>{{ 'device.detail.model'|trans }}</dt>
+            <dd>{{ device.model }}</dd>
+
+            {% if device.firmware %}
+                <dt>{{ 'device.detail.firmware'|trans }}</dt>
+                <dd>{{ device.firmware }}</dd>
+            {% endif %}
+
+            <dt>{{ 'device.detail.external_id'|trans }}</dt>
+            <dd>{{ device.externalId }}</dd>
+
+            <dt>{{ 'device.detail.state'|trans }}</dt>
+            <dd>{{ device.state.label|trans }}</dd>
+
+            {% if device.battery is not null %}
+                <dt>{{ 'device.detail.battery'|trans }}</dt>
+                <dd>{{ device.battery }} %</dd>
+            {% endif %}
+
+            {% if device.lastContactAt %}
+                <dt>{{ 'device.detail.last_contact'|trans }}</dt>
+                <dd>{{ device.lastContactAt|local_datetime }}</dd>
+            {% endif %}
+
+            <dt>{{ 'device.detail.provider_name'|trans }}</dt>
+            <dd>{{ device.providerName }}</dd>
+        </dl>
+
+        {# Der Hinweis zum Raumwechsel steht bei den Stammdaten und nicht im Handbuch. #}
+        <p class="hint">{{ 'device.detail.room_move_hint'|trans }}</p>
+    </div>
+
+    <p class="section-label">{{ 'device.detail.capabilities'|trans }}</p>
+    <div class="card">
+        {% if device.capabilities is empty %}
+            <p class="hint">{{ 'device.no_capability'|trans }}</p>
+        {% else %}
+            <ul>
+                {% for capability in device.capabilities %}
+                    <li>{{ capability.label|trans }}</li>
+                {% endfor %}
+            </ul>
+        {% endif %}
+
+        {% if device.unknownCapabilities is not empty %}
+            <p class="hint">{{ 'device.discover.unknown'|trans({'%list%': device.unknownCapabilities|join(', ')}) }}</p>
+        {% endif %}
+    </div>
+
+    <div class="card">
+        <a class="button button--secondary" href="{{ path('devices') }}">{{ 'device.detail.back'|trans }}</a>
+    </div>
+{% endblock %}

@@ -1,0 +1,105 @@
+{#
+    Ein Raum im Ergebnis der Simulation.
+
+    Jede Zahl trägt ihre Kennzeichnung unmittelbar am Wert — nicht als Fußnote: Eine Fußnote
+    reist nicht mit, wenn jemand eine Zeile in ein Schreiben kopiert.
+
+    room    SimulationRoomResult
+    target  der simulierte Sollwert
+#}
+<div class="card">
+    <div class="finding__head">
+        <span class="finding__rule">{{ room.room.name }}</span>
+        {% if room.isAvailable %}
+            <span class="badge badge--{{ room.changeHours < 0 ? 'ok' : 'warn' }}">
+                {{ 'simulation.marker'|trans }}
+            </span>
+        {% else %}
+            <span class="badge badge--neutral">{{ 'simulation.not_available'|trans }}</span>
+        {% endif %}
+    </div>
+
+    {% if not room.isAvailable %}
+        <p class="hint">{{ room.model.refusal|trans({'%count%': room.model.count}) }}</p>
+    {% else %}
+        <dl class="detail-rows">
+            <dt>{{ 'simulation.current_target'|trans }}</dt>
+            <dd>{{ room.currentTarget|temperature }}</dd>
+
+            <dt>{{ 'simulation.simulated_target'|trans }}</dt>
+            <dd>
+                {{ target|temperature }}
+                {% if not room.isCovered(target) %}
+                    <span class="hint">{{ 'simulation.outside_range'|trans({
+                        '%low%': room.model.lowestTarget|temperature,
+                        '%high%': room.model.highestTarget|temperature,
+                    }) }}</span>
+                {% endif %}
+            </dd>
+
+            <dt>{{ 'simulation.hours_today'|trans }}</dt>
+            <dd>
+                {{ 'simulation.marker'|trans }}:
+                {{ 'simulation.range'|trans({
+                    '%from%': room.current.lowest|decimal(0),
+                    '%to%': room.current.highest|decimal(0),
+                }) }}
+            </dd>
+
+            <dt>{{ 'simulation.hours_simulated'|trans }}</dt>
+            <dd>
+                {{ 'simulation.marker'|trans }}:
+                {{ 'simulation.range'|trans({
+                    '%from%': room.simulated.lowest|decimal(0),
+                    '%to%': room.simulated.highest|decimal(0),
+                }) }}
+            </dd>
+
+            <dt>{{ 'simulation.change'|trans }}</dt>
+            <dd>
+                {{ 'simulation.marker'|trans }}:
+                {{ 'simulation.hours'|trans({'%value%': room.changeHours|decimal(0)}) }}
+                {% if room.changePercent is not null %}
+                    ({{ 'simulation.percent'|trans({'%value%': room.changePercent|decimal(0)}) }})
+                {% endif %}
+            </dd>
+
+            <dt>{{ 'simulation.support'|trans }}</dt>
+            <dd>
+                {{ 'simulation.points'|trans({'%count%': room.model.count}) }}
+                <span class="hint">{{ 'simulation.spread'|trans({'%value%': room.model.spread|decimal(1)}) }}</span>
+            </dd>
+        </dl>
+
+        {% if room.curve %}
+            {% set dots = [] %}
+            {% for dot in room.curve.dots %}
+                {% set dots = dots|merge([{
+                    x: dot.x,
+                    y: dot.y,
+                    title: 'simulation.dot_title'|trans({
+                        '%day%': dot.day|local_date,
+                        '%target%': dot.target|temperature,
+                        '%rate%': dot.rate|decimal(1),
+                    }),
+                }]) %}
+            {% endfor %}
+
+            {{ include('components/scatter-chart.html.twig', {
+                dots: dots,
+                label: 'simulation.curve_label'|trans({'%room%': room.room.name}),
+                line: {
+                    x1: room.curve.lineStartX,
+                    y1: room.curve.lineStartY,
+                    x2: room.curve.lineEndX,
+                    y2: room.curve.lineEndY,
+                },
+                legend: [
+                    'simulation.axis_low'|trans({'%value%': room.curve.lowestTarget|temperature}),
+                    'simulation.axis_high'|trans({'%value%': room.curve.highestTarget|temperature}),
+                ],
+            }) }}
+            <p class="hint">{{ 'simulation.curve_help'|trans }}</p>
+        {% endif %}
+    {% endif %}
+</div>

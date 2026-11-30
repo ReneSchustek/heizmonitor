@@ -1,0 +1,170 @@
+{#
+    Ein Raum, wie er gerade ist.
+
+    Zustand, eine laufende Abweichung, der geltende Zeitplan und die Geräte. Wer die Seite
+    öffnet, will zuerst wissen, wie es jetzt ist; Verlauf und Abrechnung stehen nebenan.
+
+    room            Room
+    property        Property
+    tile            RoomTile oder nichts
+    devices         list<DeviceState>
+    deviations      laufende Abweichungen dieses Raums
+    schedule        der geltende Zeitplan oder nichts
+    heatingProfile  das Profil dazu oder nichts
+    now             Zeitpunkt der Anzeige
+#}
+{% extends 'layout/app.html.twig' %}
+
+{% block title %}{{ room.name }} · {{ 'app.name'|trans }}{% endblock %}
+
+{% block content %}
+    {{ include('layout/page-header.html.twig', {
+        title: room.name,
+        lead: room.unit.name ~ ' · ' ~ property.name,
+    }) }}
+
+    {{ include('room/_subnav.html.twig', {room: room, current: 'state'}) }}
+
+    <div class="card">
+        <p class="section-label">{{ 'room_detail.state'|trans }}</p>
+
+        {% if tile and tile.isCurrent and tile.temperature is not null %}
+            <p class="metric__label">{{ 'dashboard.tile.temperature'|trans }}</p>
+            <p class="metric">{{ tile.temperature|temperature }}</p>
+
+            <dl class="detail-rows">
+                {% if tile.targets is not empty %}
+                    <dt>{{ 'dashboard.tile.target'|trans }}</dt>
+                    <dd>
+                        {% for target in tile.targets %}
+                            <span class="key">{{ target.device }}</span> {{ target.value|temperature }}{{ loop.last ? '' : ' · ' }}
+                        {% endfor %}
+                    </dd>
+                {% endif %}
+
+                {% if tile.isHeating is not null %}
+                    <dt>{{ 'dashboard.tile.heating'|trans }}</dt>
+                    <dd><span class="badge">{{ (tile.isHeating ? 'dashboard.tile.heating_yes' : 'dashboard.tile.heating_no')|trans }}</span></dd>
+                {% endif %}
+
+                <dt>{{ 'dashboard.tile.measured_at'|trans }}</dt>
+                <dd>{{ tile.measuredAt|local_datetime }}</dd>
+            </dl>
+
+            {{ include('components/value-source.html.twig', {source: tile.source}) }}
+        {% elseif tile and tile.hasReading %}
+            <p class="badge badge--warn">{{ 'dashboard.tile.stale'|trans({'%moment%': tile.measuredAt|local_datetime}) }}</p>
+        {% else %}
+            <p class="hint">{{ 'dashboard.tile.no_reading'|trans }}</p>
+        {% endif %}
+    </div>
+
+    {% if deviations is not empty %}
+        {# Eine laufende Abweichung erklärt einen Sollwert, der sonst niemandem zuzuordnen
+           wäre. Sie steht deshalb oben und nicht am Rand. #}
+        <div class="card">
+            <p class="section-label">{{ 'room_detail.deviation'|trans }}</p>
+
+            {% for affected in deviations %}
+                {% set running = affected.override %}
+                <p>
+                    <span class="badge badge--warn">{{ running.kind.label|trans }}</span>
+                    {{ running.name }} ·
+                    {% if running.isRelative %}
+                        {{ 'override.relative_value'|trans({'%delta%': running.delta|decimal}) }}
+                    {% else %}
+                        {{ running.celsius|temperature }}
+                    {% endif %}
+                    <span class="hint">{{ running.endsAt|remaining(now) }}</span>
+                </p>
+            {% endfor %}
+
+            {% if is_granted('ROLE_ADMIN') %}
+                <a class="button button--secondary" href="{{ path('overrides') }}">{{ 'override.title'|trans }}</a>
+            {% endif %}
+        </div>
+    {% endif %}
+
+    {# Welcher Plan hier gilt: Wer sich über eine Temperatur wundert, sucht die Erklärung
+       am Raum und nicht in einer anderen Ansicht. #}
+    <div class="card">
+        <p class="section-label">{{ 'room_detail.schedule'|trans }}</p>
+
+        {% if schedule %}
+            <dl class="detail-rows">
+                <dt>{{ 'schedule.title'|trans }}</dt>
+                <dd>
+                    {# Der Verweis führt in die Verwaltung. Ein Betrachter sieht den Namen
+                       und keinen Verweis, den ihm die Zugriffsregel gleich darauf verwehrt. #}
+                    {% if is_granted('ROLE_ADMIN') %}
+                        <a href="{{ path('schedule_show', {id: schedule.id}) }}">{{ schedule.name }}</a>
+                    {% else %}
+                        {{ schedule.name }}
+                    {% endif %}
+                </dd>
+
+                <dt>{{ 'profile.heating.title'|trans }}</dt>
+                <dd>
+                    {% if heatingProfile and is_granted('ROLE_ADMIN') %}
+                        <a href="{{ path('heating_profile_edit', {id: heatingProfile.id}) }}">{{ heatingProfile.name }}</a>
+                    {% elseif heatingProfile %}
+                        {{ heatingProfile.name }}
+                    {% else %}
+                        {{ 'room_detail.no_profile'|trans }}
+                    {% endif %}
+                </dd>
+            </dl>
+        {% else %}
+            <p class="hint">{{ 'room_detail.no_schedule'|trans }}</p>
+        {% endif %}
+    </div>
+
+    <div class="card">
+        <p class="section-label">{{ 'room_detail.devices'|trans }}</p>
+
+        {% if devices is empty %}
+            <p class="hint">{{ 'dashboard.tile.no_device'|trans }}</p>
+        {% else %}
+            {% for state in devices %}
+                <div class="structure-unit">
+                    <div class="structure-actions">
+                        <strong>{{ state.device.name }}</strong>
+                        {% if not state.device.active %}
+                            <span class="badge badge--warn">{{ 'device.inactive'|trans }}</span>
+                        {% endif %}
+                    </div>
+
+                    {# Je Gerät nur, was es meldet: kein Strich für ein Fenster, von dem es
+                       nichts weiß. #}
+                    <dl class="detail-rows">
+                        {% if state.device.battery is not null %}
+                            <dt>{{ 'metric.battery'|trans }}</dt>
+                            <dd>{{ state.device.battery }} %</dd>
+                        {% endif %}
+
+                        {% if state.valve is not null %}
+                            <dt>{{ 'metric.valve'|trans }}</dt>
+                            <dd>{{ state.valve|decimal(0) }} %</dd>
+                        {% endif %}
+
+                        {% if state.temperature is not null %}
+                            <dt>{{ 'metric.temperature'|trans }}</dt>
+                            <dd>{{ state.temperature|temperature }}</dd>
+                        {% endif %}
+
+                        {% if state.isWindowOpen is not null %}
+                            <dt>{{ 'metric.window'|trans }}</dt>
+                            <dd>{{ (state.isWindowOpen ? 'live.yes' : 'live.no')|trans }}</dd>
+                        {% endif %}
+
+                        {% if state.device.lastContactAt %}
+                            <dt>{{ 'room_detail.last_contact'|trans }}</dt>
+                            <dd>{{ state.device.lastContactAt|local_datetime }}</dd>
+                        {% endif %}
+                    </dl>
+                </div>
+            {% endfor %}
+        {% endif %}
+    </div>
+
+{% endblock %}

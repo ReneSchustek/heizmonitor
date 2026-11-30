@@ -1,0 +1,91 @@
+{#
+    Eine Raumkachel.
+
+    Sie folgt der Kachelform der Gestaltungslinie, ist aber keine Anwendung der
+    Kachelvorlage: Deren Körper trägt einen Satz, dieser hier trägt Sollwerte je Gerät,
+    einen Heizzustand und einen Zeitpunkt. Die Klassen bleiben dieselben, damit die Form
+    dieselbe bleibt.
+
+    Ein veralteter Wert steht hier nicht. Statt der Zahl steht, seit wann keine mehr
+    kommt — eine Zahl von gestern sähe aus wie eine von jetzt.
+
+    Der Heizzustand steht als Wort da, nicht als Farbe. Wer Farben nicht unterscheidet,
+    liest sonst nichts.
+
+    Das Ankreuzfeld steht im Kopf und nicht über der Kachel. Es gehört zum Raum, und ein
+    Verweis darf kein Ankreuzfeld enthalten, deshalb ist die Kachel selbst kein Verweis,
+    sondern trägt ihn im Titel. Ein Betrachter sieht kein Feld: Für ihn gibt es nichts
+    auszuwählen.
+
+    Der Verweis führt ins Raumdetail — auch ein Betrachter darf dorthin: Es ist eine
+    Auswertung und keine Verwaltung.
+
+    tile  RoomTile
+#}
+{% set room = tile.room %}
+
+{# Die Kachel trägt die Farbe ihres Raums — im Kopf, und über `--room-accent` auch überall
+   sonst, wo dieser Raum vorkommt. Der Name steht daneben: Die Farbe ordnet, sie benennt
+   nicht. #}
+<div class="tile room-tint--{{ room.color.value }}">
+    <div class="tile__head">
+        {% if is_granted('ROLE_ADMIN') %}
+            <label class="tile__choice">
+                <input type="checkbox" value="{{ room.id }}"
+                       data-quick-action-target="room"
+                       data-action="quick-action#count">
+                <span class="visually-hidden">{{ 'quick.choose_room'|trans({'%room%': room.name}) }}</span>
+            </label>
+        {% endif %}
+
+        <a class="tile__title" href="{{ path('room_detail', {id: room.id}) }}">{{ room.name }}</a>
+        <span class="tile__glyph" aria-hidden="true">{{ room.icon.glyph }}</span>
+    </div>
+
+    <div class="tile__body">
+        {% if tile.isCurrent and tile.temperature is not null %}
+            <p class="metric__label">{{ 'dashboard.tile.temperature'|trans }}</p>
+            <p class="metric">{{ tile.temperature|temperature }}</p>
+        {% elseif tile.hasReading %}
+            {# Kein Wert, sondern die Auskunft darüber, seit wann keiner mehr kam. #}
+            <p class="metric__label">{{ 'dashboard.tile.temperature'|trans }}</p>
+            <p class="badge badge--warn">{{ 'dashboard.tile.stale'|trans({'%moment%': tile.measuredAt|local_datetime}) }}</p>
+        {% elseif tile.devices > 0 %}
+            <p class="hint">{{ 'dashboard.tile.no_reading'|trans }}</p>
+        {% else %}
+            <p class="hint">{{ 'dashboard.tile.no_device'|trans }}</p>
+        {% endif %}
+
+        {% if tile.isCurrent %}
+            <dl class="detail-rows">
+                {% if tile.targets is not empty %}
+                    <dt>{{ 'dashboard.tile.target'|trans }}</dt>
+                    <dd>
+                        {# Je Gerät ein Sollwert: Zwei Vorgaben ergeben keinen Mittelwert,
+                           sondern einen Widerspruch — und der bleibt sichtbar. #}
+                        {% for target in tile.targets %}
+                            <span class="key">{{ target.device }}</span> {{ target.value|temperature }}{{ loop.last ? '' : ' · ' }}
+                        {% endfor %}
+                    </dd>
+                {% endif %}
+
+                {% if tile.isHeating is not null %}
+                    <dt>{{ 'dashboard.tile.heating'|trans }}</dt>
+                    <dd>
+                        <span class="badge">{{ (tile.isHeating ? 'dashboard.tile.heating_yes' : 'dashboard.tile.heating_no')|trans }}</span>
+                        {{ 'dashboard.tile.valve'|trans({'%percent%': tile.valve|decimal(0)}) }}
+                    </dd>
+                {% endif %}
+
+                <dt>{{ 'dashboard.tile.measured_at'|trans }}</dt>
+                <dd>{{ tile.measuredAt|local_datetime }}</dd>
+            </dl>
+
+            {% if tile.targetsDisagree %}
+                <p class="hint">{{ 'dashboard.tile.targets_disagree'|trans }}</p>
+            {% endif %}
+
+            {{ include('components/value-source.html.twig', {source: tile.source}) }}
+        {% endif %}
+    </div>
+</div>

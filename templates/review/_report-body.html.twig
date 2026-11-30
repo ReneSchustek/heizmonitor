@@ -1,0 +1,89 @@
+{#
+    Der Inhalt der Abrechnungsprüfung — geteilt zwischen Bildschirm und Druck.
+
+    Zweimal gebaut hieße: Der Ausdruck zeigt irgendwann etwas anderes als die Seite, und
+    genau der Ausdruck geht zum Abrechner.
+
+    report  ReviewReport
+#}
+<div class="card">
+    <p class="section-label">{{ 'review.basis'|trans }}</p>
+
+    <dl class="detail-rows">
+        <dt>{{ 'divergence.period'|trans }}</dt>
+        <dd>
+            {{ report.period.name }}
+            <span class="hint">
+                {{ report.period.startsOn|local_date }} – {{ report.period.endsOn|local_date }}
+                ({{ 'billing.period.days'|trans({'%count%': report.period.days}) }})
+            </span>
+        </dd>
+
+        <dt>{{ 'review.document'|trans }}</dt>
+        <dd>
+            {% if report.document %}
+                {{ report.document.originalName }}
+                <span class="hint">{{ report.document.uploadedAt|local_datetime }}</span>
+            {% else %}
+                {# Ohne Dokument prüft die Anwendung nur, was sie selbst erfasst hat. #}
+                <span class="hint">{{ 'review.no_document'|trans }}</span>
+            {% endif %}
+        </dd>
+
+        <dt>{{ 'review.checked_at'|trans }}</dt>
+        <dd>{{ report.checkedAt|local_datetime }}</dd>
+    </dl>
+
+    <p>{{ 'review.method_text'|trans }}</p>
+</div>
+
+<div class="card">
+    <p class="section-label">{{ 'review.summary'|trans }}</p>
+
+    <p>{{ 'review.summary_text'|trans({'%checks%': report.checksRun, '%findings%': report.findings|length}) }}</p>
+
+    {# Die Verteilung auf einen Blick: Ein Bericht, dessen Balken rechts hoch stehen, ist
+       einer, den man von hinten liest. #}
+    {{ include('components/bar-chart.html.twig', {
+        label: 'review.chart_label'|trans,
+        bars: report.severities|map(severity => {
+            value: report.countOf(severity),
+            label: severity.label|trans,
+            title: (severity.label|trans) ~ ': ' ~ report.countOf(severity),
+            tone: severity.tone,
+        }),
+    }) }}
+
+    <div class="table-scroll">
+        <table>
+            <thead>
+                <tr>
+                    <th scope="col">{{ 'review.severity_column'|trans }}</th>
+                    <th scope="col">{{ 'review.count'|trans }}</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for severity in report.severities %}
+                    <tr>
+                        <td><span class="badge badge--{{ severity.tone }}">{{ severity.label|trans }}</span></td>
+                        <td>{{ report.countOf(severity) }}</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="card">
+    <p class="section-label">{{ 'review.findings'|trans }}</p>
+
+    {% if report.isClean %}
+        {# Keine Zahl ohne Grundlage, kein Befund ohne Anlass: Wenn alles zueinander passt,
+           steht das da und nicht eine Liste bestandener Prüfungen. #}
+        <p class="notice">{{ 'review.clean'|trans }}</p>
+    {% else %}
+        {% for finding in report.findings %}
+            {{ include('review/_finding.html.twig', {finding: finding}) }}
+        {% endfor %}
+    {% endif %}
+</div>

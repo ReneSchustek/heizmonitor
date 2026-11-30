@@ -1,0 +1,46 @@
+{#
+    Einen Kostenposten berichtigen.
+
+    Auf einer eigenen Seite: Ein Formular je Zeile wäre auf einer Abrechnung mit zwölf Posten
+    eine Wand aus Feldern, in der niemand den einen findet, den er ändern will.
+
+    period  BillingPeriod
+    cost    Cost
+    form    Formular
+#}
+{% extends 'layout/app.html.twig' %}
+
+{% block title %}{{ 'billing.cost.edit'|trans }} · {{ period.name }} · {{ 'app.name'|trans }}{% endblock %}
+
+{% block content %}
+    {{ include('layout/page-header.html.twig', {
+        title: 'billing.cost.edit'|trans,
+        lead: period.name ~ ' · ' ~ cost.name,
+    }) }}
+
+    {% if cost.source %}
+        <div class="card">
+            {# Ein übernommener Wert behält seine Fundstelle. Wer ihn hier ändert, ändert
+               nicht das Dokument — die Herkunft bleibt sichtbar. #}
+            <p class="notice">
+                {{ 'billing.source.at'|trans({
+                    '%page%': cost.source.page,
+                    '%file%': cost.source.document.originalName,
+                }) }}
+            </p>
+        </div>
+    {% endif %}
+
+    <div class="card">
+        {{ form_start(form) }}
+        {{ form_widget(form) }}
+
+        <div class="structure-actions">
+            <button class="button" type="submit">{{ 'structure.save'|trans }}</button>
+            <a class="button button--secondary" href="{{ path('billing_costs', {id: period.id}) }}">
+                {{ 'structure.cancel'|trans }}
+            </a>
+        </div>
+        {{ form_end(form) }}
+    </div>
+{% endblock %}

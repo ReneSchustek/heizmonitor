@@ -1,0 +1,111 @@
+{#
+    Eine Auszeit: Zeitraum, Wert, Zustand und die ausgesetzten Zeitpläne.
+
+    Die betroffenen Geräte und die Vorschau stehen nebenan — beides sind Tabellen über
+    Geräte, und wer wissen will, bis wann die Auszeit läuft, müsste sonst an ihnen
+    vorbeiscrollen.
+
+    override   TemporaryOverride
+    schedules  die Zeitpläne, die ausgesetzt werden
+    now        Zeitpunkt der Anzeige
+#}
+{% extends 'layout/app.html.twig' %}
+
+{% block title %}{{ override.name }} · {{ 'app.name'|trans }}{% endblock %}
+
+{% block content %}
+    {{ include('layout/page-header.html.twig', {
+        title: override.name,
+        lead: override.kind.label|trans,
+    }) }}
+
+    {{ include('override/_subnav.html.twig', {override: override, current: 'show'}) }}
+
+    {% if override.hasOpenNotice %}
+        <div class="card">
+            <p class="badge badge--warn">{{ 'override.notice_open'|trans }}</p>
+            <p>{{ override.notice|trans }}</p>
+
+            <form method="post" action="{{ path('override_acknowledge', {id: override.id}) }}">
+                <input type="hidden" name="_token" value="{{ csrf_token('override_acknowledge') }}">
+                <button class="button button--secondary" type="submit">{{ 'override.acknowledge'|trans }}</button>
+            </form>
+        </div>
+    {% endif %}
+
+    <div class="card">
+        <dl class="detail-rows">
+            <dt>{{ 'override.state_label'|trans }}</dt>
+            <dd><span class="badge">{{ override.state.label|trans }}</span></dd>
+
+            <dt>{{ 'override.period'|trans }}</dt>
+            <dd>
+                {{ override.startsAt|local_datetime(override.property.timezone) }} –
+                {{ override.endsAt|local_datetime(override.property.timezone) }}
+            </dd>
+
+            <dt>{{ 'override.value'|trans }}</dt>
+            <dd>
+                {% if override.isRelative %}
+                    {{ 'override.relative_value'|trans({'%delta%': override.delta|decimal}) }}
+                {% else %}
+                    {{ override.celsius|temperature }}
+                {% endif %}
+            </dd>
+
+            {% if override.state.isDeviating %}
+                <dt>{{ 'override.remaining'|trans }}</dt>
+                <dd>{{ override.endsAt|remaining(now) }}</dd>
+            {% endif %}
+
+            {% if override.appliedBy %}
+                <dt>{{ 'override.applied_by'|trans }}</dt>
+                <dd><a href="{{ path('control_result', {id: override.appliedBy.id}) }}">{{ override.appliedBy.createdAt|local_datetime(override.property.timezone) }}</a></dd>
+            {% endif %}
+
+            {% if override.restoredBy %}
+                <dt>{{ 'override.restored_by'|trans }}</dt>
+                <dd><a href="{{ path('control_result', {id: override.restoredBy.id}) }}">{{ override.restoredBy.createdAt|local_datetime(override.property.timezone) }}</a></dd>
+            {% endif %}
+
+            {% if override.attempts > 0 %}
+                <dt>{{ 'override.attempts'|trans }}</dt>
+                <dd>{{ override.attempts }}</dd>
+            {% endif %}
+        </dl>
+
+        <div class="structure-actions">
+            {% if override.state.isOpen %}
+                <form method="post" action="{{ path('override_stop', {id: override.id}) }}">
+                    <input type="hidden" name="_token" value="{{ csrf_token('override_stop') }}">
+                    <button class="button" type="submit">{{ 'override.stop'|trans }}</button>
+                </form>
+            {% endif %}
+
+            <form method="post" action="{{ path('override_remove', {id: override.id}) }}">
+                <input type="hidden" name="_token" value="{{ csrf_token('override_remove') }}">
+                <button class="button button--secondary" type="submit">{{ 'structure.remove'|trans }}</button>
+            </form>
+
+            <a class="button button--secondary" href="{{ path('overrides') }}">{{ 'override.back'|trans }}</a>
+        </div>
+    </div>
+
+    <div class="card">
+        <p class="section-label">{{ 'override.schedules'|trans }}</p>
+
+        {% if not override.kind.suspendsSchedules %}
+            <p class="hint">{{ 'override.schedules_keep_running'|trans }}</p>
+        {% elseif schedules is empty and override.suspendedSchedules is empty %}
+            <p class="hint">{{ 'override.schedules_none'|trans }}</p>
+        {% else %}
+            <p class="hint">{{ 'override.schedules_suspended_help'|trans }}</p>
+            <ul class="list">
+                {% for schedule in (override.suspendedSchedules is empty ? schedules : override.suspendedSchedules) %}
+                    <li><a href="{{ path('schedule_show', {id: schedule.id}) }}">{{ schedule.name }}</a></li>
+                {% endfor %}
+            </ul>
+        {% endif %}
+    </div>
+
+{% endblock %}

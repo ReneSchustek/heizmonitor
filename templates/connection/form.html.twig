@@ -1,0 +1,28 @@
+{#
+    Formular einer Verbindung.
+
+    Der Hinweis zur Erreichbarkeit steht unmittelbar beim Adressfeld und nicht in der
+    Dokumentation: Gelesen wird er nur dort, wo die Adresse eingetragen wird.
+#}
+{% extends 'layout/app.html.twig' %}
+
+{% set heading = connection.id ? connection.name : 'connection.new'|trans %}
+
+{% block title %}{{ heading }} · {{ 'app.name'|trans }}{% endblock %}
+
+{% block content %}
+    {{ include('layout/page-header.html.twig', {
+        title: heading,
+        lead: 'connection.form_lead'|trans,
+    }) }}
+
+    <div class="card">
+        <p class="hint">{{ 'connection.exposure_warning'|trans }}</p>
+
+        {{ form_start(form) }}
+        {{ form_widget(form) }}
+        <button class="button" type="submit">{{ 'connection.save'|trans }}</button>
+        <a class="button button--secondary" href="{{ path('connections') }}">{{ 'connection.cancel'|trans }}</a>
+        {{ form_end(form) }}
+    </div>
+{% endblock %}

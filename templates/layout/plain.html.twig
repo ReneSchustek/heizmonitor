@@ -1,0 +1,25 @@
+{#
+    Schmales Gerüst für Seiten ohne Bereichsnavigation: Fehlerseiten, Anmeldung, zweiter
+    Faktor, Impressum und Druckansichten.
+
+    Name und Zeichen stehen auch hier — wer auf einer Fehlerseite landet, soll sehen, wo er
+    ist. Das Erscheinungsbild lässt sich ebenfalls schon umschalten: Die Wahl hängt am
+    Bildschirm, nicht an der Anmeldung.
+#}
+{% extends 'base.html.twig' %}
+
+{% block body %}
+    <main class="page page--narrow" id="content" tabindex="-1">
+        <div class="page-head">
+            <a class="sidebar__brand" href="{{ path('dashboard') }}">
+                {{ include('layout/brand-mark.html.twig') }}
+                <span>{{ 'app.name'|trans }}</span>
+            </a>
+            {{ include('layout/theme-switch.html.twig') }}
+        </div>
+
+        {% block content %}{% endblock %}
+
+        {{ include('layout/footer.html.twig') }}
+    </main>
+{% endblock %}

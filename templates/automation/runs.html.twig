@@ -1,0 +1,73 @@
+{#
+    Das Protokoll einer Automation.
+
+    Eine Automation greift ohne Rückfrage ein, deshalb muss nachlesbar bleiben, was aus
+    welchem Grund geschah.
+
+    automation  Automation
+    runs        list<AutomationRun>
+#}
+{% extends 'layout/app.html.twig' %}
+
+{% block title %}{{ 'automation.runs.title'|trans }} · {{ automation.name }} · {{ 'app.name'|trans }}{% endblock %}
+
+{% block content %}
+    {{ include('layout/page-header.html.twig', {
+        title: 'automation.runs.title'|trans,
+        lead: automation.name,
+    }) }}
+
+    <div class="card">
+        <p class="hint">{{ 'automation.runs.lead'|trans }}</p>
+
+        {% if runs is empty %}
+            {{ include('components/empty-state.html.twig', {
+                title: 'automation.runs.empty.title'|trans,
+                text: 'automation.runs.empty.text'|trans,
+            }) }}
+        {% else %}
+            <div class="table-scroll">
+                <table>
+                    <thead>
+                        <tr>
+                            <th scope="col">{{ 'automation.runs.column.at'|trans }}</th>
+                            <th scope="col">{{ 'automation.runs.column.outcome'|trans }}</th>
+                            <th scope="col">{{ 'automation.runs.column.observation'|trans }}</th>
+                            <th scope="col">{{ 'automation.runs.column.blocked'|trans }}</th>
+                            <th scope="col">{{ 'automation.runs.column.group'|trans }}</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for run in runs %}
+                            <tr>
+                                <td>{{ run.ranAt|local_datetime }}</td>
+                                <td><span class="badge badge--{{ run.outcome.tone }}">{{ run.outcome.label|trans }}</span></td>
+                                <td>{{ run.observationKey|trans(run.observation) }}</td>
+                                <td>
+                                    {% if run.blockedBy %}
+                                        {{ run.blockedBy|trans }}
+                                    {% else %}
+                                        <span class="hint">—</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    {% if run.group %}
+                                        <a href="{{ path('control_history_detail', {id: run.group.id}) }}">
+                                            {{ 'automation.runs.show_group'|trans }}
+                                        </a>
+                                    {% else %}
+                                        <span class="hint">—</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% endif %}
+    </div>
+
+    <div class="card">
+        <a class="button button--secondary" href="{{ path('automations') }}">{{ 'divergence.back'|trans }}</a>
+    </div>
+{% endblock %}

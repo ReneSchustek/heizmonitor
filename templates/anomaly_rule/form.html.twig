@@ -1,0 +1,41 @@
+{#
+    Eine Ausnahme vom Regelwerk anlegen oder ändern.
+
+    Leere Felder sind die Vorgabe, nicht die Null: Eine leere Schwelle heißt „die Einstellung
+    gilt“; eine Null wäre ein eigener Schwellenwert.
+
+    form  Formular
+    rule  AnomalyRule oder leer beim Anlegen
+#}
+{% extends 'layout/app.html.twig' %}
+
+{% block title %}{{ 'anomaly.rule.title'|trans }} · {{ 'app.name'|trans }}{% endblock %}
+
+{% block content %}
+    {{ include('layout/page-header.html.twig', {
+        title: (rule ? 'anomaly.rule.edit' : 'anomaly.rule.new')|trans,
+        lead: 'anomaly.rule.form_lead'|trans,
+    }) }}
+
+    <div class="card">
+        {{ form_start(form) }}
+        {{ form_widget(form) }}
+        <div class="structure-actions">
+            <button class="button" type="submit">{{ 'structure.save'|trans }}</button>
+            <a class="button button--secondary" href="{{ path('anomaly_rules') }}">{{ 'divergence.back'|trans }}</a>
+        </div>
+        {{ form_end(form) }}
+    </div>
+
+    {% if rule %}
+        <div class="card">
+            {# Die Ausnahme fällt weg, die Art bleibt: Danach gilt wieder die Einstellung. #}
+            <p class="hint">{{ 'anomaly.rule.remove_hint'|trans }}</p>
+
+            <form method="post" action="{{ path('anomaly_rule_remove', {id: rule.id}) }}">
+                <input type="hidden" name="_token" value="{{ csrf_token('anomaly_rule_remove') }}">
+                <button class="button button--secondary" type="submit">{{ 'structure.remove'|trans }}</button>
+            </form>
+        </div>
+    {% endif %}
+{% endblock %}

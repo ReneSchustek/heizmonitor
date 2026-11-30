@@ -1,0 +1,103 @@
+{#
+    Die Datenschutzerklärung.
+
+    Sie beschreibt diese Anwendung und nicht irgendeine. Was sie führt, wo es liegt, was
+    das Haus verlässt und wie lange etwas bleibt — jede Aussage hier muss sich am Code
+    nachprüfen lassen, sonst ist sie eine Behauptung.
+
+    operator  LegalOperator
+#}
+{% extends 'layout/plain.html.twig' %}
+
+{% block title %}{{ 'legal.privacy.title'|trans }} · {{ 'app.name'|trans }}{% endblock %}
+
+{% block content %}
+    {{ include('layout/page-header.html.twig', {
+        title: 'legal.privacy.title'|trans,
+        lead: 'legal.privacy.lead'|trans,
+    }) }}
+
+    <div class="card">
+        <p class="section-label">{{ 'legal.privacy.responsible.title'|trans }}</p>
+
+        {% if operator.isKnown %}
+            <p>
+                {% for line in operator.addressLines %}
+                    {{ line }}{% if not loop.last %}<br>{% endif %}
+                {% endfor %}
+            </p>
+            {% if operator.email %}
+                <p><a href="mailto:{{ operator.email }}">{{ operator.email }}</a></p>
+            {% endif %}
+        {% else %}
+            <p class="hint">{{ 'legal.notice.missing.text'|trans }}</p>
+        {% endif %}
+    </div>
+
+    <div class="card">
+        <p class="section-label">{{ 'legal.privacy.purpose.title'|trans }}</p>
+        <p>{{ 'legal.privacy.purpose.text'|trans }}</p>
+
+        <p class="section-label">{{ 'legal.privacy.categories.title'|trans }}</p>
+        <dl class="detail-rows">
+            <dt>{{ 'legal.privacy.categories.accounts'|trans }}</dt>
+            <dd>{{ 'legal.privacy.categories.accounts_text'|trans }}</dd>
+
+            <dt>{{ 'legal.privacy.categories.measurements'|trans }}</dt>
+            <dd>{{ 'legal.privacy.categories.measurements_text'|trans }}</dd>
+
+            <dt>{{ 'legal.privacy.categories.billing'|trans }}</dt>
+            <dd>{{ 'legal.privacy.categories.billing_text'|trans }}</dd>
+
+            <dt>{{ 'legal.privacy.categories.log'|trans }}</dt>
+            <dd>{{ 'legal.privacy.categories.log_text'|trans }}</dd>
+        </dl>
+    </div>
+
+    <div class="card">
+        <p class="section-label">{{ 'legal.privacy.basis.title'|trans }}</p>
+        <p>{{ 'legal.privacy.basis.text'|trans }}</p>
+    </div>
+
+    <div class="card">
+        <p class="section-label">{{ 'legal.privacy.storage.title'|trans }}</p>
+        <p>{{ 'legal.privacy.storage.text'|trans }}</p>
+        <p>{{ 'legal.privacy.storage.deletion'|trans }}</p>
+    </div>
+
+    <div class="card">
+        <p class="section-label">{{ 'legal.privacy.external.title'|trans }}</p>
+        <p>{{ 'legal.privacy.external.text'|trans }}</p>
+        <ul class="list">
+            <li>{{ 'legal.privacy.external.weather'|trans }}</li>
+            <li>{{ 'legal.privacy.external.notifications'|trans }}</li>
+            <li>{{ 'legal.privacy.external.nothing'|trans }}</li>
+        </ul>
+    </div>
+
+    <div class="card">
+        <p class="section-label">{{ 'legal.privacy.rights.title'|trans }}</p>
+        <p>{{ 'legal.privacy.rights.text'|trans }}</p>
+        <ul class="list">
+            <li>{{ 'legal.privacy.rights.access'|trans }}</li>
+            <li>{{ 'legal.privacy.rights.rectification'|trans }}</li>
+            <li>{{ 'legal.privacy.rights.erasure'|trans }}</li>
+            <li>{{ 'legal.privacy.rights.restriction'|trans }}</li>
+            <li>{{ 'legal.privacy.rights.objection'|trans }}</li>
+        </ul>
+
+        {% if operator.email %}
+            <p>
+                {{ 'legal.privacy.rights.contact'|trans }}
+                <a href="mailto:{{ operator.email }}">{{ operator.email }}</a>
+            </p>
+        {% endif %}
+    </div>
+
+    <div class="card">
+        <p class="section-label">{{ 'legal.privacy.complaint.title'|trans }}</p>
+        {# Zuständig ist die Behörde am Sitz des Betreibers. Welche das ist, weiß die
+           Anwendung nicht — und eine falsch genannte Behörde wäre schlechter als keine. #}
+        <p>{{ 'legal.privacy.complaint.text'|trans }}</p>
+    </div>
+{% endblock %}

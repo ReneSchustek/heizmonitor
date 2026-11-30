@@ -1,0 +1,24 @@
+{#
+    Ein Heizprofil anlegen oder ändern.
+#}
+{% extends 'layout/app.html.twig' %}
+
+{% block title %}{{ 'profile.heating.title'|trans }} · {{ 'app.name'|trans }}{% endblock %}
+
+{% block content %}
+    {{ include('layout/page-header.html.twig', {
+        title: profile.id ? profile.name : 'profile.heating.new'|trans,
+        lead: 'profile.heating.lead'|trans,
+    }) }}
+
+    <div class="card">
+        {{ form_start(form) }}
+        {{ form_widget(form) }}
+
+        <div class="structure-actions">
+            <button class="button" type="submit">{{ 'structure.save'|trans }}</button>
+            <a class="button button--secondary" href="{{ path('heating_profiles') }}">{{ 'structure.cancel'|trans }}</a>
+        </div>
+        {{ form_end(form) }}
+    </div>
+{% endblock %}

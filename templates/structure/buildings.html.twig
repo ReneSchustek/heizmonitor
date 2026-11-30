@@ -1,0 +1,60 @@
+{#
+    Die Gebäude des gewählten Objekts.
+
+    Diese Ebene ist überspringbar. Eine einzelne Wohnung erzwingt kein Gebäude — sie
+    darf unmittelbar am Objekt hängen. Deshalb steht sie auf einer eigenen Seite und nicht
+    über den Einheiten, die man täglich braucht.
+
+    property  Property
+    houses    list<{building, inUse}>
+#}
+{% extends 'layout/app.html.twig' %}
+
+{% block title %}{{ 'building.section'|trans }} · {{ 'app.name'|trans }}{% endblock %}
+
+{% block content %}
+    {{ include('layout/page-header.html.twig', {
+        title: 'building.section'|trans,
+        lead: property.name,
+        action: { label: 'building.new'|trans, href: path('building_new') },
+    }) }}
+
+    {{ include('structure/_subnav.html.twig', {current: 'buildings'}) }}
+
+    <div class="card">
+        <p class="hint">{{ 'building.hint'|trans }}</p>
+
+        {% if houses is empty %}
+            <p>{{ 'building.none'|trans }}</p>
+        {% else %}
+            {% for house in houses %}
+                <div class="structure-actions">
+                    <strong>{{ house.building.name }}</strong>
+                    {% if not house.building.active %}
+                        <span class="badge badge--warn">{{ 'structure.inactive'|trans }}</span>
+                    {% endif %}
+
+                    <a class="button button--secondary" href="{{ path('building_edit', {id: house.building.id}) }}">
+                        {{ 'structure.edit'|trans }}
+                    </a>
+
+                    <form method="post" action="{{ path('building_state', {id: house.building.id}) }}">
+                        <input type="hidden" name="_token" value="{{ csrf_token('building_state') }}">
+                        <button class="button button--secondary" type="submit">
+                            {{ (house.building.active ? 'structure.deactivate' : 'structure.activate')|trans }}
+                        </button>
+                    </form>
+
+                    {% if house.inUse is empty %}
+                        <form method="post" action="{{ path('building_remove', {id: house.building.id}) }}">
+                            <input type="hidden" name="_token" value="{{ csrf_token('building_remove') }}">
+                            <button class="button button--secondary" type="submit">{{ 'structure.remove'|trans }}</button>
+                        </form>
+                    {% else %}
+                        <span class="hint">{{ 'structure.cannot_remove'|trans }} {{ house.inUse }}</span>
+                    {% endif %}
+                </div>
+            {% endfor %}
+        {% endif %}
+    </div>
+{% endblock %}

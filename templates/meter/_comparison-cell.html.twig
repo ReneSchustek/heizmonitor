@@ -1,0 +1,37 @@
+{#
+    Eine Zelle der Vergleichstabelle: der Verbrauch eines Raums in einer Periode.
+
+    Leer ist nicht null. Ohne Erfassungsgerät steht hier ein Zeichen mit Erklärung und
+    keine Zahl. Null bedeutete „nicht geheizt", und das steht nicht fest.
+
+    Die normierte Menge steht unter dem Rohwert, nicht an seiner Stelle.
+
+    cell       ConsumptionCell
+    reference  Bezugsdauer der normierten Spalte in Tagen
+#}
+<td>
+    {% if not cell.isMeasured %}
+        <span class="hint" title="{{ 'consumption.unmeasured_help'|trans }}">{{ 'consumption.unmeasured'|trans }}</span>
+    {% else %}
+        {{ cell.total|quantity }}
+
+        {{ include('meter/_estimate.html.twig', {estimated: cell.estimated}) }}
+
+        {% if cell.deviceChange %}
+            {# Ein Wechsel in der Periode: Der Wert ist die Summe zweier Geräte. Wer nur das
+               aktuelle liest, sieht die halbe Wahrheit. #}
+            <a class="badge" href="{{ path('meter_changes') }}" title="{{ 'consumption.device_change_help'|trans }}">
+                {{ 'consumption.device_change'|trans }}
+            </a>
+        {% elseif cell.devices > 1 %}
+            <span class="hint">{{ 'meter.reading.summed'|trans }}</span>
+        {% endif %}
+
+        <span class="hint">
+            {{ 'consumption.normalised_value'|trans({
+                '%value%': cell.normalised|quantity,
+                '%days%': reference,
+            }) }}
+        </span>
+    {% endif %}
+</td>

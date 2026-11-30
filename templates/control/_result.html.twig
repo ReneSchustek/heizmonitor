@@ -1,0 +1,54 @@
+{#
+    Der Ausschnitt mit dem Stand einer Aktion.
+
+    Keine Sammelmeldung „erfolgreich", solange ein Befehl gescheitert ist: „Vier
+    erfolgreich, einer fehlgeschlagen" ist die Auskunft, die weiterhilft.
+
+    Der Rückweg steht am Ergebnis, solange das Zeitfenster läuft — es ist derselbe Weg
+    wie im Verlauf, keine zweite Umsetzung. Er führt auf die Vorschau der Rücknahme: Auch
+    ein Zurück verstellt die Wohnung und wird deshalb bestätigt.
+
+    group       ControlCommandGroup
+    reversible  ob sich die Aktion zurücknehmen lässt; ohne Angabe wird nichts angeboten
+#}
+{% set successful = group.commands|filter(c => c.state.value == 'success')|length %}
+{% set failed = group.commands|filter(c => c.state.value in ['failed', 'cancelled'])|length %}
+{% set open = group.commands|length - successful - failed %}
+
+<div class="card" data-state="{{ group.state.value }}">
+    <p class="metric__label">{{ group.operation.label|trans }}</p>
+    <p class="metric">{{ group.state.label|trans }}</p>
+
+    <p>{{ 'control.outcome'|trans({'%successful%': successful, '%failed%': failed, '%open%': open}) }}</p>
+
+    <div class="table-scroll">
+        <table>
+            <thead>
+                <tr>
+                    <th scope="col">{{ 'control.column.device'|trans }}</th>
+                    <th scope="col">{{ 'control.column.state'|trans }}</th>
+                    <th scope="col">{{ 'control.column.note'|trans }}</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for command in group.commands %}
+                    <tr>
+                        <td>{{ command.device.name }}</td>
+                        <td><span class="badge">{{ command.state.label|trans }}</span></td>
+                        <td>
+                            {% if command.problem %}
+                                {{ command.problem|trans }}
+                            {% endif %}
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    {% if reversible|default(false) %}
+        <a class="button button--secondary" href="{{ path('control_history_detail', {id: group.id}) }}">
+            {{ 'control_history.rollback_now'|trans }}
+        </a>
+    {% endif %}
+</div>

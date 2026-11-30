@@ -1,0 +1,55 @@
+{#
+    Der Vergleich der Räume als Balken.
+
+    Als Zeichnung und nicht als gestapelte Kästen: Ein Balken über einen Stil am Element
+    entzöge sich der Gestaltungslinie. Gezeichnet wird in einem festen Raster; die Anzeige
+    entscheidet über die Breite.
+
+    Gezeigt wird die mittlere gemessene Temperatur, und zwar oberhalb der kältesten
+    gemessenen Zahl — ein Balken ab null Grad wäre bei Raumtemperaturen eine Reihe fast
+    gleich langer Streifen.
+
+    comparisons  list<RoomComparison>
+#}
+{% set values = comparisons|map(entry => entry.current.temperatureAverage)|filter(value => value is not null) %}
+
+{% if values is not empty %}
+    {# Eine Stufe Luft unter dem kältesten und über dem wärmsten Wert, damit der kürzeste
+       Balken sichtbar bleibt und der längste nicht am Rand klebt. #}
+    {% set lowest = min(values)|round(0, 'floor') - 1 %}
+    {% set highest = max(values)|round(0, 'ceil') + 1 %}
+    {% set span = highest - lowest %}
+
+    <div class="card">
+        <p class="section-label">{{ 'analysis.chart'|trans }}</p>
+
+        {# Je Raum eine Zeile von 12 Einheiten; der Balken ist 8 hoch und lässt oben und unten
+           je 2 frei. #}
+        <svg class="chart chart--tall" viewBox="0 0 100 {{ comparisons|length * 12 }}" preserveAspectRatio="none" role="img"
+             aria-label="{{ 'analysis.chart_label'|trans }}">
+            {% for entry in comparisons %}
+                {% if entry.current.temperatureAverage is not null %}
+                    <rect class="chart__bar" x="0" y="{{ loop.index0 * 12 + 2 }}"
+                          width="{{ ((entry.current.temperatureAverage - lowest) / span * 100)|round }}" height="8">
+                        <title>{{ entry.room.name }}: {{ entry.current.temperatureAverage|temperature }}</title>
+                    </rect>
+                {% endif %}
+            {% endfor %}
+        </svg>
+
+        <dl class="detail-rows">
+            {% for entry in comparisons %}
+                <dt>{{ entry.room.name }}</dt>
+                <dd>
+                    {% if entry.current.temperatureAverage is null %}
+                        {{ 'analysis.no_values'|trans }}
+                    {% else %}
+                        {{ entry.current.temperatureAverage|temperature }}
+                    {% endif %}
+                </dd>
+            {% endfor %}
+        </dl>
+
+        <p class="hint">{{ 'analysis.chart_hint'|trans({'%from%': lowest, '%to%': highest}) }}</p>
+    </div>
+{% endif %}

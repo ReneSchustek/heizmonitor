@@ -1,0 +1,30 @@
+{#
+    Der abgerechnete Verbrauch einer Abrechnungsperiode.
+
+    Er wird nicht in Geld umgerechnet. Welcher Anteil der Kosten auf welchen Raum
+    entfällt, entscheidet der Verteilerschlüssel des Abrechners — den baut diese Anwendung
+    nicht nach.
+
+    Keine Zahl ohne Grundlage. Ohne Ablesung steht hier die Auskunft darüber und keine
+    Null.
+
+    period       BillingPeriod
+    consumption  list<RoomConsumption>
+#}
+{% extends 'layout/app.html.twig' %}
+
+{% block title %}{{ 'billing.consumption.title'|trans }} · {{ period.name }} · {{ 'app.name'|trans }}{% endblock %}
+
+{% block content %}
+    {{ include('layout/page-header.html.twig', {
+        title: 'billing.consumption.title'|trans,
+        lead: period.name,
+    }) }}
+
+    {{ include('billing/_subnav.html.twig', {period: period, current: 'consumption'}) }}
+
+    <div class="card">
+        {{ include('meter/_totals.html.twig', {totals: consumption}) }}
+    </div>
+
+{% endblock %}

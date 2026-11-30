@@ -1,0 +1,21 @@
+{#
+    Eine Gruppe anlegen oder ändern.
+#}
+{% extends 'layout/app.html.twig' %}
+
+{% block title %}{{ 'device_group.title'|trans }} · {{ 'app.name'|trans }}{% endblock %}
+
+{% block content %}
+    {{ include('layout/page-header.html.twig', {
+        title: group.id ? group.name : 'device_group.new'|trans,
+        lead: 'device_group.lead'|trans,
+    }) }}
+
+    <div class="card">
+        {{ form_start(form) }}
+        {{ form_widget(form) }}
+        <button class="button" type="submit">{{ 'structure.save'|trans }}</button>
+        <a class="button button--secondary" href="{{ path('device_groups') }}">{{ 'structure.cancel'|trans }}</a>
+        {{ form_end(form) }}
+    </div>
+{% endblock %}

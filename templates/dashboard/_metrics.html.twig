@@ -1,0 +1,76 @@
+{#
+    Die Kennzahlen des Zeitraums.
+
+    Jede Zahl mit ihrer Veränderung. „18 Heizstunden" ist erst eine Auskunft, wenn
+    danebensteht, dass es davor 30 waren.
+
+    Die Richtung steht als Wort da, nicht nur als Farbe oder Pfeil: „mehr" und „weniger"
+    liest auch, wer die Farbe nicht sieht.
+
+    Fehlt die Grundlage, steht dort keine Null. An der sichtbarsten Stelle der Anwendung
+    wäre eine erfundene Zahl der teuerste Platz für den billigsten Fehler.
+
+    metrics  list<DashboardMetric>
+#}
+<div class="metrics">
+    {% for metric in metrics %}
+        <div class="card metric-card">
+            <p class="metric__label">{{ icon(metric.icon) }}{{ metric.label|trans }}</p>
+
+            {% if metric.isKnown %}
+                <p class="metric metric--small">
+                    {{ metric.value|decimal(metric.decimals) }}
+                    <span class="metric__unit">{{ metric.unit|trans }}</span>
+                </p>
+
+                {% if metric.change.isKnown %}
+                    {% set delta = metric.change.absolute %}
+                    <p class="metric__change">
+                        {{ (delta >= 0 ? 'dashboard.metric.more' : 'dashboard.metric.less')|trans({
+                            '%value%': (delta < 0 ? -delta : delta)|decimal(metric.decimals),
+                            '%unit%': metric.unit|trans,
+                        }) }}
+                        <span class="hint">{{ 'dashboard.metric.before'|trans({
+                            '%value%': metric.change.before|decimal(metric.decimals),
+                        }) }}</span>
+                    </p>
+                {% else %}
+                    {# Ohne Vorher kein Nachher — und keine Null, die eine Veränderung behauptete. #}
+                    <p class="hint">{{ 'dashboard.metric.no_comparison'|trans }}</p>
+                {% endif %}
+            {% else %}
+                <p class="hint">{{ 'dashboard.metric.unknown'|trans }}</p>
+            {% endif %}
+
+            {% if metric.hasCourse %}
+                {% set points = [] %}
+                {% for point in metric.points %}
+                    {% set points = points|merge([{
+                        value: point.value,
+                        title: point.day|local_date ~ ': ' ~ (point.isKnown
+                            ? point.value|decimal(metric.decimals) ~ ' ' ~ metric.unit|trans
+                            : 'dashboard.metric.unknown'|trans),
+                    }]) %}
+                {% endfor %}
+
+                {{ include('components/line-chart.html.twig', {
+                    points: points,
+                    label: 'dashboard.metric.course_label'|trans({'%name%': metric.label|trans}),
+                    scaleLow: metric.scaleLow,
+                    scaleHigh: metric.scaleHigh,
+                    spark: true,
+                }) }}
+            {% endif %}
+
+            {% if metric.note %}
+                {# Die Grenzwerte gehören an die Zahl: Zwei Summen aus verschiedenen
+                   Heizgrenzen sind nicht vergleichbar. #}
+                {% set values = {} %}
+                {% for name, value in metric.noteValues %}
+                    {% set values = values|merge({(name): value|decimal(1)}) %}
+                {% endfor %}
+                <p class="hint">{{ metric.note|trans(values) }}</p>
+            {% endif %}
+        </div>
+    {% endfor %}
+</div>

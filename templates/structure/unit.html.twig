@@ -1,0 +1,100 @@
+{#
+    Eine Einheit mit ihren Räumen.
+
+    Die Zuordnung steht hier vollständig. Die Einheit, ihr Gebäude, ihre Lage und die
+    Räume darunter in der Reihenfolge, in der sie überall erscheinen — das ist die
+    eigentliche Auskunft dieser Ansicht.
+
+    unit   Unit
+    rooms  list<Room>
+    inUse  was an der Einheit hängt, in Worten — leer, wenn nichts hängt
+#}
+{% extends 'layout/app.html.twig' %}
+
+{% block title %}{{ unit.name }} · {{ 'structure.title'|trans }} · {{ 'app.name'|trans }}{% endblock %}
+
+{% block content %}
+    {{ include('layout/page-header.html.twig', {
+        title: unit.name,
+        lead: [
+            unit.building ? unit.building.name : 'unit.no_building'|trans,
+            unit.location,
+        ]|filter(part => part)|join(' · '),
+        action: { label: 'structure.to_units'|trans, href: path('structure') },
+    }) }}
+
+    <div class="card">
+        <div class="structure-actions">
+            {% if not unit.active %}
+                <span class="badge badge--warn">{{ 'structure.inactive'|trans }}</span>
+            {% endif %}
+
+            <a class="button button--secondary" href="{{ path('unit_edit', {id: unit.id}) }}">
+                {{ 'structure.edit'|trans }}
+            </a>
+
+            <form method="post" action="{{ path('unit_state', {id: unit.id}) }}">
+                <input type="hidden" name="_token" value="{{ csrf_token('unit_state') }}">
+                <button class="button button--secondary" type="submit">
+                    {{ (unit.active ? 'structure.deactivate' : 'structure.activate')|trans }}
+                </button>
+            </form>
+
+            {% if inUse is empty %}
+                <form method="post" action="{{ path('unit_remove', {id: unit.id}) }}">
+                    <input type="hidden" name="_token" value="{{ csrf_token('unit_remove') }}">
+                    <button class="button button--secondary" type="submit">{{ 'structure.remove'|trans }}</button>
+                </form>
+            {% else %}
+                <span class="hint">{{ 'structure.cannot_remove'|trans }} {{ inUse }}</span>
+            {% endif %}
+        </div>
+    </div>
+
+    <p class="section-label">{{ 'room.section'|trans }}</p>
+    <div class="card">
+        {% if rooms is empty %}
+            <p class="hint">{{ 'room.none'|trans }}</p>
+        {% else %}
+            <ul class="room-list"
+                data-controller="sortable"
+                data-sortable-url-value="{{ path('room_order') }}"
+                data-sortable-token-value="{{ csrf_token('room_order') }}"
+                data-sortable-parameter-value="room[]"
+                data-sortable-failed-value="{{ 'room.order_failed'|trans }}"
+                data-action="dragover->sortable#over dragend->sortable#end">
+                {% for room in rooms %}
+                    <li class="room{{ room.active ? '' : ' room--inactive' }}"
+                        data-sortable-target="item"
+                        data-id="{{ room.id }}"
+                        data-action="dragstart->sortable#start dragover->sortable#over">
+                        <span class="room__handle" aria-hidden="true">⠿</span>
+                        <span class="room__color room__color--{{ room.color.value }}" aria-hidden="true"></span>
+                        <span aria-hidden="true">{{ room.icon.glyph }}</span>
+                        <span class="room__name">{{ room.name }}</span>
+                        {% if not room.active %}
+                            <span class="badge badge--warn">{{ 'structure.inactive'|trans }}</span>
+                        {% endif %}
+                        <a class="button button--secondary" href="{{ path('room_edit', {id: room.id}) }}">
+                            {{ 'structure.edit'|trans }}
+                        </a>
+                        <form method="post" action="{{ path('room_state', {id: room.id}) }}">
+                            <input type="hidden" name="_token" value="{{ csrf_token('room_state') }}">
+                            <button class="button button--secondary" type="submit">
+                                {{ (room.active ? 'structure.deactivate' : 'structure.activate')|trans }}
+                            </button>
+                        </form>
+                        <form method="post" action="{{ path('room_remove', {id: room.id}) }}">
+                            <input type="hidden" name="_token" value="{{ csrf_token('room_remove') }}">
+                            <button class="button button--secondary" type="submit">{{ 'structure.remove'|trans }}</button>
+                        </form>
+                    </li>
+                {% endfor %}
+            </ul>
+            <p class="notice notice--error" data-sortable-target="status" role="alert"></p>
+            <p class="hint">{{ 'room.order_hint'|trans }}</p>
+        {% endif %}
+
+        <a class="button" href="{{ path('room_new', {unit: unit.id}) }}">{{ 'room.new'|trans }}</a>
+    </div>
+{% endblock %}

@@ -1,0 +1,145 @@
+{#
+    Eine Steueraktion im Einzelnen — und die Rücknahme, sofern sie ehrlich möglich ist.
+
+    Die Zeilen stehen in der Form, die die Frage beantwortet, warum sich das Heizverhalten
+    verändert hat: Raum, Wert vorher, Wert nachher, Ergebnis.
+#}
+{% extends 'layout/app.html.twig' %}
+
+{% block title %}{{ 'control_history.detail'|trans }} · {{ 'app.name'|trans }}{% endblock %}
+
+{% block content %}
+    {{ include('layout/page-header.html.twig', {
+        title: group.operation.label|trans,
+        lead: group.createdAt|local_datetime ~ ' · ' ~ group.reason,
+    }) }}
+
+    <div class="card">
+        <dl class="detail-rows">
+            <dt>{{ 'control_history.actor'|trans }}</dt>
+            <dd>{{ group.actor ? group.actor.displayName : 'control_history.by_application'|trans }}</dd>
+
+            <dt>{{ 'control_history.outcome'|trans }}</dt>
+            <dd><span class="badge{{ group.state.value in ['partially_failed', 'failed'] ? ' badge--warn' : '' }}">{{ group.state.label|trans }}</span></dd>
+
+            {% if group.finishedAt %}
+                <dt>{{ 'control_history.finished'|trans }}</dt>
+                <dd>{{ group.finishedAt|local_datetime }}</dd>
+            {% endif %}
+
+            {% if group.isRollback %}
+                <dt>{{ 'control_history.restores'|trans }}</dt>
+                <dd>
+                    <a href="{{ path('control_history_detail', {id: group.restores.id}) }}">
+                        {{ group.restores.createdAt|local_datetime }}
+                    </a>
+                </dd>
+            {% endif %}
+        </dl>
+    </div>
+
+    <div class="card">
+        <p class="section-label">{{ 'control_history.commands'|trans }}</p>
+
+        <div class="table-scroll">
+            <table>
+                <thead>
+                    <tr>
+                        <th scope="col">{{ 'control.column.room'|trans }}</th>
+                        <th scope="col">{{ 'control.column.device'|trans }}</th>
+                        <th scope="col">{{ 'control_history.from_to'|trans }}</th>
+                        <th scope="col">{{ 'control.column.state'|trans }}</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for command in group.commands %}
+                        <tr>
+                            <td>{{ command.device.room ? command.device.room.name : '' }}</td>
+                            <td>{{ command.device.name }}</td>
+                            <td>
+                                {% set before = command.previousState ? command.previousState.target|default(null) : null %}
+                                {% set after = command.parameters.celsius|default(null) %}
+                                {{ before is not null ? before|temperature : 'control_history.unknown'|trans }}
+                                →
+                                {{ command.state.value == 'success' and after is not null ? after|temperature : 'control_history.nothing'|trans }}
+                            </td>
+                            <td>
+                                <span class="badge{{ command.state.value in ['failed', 'cancelled'] ? ' badge--warn' : '' }}">
+                                    {{ command.state.label|trans }}
+                                </span>
+                                {# Der Fehlertext gehört dazu: Ein Zustand allein sagt nicht, was zu tun ist. #}
+                                {% if command.problem %}
+                                    <span class="hint">{{ command.problem|trans }}</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    {% if plan %}
+        <div class="card">
+            <p class="section-label">{{ 'control_history.rollback'|trans }}</p>
+
+            {% if plan.hasDrift %}
+                <p class="notice notice--warn" role="alert">{{ 'control_history.drift'|trans }}</p>
+            {% endif %}
+
+            <div class="table-scroll">
+                <table>
+                    <thead>
+                        <tr>
+                            <th scope="col">{{ 'control.column.device'|trans }}</th>
+                            <th scope="col">{{ 'control_history.applied'|trans }}</th>
+                            <th scope="col">{{ 'control.column.current'|trans }}</th>
+                            <th scope="col">{{ 'control_history.back_to'|trans }}</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for change in plan.changes %}
+                            <tr>
+                                <td>{{ change.command.device.name }}</td>
+                                <td>{{ change.applied|temperature }}</td>
+                                <td>
+                                    {{ change.current is null ? 'control_history.unknown'|trans : change.current|temperature }}
+                                    {% if change.drifted %}
+                                        <span class="badge badge--warn">{{ 'control_history.changed_since'|trans }}</span>
+                                    {% endif %}
+                                </td>
+                                <td>{{ change.previous|temperature }}</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+
+            {% if plan.excluded is not empty %}
+                <p class="section-label">{{ 'control_history.not_reversible'|trans }}</p>
+                <ul class="list">
+                    {% for entry in plan.excluded %}
+                        <li>
+                            <strong>{{ entry.device.name }}</strong>
+                            <span class="hint">{{ entry.reason|trans }}</span>
+                        </li>
+                    {% endfor %}
+                </ul>
+            {% endif %}
+
+            <form method="post" action="{{ path('control_history_rollback', {id: group.id}) }}">
+                <input type="hidden" name="_token" value="{{ csrf_token('control_rollback') }}">
+                <button class="button" type="submit">{{ 'control_history.rollback_now'|trans }}</button>
+            </form>
+        </div>
+    {% elseif not reversible %}
+        <div class="card">
+            <p class="section-label">{{ 'control_history.rollback'|trans }}</p>
+            <p class="hint">{{ 'control_history.no_rollback'|trans }}</p>
+        </div>
+    {% endif %}
+
+    <div class="card">
+        <a class="button button--secondary" href="{{ path('control_history') }}">{{ 'control_history.back'|trans }}</a>
+    </div>
+{% endblock %}

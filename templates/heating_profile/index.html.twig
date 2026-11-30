@@ -1,0 +1,83 @@
+{#
+    Die Heizprofile eines Objekts und die Vorschläge, aus denen sich welche machen lassen.
+
+    Die Vorschläge stehen unten und nicht in der Liste: Sie sind noch keine Profile. Wer
+    einen anlegt, bekommt ein gewöhnliches Profil und kann es ändern und löschen.
+#}
+{% extends 'layout/app.html.twig' %}
+
+{% block title %}{{ 'profile.heating.title'|trans }} · {{ 'app.name'|trans }}{% endblock %}
+
+{% block content %}
+    {{ include('layout/page-header.html.twig', {
+        title: 'profile.heating.title'|trans,
+        lead: 'profile.heating.lead'|trans,
+        action: {href: path('heating_profile_new'), label: 'profile.heating.new'|trans},
+    }) }}
+
+    {% if profiles is empty %}
+        {{ include('components/empty-state.html.twig', {
+            title: 'profile.heating.empty.title'|trans,
+            text: 'profile.heating.empty.text'|trans,
+        }) }}
+    {% else %}
+        {% for profile in profiles %}
+            <div class="card">
+                <p class="section-label">{{ profile.name }}</p>
+
+                <dl class="detail-rows">
+                    <dt>{{ 'profile.heating.celsius'|trans }}</dt>
+                    <dd>{{ profile.celsius|temperature }}</dd>
+
+                    <dt>{{ 'profile.heating.schedule'|trans }}</dt>
+                    <dd>
+                        {% if profile.schedule %}
+                            <a href="{{ path('schedule_show', {id: profile.schedule.id}) }}">{{ profile.schedule.name }}</a>
+                        {% else %}
+                            {{ 'profile.heating.no_schedule'|trans }}
+                        {% endif %}
+                    </dd>
+
+                    <dt>{{ 'profile.heating.window'|trans }}</dt>
+                    <dd>{{ profile.window.label|trans }}</dd>
+
+                    <dt>{{ 'profile.heating.absence'|trans }}</dt>
+                    <dd>{{ profile.absence.label|trans }}</dd>
+                </dl>
+
+                <div class="structure-actions">
+                    <a class="button" href="{{ path('heating_profile_apply', {id: profile.id}) }}">
+                        {{ 'profile.heating.apply'|trans }}
+                    </a>
+                    <a class="button button--secondary" href="{{ path('heating_profile_edit', {id: profile.id}) }}">
+                        {{ 'structure.edit'|trans }}
+                    </a>
+
+                    <form method="post" action="{{ path('heating_profile_remove', {id: profile.id}) }}">
+                        <input type="hidden" name="_token" value="{{ csrf_token('heating_profile_remove') }}">
+                        <button class="button button--secondary" type="submit">{{ 'structure.remove'|trans }}</button>
+                    </form>
+                </div>
+            </div>
+        {% endfor %}
+    {% endif %}
+
+    <div class="card">
+        <p class="section-label">{{ 'profile.heating.suggestions'|trans }}</p>
+        <p class="hint">{{ 'profile.heating.suggestions_help'|trans }}</p>
+
+        <ul class="list">
+            {% for suggestion in suggestions %}
+                <li>
+                    <strong>{{ suggestion.label|trans }}</strong>
+                    <span class="hint">{{ suggestion.description|trans({'%celsius%': suggestion.celsius|temperature}) }}</span>
+
+                    <form method="post" action="{{ path('heating_profile_from_suggestion', {key: suggestion.key}) }}">
+                        <input type="hidden" name="_token" value="{{ csrf_token('heating_profile_suggestion') }}">
+                        <button class="button button--secondary" type="submit">{{ 'profile.heating.create_from'|trans }}</button>
+                    </form>
+                </li>
+            {% endfor %}
+        </ul>
+    </div>
+{% endblock %}

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Antwort auf eine abgelehnte Anmeldung: keine Kennung, dafür eine Sperrzeit.
+-->
+<SessionInfo>
+    <SID>0000000000000000</SID>
+    <Challenge>2$10000$aabbccddeeff0011$2000$1100ffeeddccbbaa</Challenge>
+    <BlockTime>8</BlockTime>
+    <Rights></Rights>
+</SessionInfo>

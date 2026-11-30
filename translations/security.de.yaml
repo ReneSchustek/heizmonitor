@@ -1,0 +1,8 @@
+# Meldungen rund um die Anmeldung.
+#
+# Die mitgelieferten Meldungen von Symfony sind bereits deutsch; hier stehen nur eigene.
+#
+# "Ungültige Anmeldedaten." wird bewusst nicht verschärft: Die Antwort darf nicht verraten,
+# ob es die Adresse gibt.
+security:
+    account_disabled: Dieses Konto ist gesperrt.

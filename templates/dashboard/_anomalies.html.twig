@@ -1,0 +1,25 @@
+{#
+    Was gerade nicht stimmt — der Ausschnitt für die Startseite.
+
+    Nur offene ab „auffällig". Die Startseite beantwortet drei Fragen in fünf Sekunden; eine
+    vollständige Liste beantwortete keine davon. Alles Übrige steht auf der eigenen Seite.
+
+    anomalies  list<Anomaly>
+#}
+{% if anomalies is not empty %}
+    <div class="card">
+        <p class="section-label">{{ icon('circle-info') }}{{ 'anomaly.dashboard_title'|trans }}</p>
+
+        <ul class="anomaly-brief">
+            {% for anomaly in anomalies %}
+                <li>
+                    <span class="badge badge--{{ anomaly.severity.tone }}">{{ anomaly.severity.label|trans }}</span>
+                    <span>{{ anomaly.observationText|trans(anomaly.observation) }}</span>
+                    <span class="hint">{{ anomaly.startedAt|local_datetime }}</span>
+                </li>
+            {% endfor %}
+        </ul>
+
+        <a class="button button--secondary" href="{{ path('anomalies') }}">{{ 'anomaly.show_all'|trans }}</a>
+    </div>
+{% endif %}

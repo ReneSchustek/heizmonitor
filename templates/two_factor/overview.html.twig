@@ -1,0 +1,155 @@
+{#
+    Der zweite Faktor: ein Reiter je Verfahren.
+
+    Vier Verfahren nebeneinander, nicht untereinander. Wer den Zeitcode einrichtet, geht
+    die Ersatzcodes, die Passkeys und die E-Mail nichts an, und untereinander würde die
+    Seite sehr lang.
+
+    Frische Ersatzcodes stehen über den Reitern. Sie werden genau einmal angezeigt; hinter
+    einem Reiter sähe sie unter Umständen niemand.
+
+    subject             der angemeldete Benutzer
+    passkeys            list<Passkey>
+    fresh_backup_codes  eben erzeugte Ersatzcodes oder leer
+#}
+{% extends 'layout/app.html.twig' %}
+
+{% block title %}{{ 'two_factor.title'|trans }} · {{ 'app.name'|trans }}{% endblock %}
+
+{% block content %}
+    {{ include('layout/page-header.html.twig', {
+        title: 'two_factor.title'|trans,
+        lead: 'two_factor.lead'|trans,
+    }) }}
+
+    {% if fresh_backup_codes is not empty %}
+        <p class="section-label">{{ 'two_factor.backup_codes.fresh'|trans }}</p>
+        <div class="card">
+            <p class="hint">{{ 'two_factor.backup_codes.fresh_hint'|trans }}</p>
+            <ul class="code-list">
+                {% for code in fresh_backup_codes %}
+                    <li><code>{{ code|slice(0, 5) }}-{{ code|slice(5) }}</code></li>
+                {% endfor %}
+            </ul>
+        </div>
+    {% endif %}
+
+    {% set tabs = [
+        {anchor: 'zeitcode', label: 'two_factor.totp.section'|trans},
+        {anchor: 'ersatzcodes', label: 'two_factor.backup_codes.section'|trans},
+        {anchor: 'passkeys', label: 'passkey.section'|trans},
+        {anchor: 'nachricht', label: 'two_factor.email.section'|trans},
+    ] %}
+
+    <div class="tabs">
+        <section class="tabs__panel" id="zeitcode">
+            {{ include('components/tabs.html.twig', {
+                label: 'two_factor.methods'|trans,
+                tabs: tabs,
+                current: 'zeitcode',
+            }) }}
+
+            <div class="card">
+                {% if subject.totpAuthenticationEnabled %}
+                    <p>{{ 'two_factor.totp.active'|trans }}</p>
+                    <form method="post" action="{{ path('two_factor_disable') }}">
+                        <input type="hidden" name="_token" value="{{ csrf_token('two_factor_disable') }}">
+                        <button class="button button--secondary" type="submit">{{ 'two_factor.totp.disable'|trans }}</button>
+                    </form>
+                {% else %}
+                    <p class="hint">{{ 'two_factor.totp.inactive'|trans }}</p>
+                    <a class="button" href="{{ path('two_factor_setup') }}">{{ 'two_factor.totp.enable'|trans }}</a>
+                {% endif %}
+            </div>
+        </section>
+
+        <section class="tabs__panel" id="ersatzcodes">
+            {{ include('components/tabs.html.twig', {
+                label: 'two_factor.methods'|trans,
+                tabs: tabs,
+                current: 'ersatzcodes',
+            }) }}
+
+            <div class="card">
+                <p>{{ 'two_factor.backup_codes.remaining'|trans }} {{ subject.countBackupCodes }}</p>
+                <p class="hint">{{ 'two_factor.backup_codes.hint'|trans }}</p>
+                <form method="post" action="{{ path('two_factor_backup_codes') }}">
+                    <input type="hidden" name="_token" value="{{ csrf_token('two_factor_backup_codes') }}">
+                    <button class="button button--secondary" type="submit">{{ 'two_factor.backup_codes.renew'|trans }}</button>
+                </form>
+            </div>
+        </section>
+
+        <section class="tabs__panel" id="passkeys">
+            {{ include('components/tabs.html.twig', {
+                label: 'two_factor.methods'|trans,
+                tabs: tabs,
+                current: 'passkeys',
+            }) }}
+
+            <div class="card"
+                 data-controller="passkey"
+                 data-passkey-options-url-value="{{ passkey_registration_options_path }}"
+                 data-passkey-result-url-value="{{ passkey_registration_result_path }}"
+                 data-passkey-unsupported-value="{{ 'passkey.unsupported'|trans }}"
+                 data-passkey-failed-value="{{ 'passkey.failed'|trans }}">
+                <p class="hint">{{ 'passkey.hint'|trans }}</p>
+
+                {% if passkeys is empty %}
+                    <p>{{ 'passkey.none'|trans }}</p>
+                {% else %}
+                    <ul class="list">
+                        {% for passkey in passkeys %}
+                            <li class="passkey">
+                                <form class="passkey__name" method="post" action="{{ path('passkey_rename', {id: passkey.id}) }}">
+                                    <input type="hidden" name="_token" value="{{ csrf_token('passkey_rename') }}">
+                                    <label class="visually-hidden" for="passkey-name-{{ passkey.id }}">{{ 'passkey.name'|trans }}</label>
+                                    <input type="text" id="passkey-name-{{ passkey.id }}" name="name" value="{{ passkey.name }}" maxlength="120" required>
+                                    <button class="button button--secondary" type="submit">{{ 'passkey.rename'|trans }}</button>
+                                </form>
+
+                                <p class="hint">
+                                    {{ 'passkey.created'|trans }} {{ passkey.createdAt|local_datetime }}
+                                    {% if passkey.lastUsedAt %}
+                                        · {{ 'passkey.last_used'|trans }} {{ passkey.lastUsedAt|local_datetime }}
+                                    {% else %}
+                                        · {{ 'passkey.never_used'|trans }}
+                                    {% endif %}
+                                </p>
+
+                                <form method="post" action="{{ path('passkey_remove', {id: passkey.id}) }}">
+                                    <input type="hidden" name="_token" value="{{ csrf_token('passkey_remove') }}">
+                                    <button class="button button--secondary" type="submit">{{ 'passkey.remove'|trans }}</button>
+                                </form>
+                            </li>
+                        {% endfor %}
+                    </ul>
+                {% endif %}
+
+                <button class="button" type="button" data-passkey-target="button" data-action="passkey#register">
+                    {{ 'passkey.add'|trans }}
+                </button>
+                <p class="notice notice--error" data-passkey-target="status" role="alert"></p>
+            </div>
+        </section>
+
+        <section class="tabs__panel" id="nachricht">
+            {{ include('components/tabs.html.twig', {
+                label: 'two_factor.methods'|trans,
+                tabs: tabs,
+                current: 'nachricht',
+            }) }}
+
+            <div class="card">
+                <p>{{ (subject.emailAuthEnabled ? 'two_factor.email.active' : 'two_factor.email.inactive')|trans }}</p>
+                <p class="hint">{{ 'two_factor.email.hint'|trans }}</p>
+                <form method="post" action="{{ path('two_factor_email') }}">
+                    <input type="hidden" name="_token" value="{{ csrf_token('two_factor_email') }}">
+                    <button class="button button--secondary" type="submit">
+                        {{ (subject.emailAuthEnabled ? 'two_factor.email.disable' : 'two_factor.email.enable')|trans }}
+                    </button>
+                </form>
+            </div>
+        </section>
+    </div>
+{% endblock %}

@@ -1,0 +1,88 @@
+{#
+    Ein Profil anwenden — eine gewöhnliche Steueraktion mit Vorschau und Bestätigung.
+
+    Ein Formular, zwei Schritte: Die Auswahl führt zur Vorschau, die Vorschau zur
+    Ausführung. Wer die Vorschau nicht gesehen hat, kann nichts auslösen.
+
+    profile         HeatingProfile
+    plan            ControlPlan oder null, solange nichts gewählt wurde
+    without_window  Geräte, an denen das Fensterverhalten nicht greifen kann
+#}
+{% extends 'layout/app.html.twig' %}
+
+{% block title %}{{ profile.name }} · {{ 'app.name'|trans }}{% endblock %}
+
+{% block content %}
+    {{ include('layout/page-header.html.twig', {
+        title: profile.name,
+        lead: 'profile.heating.apply_lead'|trans({'%celsius%': profile.celsius|temperature}),
+    }) }}
+
+    <form class="card" method="post" action="{{ path('heating_profile_apply', {id: profile.id}) }}">
+        {{ include('components/device-selection.html.twig', {
+            rooms: rooms,
+            devices: devices,
+            groups: groups,
+            selection: selection,
+        }) }}
+
+        <button class="button" type="submit">{{ 'control.preview'|trans }}</button>
+    </form>
+
+    {% if without_window is not empty %}
+        {# Eine Einstellung, die an der Hälfte der Geräte wirkungslos bleibt, ohne dass es
+           jemand erfährt, ist schlimmer als keine. #}
+        <div class="card">
+            <p class="section-label">{{ 'profile.heating.window_gap'|trans }}</p>
+            <p class="hint">{{ 'profile.heating.window_gap_help'|trans }}</p>
+            <ul class="list">
+                {% for device in without_window %}
+                    <li>{{ device.name }}</li>
+                {% endfor %}
+            </ul>
+        </div>
+    {% endif %}
+
+    {% if plan is not null %}
+        {% if plan.isEmpty %}
+            {{ include('components/empty-state.html.twig', {
+                title: 'control.empty.title'|trans,
+                text: 'control.empty.text'|trans,
+            }) }}
+        {% else %}
+            <div class="card">
+                <p class="section-label">{{ 'control.preview_title'|trans }}</p>
+
+                {{ include('control/_plan.html.twig', {plan: plan}) }}
+
+                <form method="post" action="{{ path('heating_profile_execute', {id: profile.id}) }}">
+                    <input type="hidden" name="_token" value="{{ csrf_token('heating_profile_execute') }}">
+
+                    {% for room in selection.rooms %}
+                        <input type="hidden" name="zimmer[]" value="{{ room.id }}">
+                    {% endfor %}
+                    {% for device in selection.devices %}
+                        <input type="hidden" name="technik[]" value="{{ device.id }}">
+                    {% endfor %}
+                    {% for group in selection.groups %}
+                        <input type="hidden" name="gruppen[]" value="{{ group.id }}">
+                    {% endfor %}
+
+                    {# Der bestätigte Zielwert je Gerät: Gesendet wird, was oben stand. #}
+                    {% for change in plan.changes %}
+                        <input type="hidden" name="ziel[{{ change.device.id }}]" value="{{ change.target.value }}">
+                    {% endfor %}
+
+                    {% if plan.isExecutable %}
+                        <button class="button" type="submit">
+                            {{ 'control.execute'|trans({'%count%': plan.count}) }}
+                        </button>
+                    {% else %}
+                        <button class="button" type="submit" disabled>{{ 'control.execute_none'|trans }}</button>
+                        <p class="hint">{{ 'control.execute_none_help'|trans }}</p>
+                    {% endif %}
+                </form>
+            </div>
+        {% endif %}
+    {% endif %}
+{% endblock %}

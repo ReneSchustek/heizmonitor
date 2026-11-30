@@ -1,0 +1,37 @@
+{#
+    Die Blätterung einer langen Liste.
+
+    Eine Liste, die alles auf einmal zeigt, zeigt nichts. Wer hundert Zeilen
+    hinunterscrollt, hat oben verloren, was er suchte — und die Abfrage dahinter wächst mit
+    dem Bestand, nicht mit dem Bildschirm.
+
+    Die Filter überleben den Sprung. Wer auf Seite drei den Zustand gewählt hat, will
+    ihn auf Seite vier noch haben; sonst blättert er durch einen anderen Bestand als den,
+    den er filtern wollte.
+
+    route   Name der Route dieser Liste
+    params  die übrigen Parameter, die den Sprung überleben sollen
+    page    die aufgerufene Seite, ab 1
+    pages   wie viele Seiten es gibt, mindestens 1
+    total   wie viele Einträge es insgesamt sind
+#}
+<nav class="pagination" aria-label="{{ 'pagination.label'|trans }}">
+    <p class="hint">
+        {{ 'pagination.position'|trans({'%page%': page, '%pages%': pages, '%total%': total}) }}
+    </p>
+
+    {% if pages > 1 %}
+        <div class="structure-actions">
+            {% if page > 1 %}
+                <a class="button button--secondary" href="{{ path(route, params|merge({seite: page - 1})) }}">
+                    {{ 'pagination.previous'|trans }}
+                </a>
+            {% endif %}
+            {% if page < pages %}
+                <a class="button button--secondary" href="{{ path(route, params|merge({seite: page + 1})) }}">
+                    {{ 'pagination.next'|trans }}
+                </a>
+            {% endif %}
+        </div>
+    {% endif %}
+</nav>

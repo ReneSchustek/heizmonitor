@@ -1,0 +1,19 @@
+includes:
+    - vendor/phpstan/phpstan-doctrine/extension.neon
+    - vendor/phpstan/phpstan-symfony/extension.neon
+
+parameters:
+    level: 8
+    paths:
+        - src
+        - tests
+
+    # Ohne den Container kennt die Analyse weder die registrierten Dienste noch die
+    # Rückgabetypen der Aufrufe darauf — ein großer Teil der Typfehler bliebe unsichtbar.
+    #
+    # Genommen wird der Container der Entwicklungsumgebung, nicht der der Testumgebung:
+    # Die Prüfstrecke räumt `var/cache` ab und baut anschließend nur die Entwicklungsseite
+    # wieder auf. Ein Pfad, den die Analyse nur nach einem vorherigen Testlauf findet,
+    # ließe sie an der Reihenfolge scheitern statt am Code.
+    symfony:
+        containerXmlPath: var/cache/dev/App_KernelDevDebugContainer.xml

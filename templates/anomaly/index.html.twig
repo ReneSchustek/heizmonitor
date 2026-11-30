@@ -1,0 +1,186 @@
+{#
+    Die Übersicht über das, was nicht stimmt.
+
+    Zahlen vor Liste: Wer die Seite öffnet, will zuerst wissen, ob etwas Schweres offen ist.
+    Erst danach will er wissen, welche sechzig Zeilen es insgesamt gibt.
+
+    Der Verlauf zeigt Tage ohne Auffälligkeit als Null. Eine Kurve, die nur die Tage mit
+    Befund verbindet, sähe aus wie eine dauerhafte Störung.
+
+    summary     AnomalySummary
+    filter      AnomalyFilter
+    rooms       list<Room>
+    states      list<AnomalyState>
+    severities  list<FindingSeverity>
+    ranges      list<int>
+#}
+{% extends 'layout/app.html.twig' %}
+
+{% block title %}{{ 'anomaly.title'|trans }} · {{ 'app.name'|trans }}{% endblock %}
+
+{% block content %}
+    {{ include('layout/page-header.html.twig', {
+        title: 'anomaly.title'|trans,
+        lead: 'anomaly.lead'|trans,
+        help: help_topic('anomalies'),
+    }) }}
+
+    {% set tabs = [
+        {anchor: 'lage', label: 'anomaly.at_a_glance'|trans},
+        {anchor: 'befunde', label: 'anomaly.findings'|trans},
+    ] %}
+
+    <div class="tabs">
+        <section class="tabs__panel" id="lage">
+            {{ include('components/tabs.html.twig', {
+                label: 'anomaly.sections'|trans,
+                tabs: tabs,
+                current: 'lage',
+            }) }}
+
+            <div class="card">
+                <p class="forecast-headline">
+                    <strong>{{ 'anomaly.open_count'|trans({'%count%': summary.open}) }}</strong>
+                    <span class="hint">{{ 'anomaly.total_count'|trans({'%count%': summary.total}) }}</span>
+                </p>
+
+                {# Die Verteilung auf einen Blick: Eine Liste, in der alles auffällig ist, wird nicht
+                   gelesen — an den Balken sieht man, ob das Regelwerk noch zurückhaltend ist. #}
+                {{ include('components/bar-chart.html.twig', {
+                    label: 'anomaly.chart_severity'|trans,
+                    bars: severities|map(severity => {
+                        value: summary.countOf(severity),
+                        label: severity.label|trans,
+                        title: (severity.label|trans) ~ ': ' ~ summary.countOf(severity),
+                        tone: severity.tone,
+                    }),
+                }) }}
+
+                <div class="table-scroll">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th scope="col">{{ 'review.severity_column'|trans }}</th>
+                                <th scope="col">{{ 'review.count'|trans }}</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for severity in severities %}
+                                <tr>
+                                    <td><span class="badge badge--{{ severity.tone }}">{{ severity.label|trans }}</span></td>
+                                    <td>{{ summary.countOf(severity) }}</td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            {% if summary.perDay|length > 1 %}
+                <div class="card">
+                    <p class="section-label">{{ 'anomaly.over_time'|trans }}</p>
+                    <p class="hint">{{ 'anomaly.over_time_text'|trans({'%count%': summary.busiestDay}) }}</p>
+
+                    {{ include('components/line-chart.html.twig', {
+                        label: 'anomaly.chart_days'|trans,
+                        points: summary.perDay|map(day => {
+                            value: day.count,
+                            title: (day.day|local_date) ~ ': ' ~ day.count,
+                        }),
+                    }) }}
+
+                    <p class="hint">
+                        {{ summary.perDay|first.day|local_date }} – {{ summary.perDay|last.day|local_date }}
+                    </p>
+                </div>
+            {% endif %}
+        </section>
+
+        <section class="tabs__panel" id="befunde">
+            {{ include('components/tabs.html.twig', {
+                label: 'anomaly.sections'|trans,
+                tabs: tabs,
+                current: 'befunde',
+            }) }}
+
+            <div class="card">
+                <p class="section-label">{{ 'anomaly.filter'|trans }}</p>
+
+                {# Ein Filter, der die Seite neu lädt, statt im Browser zu rechnen: Was gezeigt wird,
+                   entscheidet die Abfrage — sonst zeigte die Zahl oben etwas anderes als die Liste. #}
+                <form class="filter-form" method="get" action="{{ path('anomalies') }}#befunde">
+                    <label for="filter-state">{{ 'anomaly.filter_state'|trans }}</label>
+                    <select id="filter-state" name="zustand">
+                        <option value="">{{ 'anomaly.filter_any'|trans }}</option>
+                        {% for state in states %}
+                            <option value="{{ state.value }}"{{ filter.state == state ? ' selected' : '' }}>
+                                {{ state.label|trans }}
+                            </option>
+                        {% endfor %}
+                    </select>
+
+                    <label for="filter-severity">{{ 'anomaly.filter_severity'|trans }}</label>
+                    <select id="filter-severity" name="grad">
+                        <option value="">{{ 'anomaly.filter_any'|trans }}</option>
+                        {% for severity in severities %}
+                            <option value="{{ severity.value }}"{{ filter.severity == severity ? ' selected' : '' }}>
+                                {{ severity.label|trans }}
+                            </option>
+                        {% endfor %}
+                    </select>
+
+                    <label for="filter-room">{{ 'anomaly.filter_room'|trans }}</label>
+                    <select id="filter-room" name="raum">
+                        <option value="">{{ 'anomaly.filter_any'|trans }}</option>
+                        {% for room in rooms %}
+                            <option value="{{ room.id }}"{{ filter.room and filter.room.id == room.id ? ' selected' : '' }}>
+                                {{ room.name }}
+                            </option>
+                        {% endfor %}
+                    </select>
+
+                    <label for="filter-days">{{ 'anomaly.filter_period'|trans }}</label>
+                    <select id="filter-days" name="tage">
+                        {% for days in ranges %}
+                            <option value="{{ days }}"{{ filter.days == days ? ' selected' : '' }}>
+                                {{ days > 0 ? 'anomaly.last_days'|trans({'%count%': days}) : 'anomaly.all_days'|trans }}
+                            </option>
+                        {% endfor %}
+                    </select>
+
+                    <button class="button" type="submit">{{ 'anomaly.apply_filter'|trans }}</button>
+                    {% if filter.narrows %}
+                        <a class="button button--secondary" href="{{ path('anomalies') }}">{{ 'anomaly.reset_filter'|trans }}</a>
+                    {% endif %}
+                </form>
+            </div>
+
+            <div class="card">
+                {% if summary.anomalies is empty %}
+                    {{ include('components/empty-state.html.twig', {
+                        title: 'anomaly.empty.title'|trans,
+                        text: 'anomaly.empty.text'|trans,
+                    }) }}
+                {% else %}
+                    {% for anomaly in summary.anomalies %}
+                        {{ include('anomaly/_finding.html.twig', {anomaly: anomaly}) }}
+                    {% endfor %}
+                {% endif %}
+            </div>
+
+            <div class="card">
+                <p class="section-label">{{ 'anomaly.manual'|trans }}</p>
+                <p class="hint">{{ 'anomaly.manual_text'|trans }}</p>
+
+                <div class="structure-actions">
+                    <form method="post" action="{{ path('anomaly_scan') }}">
+                        <input type="hidden" name="_token" value="{{ csrf_token('anomaly_scan') }}">
+                        <button class="button button--secondary" type="submit">{{ 'anomaly.scan_now'|trans }}</button>
+                    </form>
+
+                    <a class="button button--secondary" href="{{ path('anomaly_rules') }}">{{ 'anomaly.rule.title'|trans }}</a>
+                </div>
+            </div>
+        </section>
+    </div>
+{% endblock %}

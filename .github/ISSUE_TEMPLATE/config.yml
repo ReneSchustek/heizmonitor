@@ -1,0 +1,20 @@
+# Ein leeres Issue bringt weder dem Melder noch dem Projekt etwas: Es fehlen genau die
+# Angaben, nach denen sonst zurückgefragt werden muss. Wer keine der beiden Vorlagen
+# passend findet, nimmt einen der Wege unten.
+blank_issues_enabled: false
+
+contact_links:
+  - name: Sicherheitslücke melden
+    url: https://github.com/ReneSchustek/heizmonitor/security/advisories/new
+    about: >-
+      Vertraulich und nur für die Betreuung des Projekts sichtbar. Eine Lücke gehört
+      niemals in ein öffentliches Issue.
+
+  - name: Frage zur Bedienung
+    url: https://github.com/ReneSchustek/heizmonitor/blob/main/docs/handbuch.md
+    about: >-
+      Das Handbuch beantwortet die meisten Fragen zu Einrichtung, Bedienung und Betrieb.
+
+  - name: Kontakt abseits von GitHub
+    url: https://ruhrcoder.de
+    about: Wenn kein GitHub-Konto vorhanden ist.

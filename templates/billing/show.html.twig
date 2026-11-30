@@ -1,0 +1,124 @@
+{#
+    Eine Abrechnungsperiode: Kopfzahlen, Saldo und die Handlungen an der Periode.
+
+    Der Saldo ist eine Zwischenzahl. Er stellt gegenüber, was bisher an Kosten erfasst
+    ist und was an Abschlägen fällig war — nicht, was am Ende nachzuzahlen ist. Fehlt ein
+    Monat in der Abschlagsreihe, steht das dabei.
+
+    Kosten und Verbrauch stehen auf eigenen Seiten. Beides untereinander mit Saldo,
+    Formular, Aufteilung und Verteilerschlüssel wäre länger als drei Bildschirme, und wer
+    den Saldo sucht, will den Rest gar nicht sehen.
+
+    period    BillingPeriod
+    balance   BillingBalance
+    forecast  ForecastOverview der laufenden Periode, oder nichts
+#}
+{% extends 'layout/app.html.twig' %}
+
+{% block title %}{{ period.name }} · {{ 'app.name'|trans }}{% endblock %}
+
+{% block content %}
+    {{ include('layout/page-header.html.twig', {
+        title: period.name,
+        lead: period.unit.name,
+    }) }}
+
+    {{ include('billing/_subnav.html.twig', {period: period, current: 'show'}) }}
+
+    <div class="card">
+        <dl class="detail-rows">
+            <dt>{{ 'billing.column.range'|trans }}</dt>
+            <dd>{{ period.startsOn|local_date }} – {{ period.endsOn|local_date }} ({{ 'billing.period.days'|trans({'%count%': period.days}) }})</dd>
+
+            <dt>{{ 'billing.column.costs'|trans }}</dt>
+            <dd>{{ balance.costs|money }}</dd>
+
+            <dt>{{ 'billing.column.payments'|trans }}</dt>
+            <dd>
+                {{ balance.payments.total|money }}
+                <span class="hint">{{ 'billing.payment.months'|trans({'%count%': balance.payments.months}) }}</span>
+            </dd>
+
+            <dt>{{ 'billing.column.balance'|trans }}</dt>
+            <dd>{{ balance.balance|money }}</dd>
+
+            <dt>{{ 'billing.state_label'|trans }}</dt>
+            <dd>
+                <span class="badge">{{ period.state.label|trans }}</span>
+                {% if period.closedAt %}
+                    <span class="hint">
+                        {{ (period.isClosed ? 'billing.period.closed_at' : 'billing.period.was_closed_at')|trans({'%moment%': period.closedAt|local_datetime}) }}
+                    </span>
+                {% endif %}
+            </dd>
+        </dl>
+
+        {% if not balance.isComplete %}
+            {# Eine Summe, die aussieht wie ein Ergebnis, aber Monate auslässt, ist
+               schlimmer als keine. #}
+            <p class="badge badge--warn">{{ 'billing.payment.incomplete'|trans({'%count%': balance.payments.missing|length}) }}</p>
+            <ul class="list">
+                {% for month in balance.payments.missing %}
+                    <li>{{ month|local_date }}</li>
+                {% endfor %}
+            </ul>
+        {% endif %}
+
+        <div class="structure-actions">
+            {% if not period.isClosed %}
+                <a class="button button--secondary" href="{{ path('billing_period_edit', {id: period.id}) }}">
+                    {{ 'structure.edit'|trans }}
+                </a>
+            {% endif %}
+
+            <form method="post" action="{{ path('billing_period_close', {id: period.id}) }}">
+                <input type="hidden" name="_token" value="{{ csrf_token('billing_period_close') }}">
+                <button class="button button--secondary" type="submit">
+                    {{ (period.isClosed ? 'billing.period.reopen' : 'billing.period.close')|trans }}
+                </button>
+            </form>
+
+            {% if not period.isClosed %}
+                <form method="post" action="{{ path('billing_period_remove', {id: period.id}) }}">
+                    <input type="hidden" name="_token" value="{{ csrf_token('billing_period_remove') }}">
+                    <button class="button button--secondary" type="submit">{{ 'structure.remove'|trans }}</button>
+                </form>
+            {% endif %}
+
+            <a class="button button--secondary" href="{{ path('billing') }}">{{ 'billing.back'|trans }}</a>
+        </div>
+    </div>
+
+    {% if forecast %}
+        <div class="card">
+            <p class="section-label">{{ 'forecast.title'|trans }}</p>
+
+            {% if forecast.unit.isEmpty %}
+                {{ include('components/empty-state.html.twig', {
+                    title: 'billing.forecast.title'|trans,
+                    text: 'billing.forecast.text'|trans,
+                }) }}
+            {% else %}
+                <p class="metric forecast-headline">
+                    <span>
+                        {% if forecast.unit.spans %}
+                            {{ 'forecast.range'|trans({
+                                '%from%': forecast.unit.lowest.value|quantity,
+                                '%to%': forecast.unit.highest.value|quantity,
+                            }) }}
+                        {% else %}
+                            {{ forecast.unit.lowest.value|quantity }}
+                        {% endif %}
+                    </span>
+                    <span class="badge badge--warn">{{ 'forecast.marker'|trans }}</span>
+                </p>
+            {% endif %}
+
+            <div class="structure-actions">
+                <a class="button button--secondary" href="{{ path('forecast_period', {id: period.id}) }}">
+                    {{ 'billing.forecast.open'|trans }}
+                </a>
+            </div>
+        </div>
+    {% endif %}
+{% endblock %}

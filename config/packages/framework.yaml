@@ -1,0 +1,32 @@
+# Referenz der Optionen: https://symfony.com/doc/current/reference/configuration/framework.html
+framework:
+    secret: '%env(APP_SECRET)%'
+
+    # Gebraucht für die Passkeys: Die Bibliothek liest und schreibt ihre Datensätze über
+    # den Serialisierer. Ohne ihn gäbe es keinen Weg, einen Passkey abzulegen.
+    serializer: ~
+
+    session:
+        # `auto` bedeutet: `secure` genau dann, wenn die Anfrage verschlüsselt ist. Hinter
+        # einem Reverse Proxy hängt das an den vertrauten Proxys — ohne diese Angabe hielte
+        # Symfony jede Anfrage für unverschlüsselt und gäbe das Cookie ohne `secure` aus.
+        cookie_secure: auto
+        cookie_samesite: lax
+        cookie_httponly: true
+
+        # Sitzungen liegen neben dem Zwischenspeicher, nicht darin. Der Startschritt der
+        # Anwendung räumt `var/cache` bei jedem Start — lägen sie dort, wäre nach jedem
+        # Aufspielen einer neuen Fassung jeder Angemeldete abgemeldet.
+        save_path: '%kernel.project_dir%/var/sessions'
+
+    # Zu vertrauende Proxys und erlaubte Gastgebernamen stehen absichtlich nicht hier:
+    # Symfony liest dafür von sich aus die Umgebungsvariablen SYMFONY_TRUSTED_PROXIES,
+    # SYMFONY_TRUSTED_HEADERS und SYMFONY_TRUSTED_HOSTS. Eine eigene Zeile an dieser Stelle
+    # wäre eine zweite Wahrheit, die irgendwann von der ersten abweicht.
+    # Erklärt sind die Variablen in `.env.example`.
+
+when@test:
+    framework:
+        test: true
+        session:
+            storage_factory_id: session.storage.factory.mock_file

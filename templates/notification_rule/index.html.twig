@@ -1,0 +1,106 @@
+{#
+    Die Regeln: was worüber an wen geht.
+
+    Ohne Regel bleibt die Anwendung still. Das ist Absicht — eine Anwendung, die nach der
+    Installation ungefragt Nachrichten verschickt, wird abgeschaltet, bevor jemand die erste
+    gelesen hat.
+
+    rules     list<NotificationRule>
+    channels  list<NotificationChannel>
+#}
+{% extends 'layout/app.html.twig' %}
+
+{% block title %}{{ 'notification.rule.title'|trans }} · {{ 'app.name'|trans }}{% endblock %}
+
+{% block content %}
+    {{ include('layout/page-header.html.twig', {
+        title: 'notification.rule.title'|trans,
+        lead: 'notification.rule.lead'|trans,
+    }) }}
+
+    <div class="card">
+        <div class="structure-actions">
+            <a class="button" href="{{ path('notification_rule_new') }}">{{ 'notification.rule.new'|trans }}</a>
+            <a class="button button--secondary" href="{{ path('notifications') }}">{{ 'notification.queue'|trans }}</a>
+            <a class="button button--secondary" href="{{ path('notification_channels') }}">{{ 'notification.channel.title'|trans }}</a>
+        </div>
+    </div>
+
+    {% if channels is empty %}
+        <div class="card">
+            <p class="notice">{{ 'notification.channel.empty.text'|trans }}</p>
+        </div>
+    {% endif %}
+
+    {% if rules is empty %}
+        <div class="card">
+            {{ include('components/empty-state.html.twig', {
+                title: 'notification.rule.empty.title'|trans,
+                text: 'notification.rule.empty.text'|trans,
+            }) }}
+        </div>
+    {% else %}
+        <div class="card">
+            <div class="table-scroll">
+                <table>
+                    <thead>
+                        <tr>
+                            <th scope="col">{{ 'notification.rule.column.name'|trans }}</th>
+                            <th scope="col">{{ 'notification.rule.column.kind'|trans }}</th>
+                            <th scope="col">{{ 'notification.rule.column.severity'|trans }}</th>
+                            <th scope="col">{{ 'notification.rule.column.channels'|trans }}</th>
+                            <th scope="col">{{ 'notification.rule.column.quiet'|trans }}</th>
+                            <th scope="col">{{ 'notification.rule.column.digest'|trans }}</th>
+                            <th scope="col">{{ 'notification.rule.column.cooldown'|trans }}</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for rule in rules %}
+                            <tr>
+                                <td>
+                                    <a href="{{ path('notification_rule_edit', {id: rule.id}) }}">{{ rule.name }}</a>
+                                    <span class="badge badge--{{ rule.active ? 'ok' : 'neutral' }}">
+                                        {{ (rule.active ? 'structure.active' : 'structure.inactive')|trans }}
+                                    </span>
+                                </td>
+                                <td>{{ rule.kind ? rule.kind.label|trans : 'notification.rule.any_kind'|trans }}</td>
+                                <td>
+                                    <span class="badge badge--{{ rule.minimumSeverity.tone }}">
+                                        {{ rule.minimumSeverity.label|trans }}
+                                    </span>
+                                </td>
+                                <td>
+                                    {% if rule.channels is empty %}
+                                        <span class="hint">—</span>
+                                    {% else %}
+                                        {{ rule.channels|map(channel => channel.name)|join(', ') }}
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    {% if rule.hasQuietHours %}
+                                        {{ 'notification.rule.hours_range'|trans({
+                                            '%from%': rule.quietFromHour,
+                                            '%until%': rule.quietUntilHour,
+                                        }) }}
+                                    {% else %}
+                                        <span class="hint">{{ 'notification.rule.no_quiet'|trans }}</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    {% if rule.dailyDigest %}
+                                        {{ 'notification.rule.daily_digest'|trans }}
+                                    {% elseif rule.digestMinutes > 0 %}
+                                        {{ 'notification.rule.minutes'|trans({'%count%': rule.digestMinutes}) }}
+                                    {% else %}
+                                        <span class="hint">{{ 'notification.rule.no_digest'|trans }}</span>
+                                    {% endif %}
+                                </td>
+                                <td>{{ 'notification.rule.minutes'|trans({'%count%': rule.cooldownMinutes}) }}</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    {% endif %}
+{% endblock %}

@@ -1,0 +1,29 @@
+{#
+    Formular für Gebäude, Einheit und Raum.
+
+    Eine Vorlage für drei Ebenen: Sie unterscheiden sich in den Feldern, und die kommen aus
+    dem Formular. Drei Kopien unterschieden sich nach der ersten Änderung an einer davon.
+
+    new_label  Übersetzungsschlüssel der Überschrift beim Anlegen
+    lead       Übersetzungsschlüssel der Zeile darunter
+    name       Name des Datensatzes, leer beim Anlegen
+    back       Adresse, auf die „Abbrechen" führt — dorthin, wo der Gegenstand steht
+#}
+{% extends 'layout/app.html.twig' %}
+
+{% block title %}{{ new_label|trans }} · {{ 'app.name'|trans }}{% endblock %}
+
+{% block content %}
+    {{ include('layout/page-header.html.twig', {
+        title: name is empty ? new_label|trans : name,
+        lead: lead|trans,
+    }) }}
+
+    <div class="card">
+        {{ form_start(form) }}
+        {{ form_widget(form) }}
+        <button class="button" type="submit">{{ 'structure.save'|trans }}</button>
+        <a class="button button--secondary" href="{{ back }}">{{ 'structure.cancel'|trans }}</a>
+        {{ form_end(form) }}
+    </div>
+{% endblock %}

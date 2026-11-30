@@ -1,0 +1,30 @@
+{#
+    Eine Ablesung anlegen oder ändern.
+
+    form     Formular
+    period   BillingPeriod
+    reading  MeterReading oder null
+#}
+{% extends 'layout/app.html.twig' %}
+
+{% block title %}{{ 'meter.reading.title'|trans }} · {{ 'app.name'|trans }}{% endblock %}
+
+{% block content %}
+    {{ include('layout/page-header.html.twig', {
+        title: reading ? 'meter.reading.edit'|trans : 'meter.reading.new'|trans,
+        lead: period.name ~ ' · ' ~ period.unit.name,
+    }) }}
+
+    <div class="card">
+        {{ form_start(form) }}
+        {{ form_widget(form) }}
+
+        <div class="structure-actions">
+            <button class="button" type="submit">{{ 'structure.save'|trans }}</button>
+            <a class="button button--secondary" href="{{ path('meter_readings', {period: period.id}) }}">
+                {{ 'structure.cancel'|trans }}
+            </a>
+        </div>
+        {{ form_end(form) }}
+    </div>
+{% endblock %}

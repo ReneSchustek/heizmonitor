@@ -1,0 +1,125 @@
+{#
+    Das Wetter und die Heizgradtage.
+
+    Ohne hinterlegten Ort steht hier der Weg zur Einrichtung und keine Zahl. Eine
+    Vorgabe-Außentemperatur gibt es nicht — auch keine aus den eigenen Innentemperaturen
+    hergeleitete: Die misst die Wirkung des Heizens und nicht das Wetter draußen.
+
+    property  Property
+    recent    WeatherSummary der zurückliegenden Tage
+    latest    WeatherMeasurement oder nichts
+    stored    Wie viele Tage insgesamt erfasst sind
+    tables    list<DegreeDayTable>
+#}
+{% extends 'layout/app.html.twig' %}
+
+{% block title %}{{ 'weather.title'|trans }} · {{ 'app.name'|trans }}{% endblock %}
+
+{% block content %}
+    {{ include('layout/page-header.html.twig', {
+        title: 'weather.title'|trans,
+        lead: 'weather.lead'|trans,
+    }) }}
+
+    {% if not property.hasLocation %}
+        {{ include('components/empty-state.html.twig', {
+            title: 'weather.no_location.title'|trans,
+            text: 'weather.no_location.text'|trans,
+        }) }}
+
+        <div class="card">
+            <a class="button" href="{{ path('property_edit', {id: property.id}) }}">
+                {{ 'weather.no_location.action'|trans }}
+            </a>
+        </div>
+    {% elseif stored == 0 %}
+        {{ include('components/empty-state.html.twig', {
+            title: 'weather.no_data.title'|trans,
+            text: 'weather.no_data.text'|trans,
+        }) }}
+    {% else %}
+        <div class="card">
+            <p class="section-label">{{ 'weather.recent'|trans }}</p>
+
+            {# Der Verlauf der Tagesmittel: Ein kalter Winter sieht anders aus als ein
+               milder, und die Zahl daneben sagt, wie kalt. #}
+            {{ include('components/line-chart.html.twig', {
+                label: 'weather.chart_label'|trans,
+                points: recent.days|map(day => {
+                    value: day.mean,
+                    title: day.day|local_date ~ ': ' ~ day.mean|temperature,
+                }),
+            }) }}
+
+            <dl class="detail-rows">
+                <dt>{{ 'weather.mean'|trans }}</dt>
+                <dd>{{ recent.meanTemperature is null ? 'weather.none'|trans : recent.meanTemperature|temperature }}</dd>
+
+                <dt>{{ 'weather.degree_days'|trans }}</dt>
+                <dd>
+                    {{ 'weather.degree_days_value'|trans({'%value%': recent.degreeDays|number_format(1, ',', '.')}) }}
+                    <span class="hint">{{ 'weather.method'|trans({
+                        '%limit%': recent.heatingLimit|temperature,
+                        '%reference%': recent.reference|temperature,
+                    }) }}</span>
+                </dd>
+
+                <dt>{{ 'weather.coldest'|trans }}</dt>
+                <dd>
+                    {% if recent.coldestDay %}
+                        {{ recent.coldestDay.mean|temperature }}
+                        <span class="hint">
+                            {{ recent.coldestDay.day|local_date }} ·
+                            {{ 'weather.span'|trans({
+                                '%minimum%': recent.coldestDay.minimum|temperature,
+                                '%maximum%': recent.coldestDay.maximum|temperature,
+                            }) }}
+                        </span>
+                    {% else %}
+                        <span class="hint">{{ 'weather.none'|trans }}</span>
+                    {% endif %}
+                </dd>
+
+                <dt>{{ 'weather.warmest'|trans }}</dt>
+                <dd>
+                    {% if recent.warmestDay %}
+                        {{ recent.warmestDay.mean|temperature }}
+                        <span class="hint">
+                            {{ recent.warmestDay.day|local_date }} ·
+                            {{ 'weather.span'|trans({
+                                '%minimum%': recent.warmestDay.minimum|temperature,
+                                '%maximum%': recent.warmestDay.maximum|temperature,
+                            }) }}
+                        </span>
+                    {% else %}
+                        <span class="hint">{{ 'weather.none'|trans }}</span>
+                    {% endif %}
+                </dd>
+
+                <dt>{{ 'weather.coverage'|trans }}</dt>
+                <dd>
+                    {{ 'divergence.percent'|trans({'%value%': recent.coverage|number_format(1, ',', '.')}) }}
+                    <span class="hint">{{ 'weather.stored'|trans({'%count%': stored}) }}</span>
+                </dd>
+
+                <dt>{{ 'weather.source'|trans }}</dt>
+                <dd>
+                    {% if latest %}
+                        {{ latest.source }}
+                        <span class="hint">
+                            {{ 'weather.latest'|trans({'%day%': latest.day|local_date}) }} ·
+                            {{ 'weather.fetched'|trans({'%moment%': latest.fetchedAt|local_datetime}) }}
+                            {% if latest.wasReplaced %} · {{ 'weather.replaced'|trans }}{% endif %}
+                        </span>
+                    {% else %}
+                        <span class="hint">{{ 'weather.none'|trans }}</span>
+                    {% endif %}
+                </dd>
+            </dl>
+        </div>
+
+        {% for table in tables %}
+            {{ include('weather/_degree-days.html.twig', {table: table}) }}
+        {% endfor %}
+    {% endif %}
+{% endblock %}

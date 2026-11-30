@@ -1,0 +1,35 @@
+{#
+    Die Reiterreihe eines Blatts.
+
+    Sie steht in jedem Blatt und nicht einmal darüber. Sichtbar ist immer nur ein Blatt,
+    und in ihm ist der offene Reiter schon beim Ausliefern markiert. So braucht die
+    Markierung weder eine Stilregel je Thema noch eine Zeile JavaScript.
+
+    Ein Reiter ist ein Verweis auf eine Sprungmarke. Das Blatt dahinter steht über
+    `:target` offen — die Adresse `…#thema` lässt sich damit weitergeben, sie steht im
+    Verlauf, und ohne CSS stehen alle Blätter untereinander da: Die Seite bleibt lesbar.
+
+    Kein `role="tab"`. Echte ARIA-Reiter versprechen eine Bedienung mit den Pfeiltasten,
+    die ohne Skript nicht kommt. Was hier steht, ist eine Sprungnavigation und gibt sich
+    auch als solche aus.
+
+    Erwartete Umgebung:
+
+        <div class="tabs">
+            <section class="tabs__panel" id="…">
+                {{ include('components/tabs.html.twig', {…}) }}
+                …
+            </section>
+        </div>
+
+    label    Was die Sprachausgabe über diese Reihe sagt, bereits übersetzt.
+    tabs     list<{anchor, label}>
+    current  Sprungmarke des offenen Blatts
+#}
+<nav class="tabs__list" aria-label="{{ label }}">
+    {% for tab in tabs %}
+        <a class="tabs__tab{{ tab.anchor == current ? ' tabs__tab--active' : '' }}"
+           href="#{{ tab.anchor }}"
+           {%- if tab.anchor == current %} aria-current="true"{% endif %}>{{ tab.label }}</a>
+    {% endfor %}
+</nav>

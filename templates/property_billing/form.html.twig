@@ -1,0 +1,38 @@
+{#
+    Die Summen der Liegenschaft für eine Periode eintragen.
+
+    Drei Zahlen und kein Freitext: Ein Bemerkungsfeld wäre die Stelle, an der Namen und
+    Wohnungsnummern anderer Parteien doch landen.
+
+    period  BillingPeriod
+    form    Formular
+#}
+{% extends 'layout/app.html.twig' %}
+
+{% block title %}{{ 'property_billing.title'|trans }} · {{ period.name }} · {{ 'app.name'|trans }}{% endblock %}
+
+{% block content %}
+    {{ include('layout/page-header.html.twig', {
+        title: 'property_billing.title'|trans,
+        lead: period.name ~ ' · ' ~ period.unit.name,
+    }) }}
+
+    <div class="card">
+        <p class="notice">{{ 'property_billing.privacy'|trans }}</p>
+
+        {{ form_start(form) }}
+        {{ form_widget(form) }}
+        <div class="structure-actions">
+            <button class="button" type="submit">{{ 'structure.save'|trans }}</button>
+            <a class="button button--secondary" href="{{ path('property_billing') }}">{{ 'divergence.back'|trans }}</a>
+        </div>
+        {{ form_end(form) }}
+    </div>
+
+    <div class="card">
+        <form method="post" action="{{ path('property_billing_remove', {id: period.id}) }}">
+            <input type="hidden" name="_token" value="{{ csrf_token('property_billing_remove') }}">
+            <button class="button button--secondary" type="submit">{{ 'structure.remove'|trans }}</button>
+        </form>
+    </div>
+{% endblock %}

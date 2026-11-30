@@ -1,0 +1,91 @@
+{#
+    Der Probelauf: was jetzt geschähe — ohne dass etwas geschieht.
+
+    Eine der vier Sicherungen einer Automation: erproben, bevor etwas geschieht. Wer sie nur
+    im Ernstfall erprobt, macht das erste Auslösen zum Experiment mit der Heizung einer
+    bewohnten Wohnung.
+
+    automation  Automation
+    verdict     AutomationVerdict
+    report      DryRunReport
+#}
+{% extends 'layout/app.html.twig' %}
+
+{% block title %}{{ 'automation.dry_run.title'|trans }} · {{ automation.name }} · {{ 'app.name'|trans }}{% endblock %}
+
+{% block content %}
+    {{ include('layout/page-header.html.twig', {
+        title: 'automation.dry_run.title'|trans,
+        lead: automation.name,
+    }) }}
+
+    <div class="card">
+        <p class="notice">{{ 'automation.dry_run.nothing_executed'|trans }}</p>
+    </div>
+
+    <div class="card">
+        <p class="section-label">{{ 'automation.dry_run.now'|trans }}</p>
+
+        <div class="finding__head">
+            <span class="badge badge--{{ verdict.match.matched ? 'ok' : 'neutral' }}">
+                {{ (verdict.match.matched ? 'automation.dry_run.would_trigger' : 'automation.dry_run.would_not_trigger')|trans }}
+            </span>
+        </div>
+
+        <p>{{ verdict.match.key|trans(verdict.match.values) }}</p>
+
+        {% if verdict.blockedBy %}
+            <p class="notice">{{ 'automation.dry_run.blocked'|trans({'%condition%': verdict.blockedBy|trans}) }}</p>
+        {% elseif verdict.deferred %}
+            <p class="notice">{{ 'automation.dry_run.deferred'|trans }}</p>
+        {% endif %}
+    </div>
+
+    {% if verdict.acts %}
+        <div class="card">
+            <p class="section-label">{{ 'automation.dry_run.actions'|trans }}</p>
+
+            {% if verdict.plans is empty %}
+                <p class="hint">{{ 'automation.dry_run.no_action'|trans }}</p>
+            {% else %}
+                <ol class="anomaly-brief">
+                    {% for plan in verdict.plans %}
+                        <li>
+                            <span>{{ plan.key|trans(plan.values) }}</span>
+                            {% if plan.refusal %}
+                                <span class="badge badge--warn">{{ plan.refusal|trans }}</span>
+                            {% endif %}
+                        </li>
+                    {% endfor %}
+                </ol>
+            {% endif %}
+        </div>
+    {% endif %}
+
+    <div class="card">
+        <p class="section-label">{{ 'automation.dry_run.looking_back'|trans }}</p>
+
+        <p class="forecast-headline">
+            <strong>{{ report.hits }}</strong>
+            <span class="hint">
+                {{ 'automation.dry_run.looking_back_text'|trans({
+                    '%days%': report.days,
+                    '%hits%': report.hits,
+                    '%perday%': report.perDay|decimal(1),
+                }) }}
+            </span>
+        </p>
+
+        <p class="hint">{{ 'automation.dry_run.estimate'|trans }}</p>
+        <p class="hint">{{ report.from|local_datetime }} – {{ report.until|local_datetime }}</p>
+    </div>
+
+    <div class="card">
+        <div class="structure-actions">
+            <a class="button button--secondary" href="{{ path('automation_edit', {id: automation.id}) }}">
+                {{ 'automation.edit'|trans }}
+            </a>
+            <a class="button button--secondary" href="{{ path('automations') }}">{{ 'divergence.back'|trans }}</a>
+        </div>
+    </div>
+{% endblock %}

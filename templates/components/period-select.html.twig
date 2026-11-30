@@ -1,0 +1,50 @@
+{#
+    Die Auswahl des Zeitraums.
+
+    Einmal gebaut, überall verwendet. Ohne diesen Baustein entstünde die Auswahl in der
+    Übersicht, in der Auswertung und im Raumdetail je einmal — und dreimal ein wenig anders.
+
+    Sie steht in der Adresszeile. Ein Ergebnis, das sich nicht weitergeben lässt, ist die
+    halbe Auswertung.
+
+    action    Ziel des Formulars
+    id        Kennung des Auswahlfelds, eindeutig auf der Seite
+    presets   list<PeriodPreset>
+    period    AnalysisPeriod
+    timezone  Zeitzone des Objekts
+    dates     ob die freie Wahl mit zwei Datumsfeldern angeboten wird
+    hidden    weitere Felder, die die Adresse behalten soll: {name: wert}
+#}
+<form class="card filterbar" method="get" action="{{ action }}">
+    <label for="{{ id }}">{{ 'analysis.period'|trans }}</label>
+    <select id="{{ id }}" name="zeitraum">
+        {% for preset in presets %}
+            <option value="{{ preset.value }}"{{ period.preset == preset ? ' selected' : '' }}>
+                {{ preset.label|trans }}
+            </option>
+        {% endfor %}
+
+        {% if dates|default(false) %}
+            <option value="frei"{{ period.preset.value == 'frei' ? ' selected' : '' }}>
+                {{ 'period.preset.frei'|trans }}
+            </option>
+        {% endif %}
+    </select>
+
+    {% if dates|default(false) %}
+        <label for="{{ id }}-from">{{ 'analysis.from'|trans }}</label>
+        <input id="{{ id }}-from" type="date" name="von" value="{{ period.from|date('Y-m-d', timezone) }}">
+
+        {# Das Ende des Zeitraums schließt aus, das Feld schließt ein. Zeigte das Feld das
+           Ende selbst, stünde dort der Tag nach dem gewählten, und jeder Druck auf
+           „Anzeigen“ schickte ihn zurück und verlängerte den Zeitraum um einen Tag. #}
+        <label for="{{ id }}-until">{{ 'analysis.until'|trans }}</label>
+        <input id="{{ id }}-until" type="date" name="bis" value="{{ period.lastDay|date('Y-m-d', timezone) }}">
+    {% endif %}
+
+    {% for name, value in hidden|default({}) %}
+        <input type="hidden" name="{{ name }}" value="{{ value }}">
+    {% endfor %}
+
+    <button class="button" type="submit">{{ 'analysis.apply'|trans }}</button>
+</form>

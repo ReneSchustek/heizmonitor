@@ -1,0 +1,22 @@
+# Anmeldung per Passkey.
+webauthn:
+    credential_repository: App\Repository\PasskeyRepository
+    user_repository: App\Security\Passkey\PasskeyUserEntityRepository
+
+    creation_profiles:
+        default:
+            rp:
+                # Der Gastgebername, für den ein Passkey gilt. Er kommt aus der
+                # Konfiguration und nie aus der Anfrage: Wer ihn aus der Anfrage nähme,
+                # ließe einen fremden Gastgeber Passkeys für diese Anwendung ausstellen.
+                id: '%env(WEBAUTHN_RP_ID)%'
+            authenticator_selection_criteria:
+                # Ein Passkey soll ohne Kennwort hineinführen. Dafür muss der Schlüssel auf
+                # dem Gerät bleiben und das Gerät den Benutzer selbst prüfen.
+                resident_key: required
+                user_verification: required
+
+    request_profiles:
+        default:
+            rp_id: '%env(WEBAUTHN_RP_ID)%'
+            user_verification: required

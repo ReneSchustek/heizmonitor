@@ -1,0 +1,83 @@
+{#
+    Der Kopf der Startseite beantwortet vier Fragen, ohne Diagramm und ohne Scrollen: Läuft die
+    Anlage, wie warm ist es, was hat der Zeitraum gebracht, was kommt als Nächstes.
+
+    Die Einzelmeldungen stehen darunter. Eine Störung oder eine stehende Abfrage bleibt sichtbar,
+    alles andere klappt zu: Wer „Hinweis" liest, soll entscheiden, ob er es jetzt wissen will.
+
+    health       DashboardHealth
+    state        SystemState
+    anomalies    list<Anomaly>
+    tiles        list<RoomTile>
+    metrics      list<DashboardMetric>, gezeigt werden die ersten drei
+    vacations    list<TemporaryOverride>
+    nextSwitch   ?ForecastPoint
+#}
+<section class="overview overview--{{ health.level.value }}" aria-label="{{ 'dashboard.overview.title'|trans }}">
+    <p class="overview__state">
+        <span class="overview__level">{{ health.level.label|trans }}</span>
+        {% if health.openPoints > 0 %}
+            <a href="#einzelheiten">{{ 'dashboard.overview.open_points'|trans({'%count%': health.openPoints}) }}</a>
+        {% endif %}
+    </p>
+
+    {% if state.overdue or state.broken is not empty %}
+        {{ include('dashboard/_status-notices.html.twig', {state: state, alarms: true}) }}
+    {% endif %}
+
+    <div class="overview__grid">
+        <ul class="overview__rooms">
+            {% for tile in tiles %}
+                <li>
+                    <span>{{ tile.room.name }}</span>
+                    <span>
+                        {% if tile.isCurrent and tile.temperature is not null %}
+                            {{ tile.temperature|temperature }}
+                            {# Zwei Vorgaben ergeben keinen Mittelwert: Der Widerspruch bleibt sichtbar. #}
+                            {% if tile.targetsDisagree %}
+                                <span class="hint">{{ 'dashboard.overview.targets_differ'|trans }}</span>
+                            {% elseif tile.targets is not empty %}
+                                <span class="hint">{{ 'dashboard.overview.target'|trans({'%value%': (tile.targets|first).value|temperature}) }}</span>
+                            {% endif %}
+                        {% else %}
+                            {# Ein alter Wert sähe aus wie ein aktueller. #}
+                            <span class="hint">{{ 'dashboard.overview.no_value'|trans }}</span>
+                        {% endif %}
+                    </span>
+                </li>
+            {% endfor %}
+        </ul>
+
+        <div class="overview__side">
+            {% for metric in metrics|slice(0, 3) %}
+                <p class="overview__metric">
+                    <span class="hint">{{ metric.label|trans }}</span>
+                    {% if metric.isKnown %}
+                        <strong>{{ metric.value|decimal(metric.decimals) }} {{ metric.unit|trans }}</strong>
+                        {% if metric.change.isKnown %}
+                            <span class="hint">{{ (metric.change.absolute >= 0 ? 'dashboard.overview.more' : 'dashboard.overview.less')|trans }}</span>
+                        {% endif %}
+                    {% else %}
+                        <span class="hint">{{ 'dashboard.overview.no_value'|trans }}</span>
+                    {% endif %}
+                </p>
+            {% endfor %}
+
+            {% for vacation in vacations %}
+                <p class="overview__metric">
+                    <span class="hint">{{ vacation.kind.label|trans }}</span>
+                    <strong>{{ vacation.name }}</strong>
+                    <span class="hint">{{ vacation.endsAt|remaining(now) }}</span>
+                </p>
+            {% else %}
+                {% if nextSwitch %}
+                    <p class="overview__metric">
+                        <span class="hint">{{ 'dashboard.overview.next_switch'|trans }}</span>
+                        <strong>{{ nextSwitch.moment|local_datetime(property.timezone) }}</strong>
+                        <span class="hint">{{ nextSwitch.celsius|temperature }}</span>
+                    </p>
+                {% endif %}
+            {% endfor %}
+        </div>
+    </div>
+</section>

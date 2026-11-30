@@ -1,0 +1,63 @@
+{#
+    Ein einzelner Befund der Abrechnungsprüfung.
+
+    Erwartung, tatsächlicher Wert und Differenz stehen dabei: Ein Befund ohne Zahlen zwingt
+    den Leser, die Rechnung selbst zu suchen — und dann legt er den Bericht weg.
+
+    Die Fundstelle macht ihn nachprüfbar. Ein Beleg, den man nicht aufschlagen kann, ist
+    keiner.
+
+    finding  ReviewFinding
+#}
+<div class="finding">
+    <p class="finding__head">
+        <span class="badge badge--{{ finding.severity.tone }}">{{ finding.severity.label|trans }}</span>
+        <span class="finding__rule">{{ finding.label|trans }}</span>
+    </p>
+
+    <p>{{ finding.message|trans(finding.params) }}</p>
+
+    {% if finding.labels is not empty %}
+        <ul class="list">
+            {% for label in finding.labels %}
+                <li>{{ label|trans }}</li>
+            {% endfor %}
+        </ul>
+    {% endif %}
+
+    {% if finding.expected and finding.actual %}
+        <dl class="detail-rows">
+            <dt>{{ 'review.expected'|trans }}</dt>
+            <dd>{{ finding.expected|money }}</dd>
+
+            <dt>{{ 'review.actual'|trans }}</dt>
+            <dd>{{ finding.actual|money }}</dd>
+
+            <dt>{{ 'review.difference'|trans }}</dt>
+            <dd>{{ finding.difference|money }}</dd>
+        </dl>
+    {% endif %}
+
+    {% if finding.expectedQuantity and finding.actualQuantity %}
+        <dl class="detail-rows">
+            <dt>{{ 'review.expected'|trans }}</dt>
+            <dd>{{ finding.expectedQuantity|quantity }}</dd>
+
+            <dt>{{ 'review.actual'|trans }}</dt>
+            <dd>{{ finding.actualQuantity|quantity }}</dd>
+
+            <dt>{{ 'review.difference'|trans }}</dt>
+            <dd>{{ finding.quantityDifference|quantity }}</dd>
+        </dl>
+    {% endif %}
+
+    {% if finding.source %}
+        <p class="hint">
+            {{ 'billing.source.at'|trans({
+                '%page%': finding.source.page,
+                '%file%': finding.source.document.originalName,
+            }) }}
+            <span class="key">{{ finding.source.effectiveValue }}</span>
+        </p>
+    {% endif %}
+</div>

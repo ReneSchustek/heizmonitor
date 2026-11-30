@@ -1,0 +1,41 @@
+{#
+    Eine Regel anlegen oder ändern.
+
+    Die drei Zahlen sind die Schrauben gegen die Menge: Sperrfrist, Sammelfenster, Ruhezeit.
+    Wer alle drei ausschaltet, bekommt jede Meldung einzeln und sofort und liest bald
+    keine mehr.
+
+    form  Formular
+    rule  NotificationRule oder leer beim Anlegen
+#}
+{% extends 'layout/app.html.twig' %}
+
+{% block title %}{{ 'notification.rule.title'|trans }} · {{ 'app.name'|trans }}{% endblock %}
+
+{% block content %}
+    {{ include('layout/page-header.html.twig', {
+        title: (rule ? 'notification.rule.edit' : 'notification.rule.new')|trans,
+        lead: 'notification.rule.lead'|trans,
+    }) }}
+
+    <div class="card">
+        {{ form_start(form) }}
+        {{ form_widget(form) }}
+        <div class="structure-actions">
+            <button class="button" type="submit">{{ 'structure.save'|trans }}</button>
+            <a class="button button--secondary" href="{{ path('notification_rules') }}">{{ 'divergence.back'|trans }}</a>
+        </div>
+        {{ form_end(form) }}
+    </div>
+
+    {% if rule %}
+        <div class="card">
+            {# Die Wege bleiben: An ihnen hängen andere Regeln, und ihre Zugangsdaten wären
+               sonst neu einzutragen. #}
+            <form method="post" action="{{ path('notification_rule_remove', {id: rule.id}) }}">
+                <input type="hidden" name="_token" value="{{ csrf_token('notification_rule_remove') }}">
+                <button class="button button--secondary" type="submit">{{ 'structure.remove'|trans }}</button>
+            </form>
+        </div>
+    {% endif %}
+{% endblock %}

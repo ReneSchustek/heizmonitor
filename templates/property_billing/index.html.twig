@@ -1,0 +1,99 @@
+{#
+    Die Summen der Liegenschaft und der eigene Anteil daran.
+
+    Ausschließlich Summen: Namen, Wohnungskennungen und Einzelverbräuche fremder Parteien
+    werden nicht übernommen — auch dann nicht, wenn sie im Dokument stehen.
+
+    entries  Je Einheit: unit und shares (list<PropertyShare>)
+#}
+{% extends 'layout/app.html.twig' %}
+
+{% block title %}{{ 'property_billing.title'|trans }} · {{ 'app.name'|trans }}{% endblock %}
+
+{% block content %}
+    {{ include('layout/page-header.html.twig', {
+        title: 'property_billing.title'|trans,
+        lead: 'property_billing.lead'|trans,
+    }) }}
+
+    <div class="card">
+        <p class="notice">{{ 'property_billing.privacy'|trans }}</p>
+    </div>
+
+    {% for entry in entries %}
+        <div class="card">
+            <p class="section-label">{{ entry.unit.name }}</p>
+
+            {% if entry.shares is empty %}
+                {{ include('components/empty-state.html.twig', {
+                    title: 'property_billing.empty.title'|trans,
+                    text: 'property_billing.empty.text'|trans,
+                }) }}
+            {% else %}
+                {# Die Zahl, an der eine Verschiebung sichtbar wird: der eigene Anteil
+                   über die Jahre. #}
+                <p class="section-label">{{ 'property_billing.unit_share'|trans }}</p>
+                {{ include('components/line-chart.html.twig', {
+                    label: 'property_billing.chart_label'|trans,
+                    points: entry.shares|map(share => {
+                        value: share.unitShare,
+                        title: share.period.name ~ ': ' ~ (share.unitShare is null
+                            ? 'property_billing.no_share'|trans
+                            : 'divergence.percent'|trans({'%value%': share.unitShare|number_format(1, ',', '.')})),
+                    }),
+                }) }}
+
+                <div class="table-scroll">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th scope="col">{{ 'billing.column.period'|trans }}</th>
+                                <th scope="col">{{ 'property_billing.heating_costs'|trans }}</th>
+                                <th scope="col">{{ 'property_billing.water_costs'|trans }}</th>
+                                <th scope="col">{{ 'property_billing.total_units'|trans }}</th>
+                                <th scope="col">{{ 'property_billing.cost_share'|trans }}</th>
+                                <th scope="col">{{ 'property_billing.unit_share'|trans }}</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for share in entry.shares %}
+                                <tr>
+                                    <td>
+                                        <a href="{{ path('property_billing_edit', {id: share.period.id}) }}">{{ share.period.name }}</a>
+                                    </td>
+                                    <td>{{ share.propertyHeatingCosts|money }}</td>
+                                    <td>{{ share.propertyWaterCosts|money }}</td>
+                                    <td>{{ share.propertyUnits|quantity }}</td>
+                                    <td>
+                                        {% if share.costShare is null %}
+                                            <span class="hint">{{ 'property_billing.no_share'|trans }}</span>
+                                        {% else %}
+                                            {{ 'divergence.percent'|trans({'%value%': share.costShare|number_format(1, ',', '.')}) }}
+                                            <span class="hint">{{ share.ownCosts|money }}</span>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        {% if share.unitShare is null %}
+                                            {# Leer ist nicht null: Ohne eigene Ablesung gibt
+                                               es keinen Anteil. #}
+                                            <span class="hint">{{ 'property_billing.no_share'|trans }}</span>
+                                        {% else %}
+                                            {{ 'divergence.percent'|trans({'%value%': share.unitShare|number_format(1, ',', '.')}) }}
+                                            <span class="hint">{{ share.ownUnits|quantity }}</span>
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+
+                <p class="hint">{{ 'property_billing.share_hint'|trans }}</p>
+            {% endif %}
+
+            <div class="structure-actions">
+                <a class="button button--secondary" href="{{ path('billing') }}">{{ 'property_billing.choose_period'|trans }}</a>
+            </div>
+        </div>
+    {% endfor %}
+{% endblock %}

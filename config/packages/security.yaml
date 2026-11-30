@@ -1,0 +1,115 @@
+security:
+    password_hashers:
+        Symfony\Component\Security\Core\User\PasswordAuthenticatedUserInterface: 'auto'
+
+    # Zwei Rollen genügen. Der Verwalter kann alles, der Betrachter liest Auswertungen.
+    # `ROLE_USER` trägt jedes Konto und steht für „angemeldet", nicht für eine Befugnis.
+    role_hierarchy:
+        ROLE_VIEWER: [ROLE_USER]
+        ROLE_ADMIN: [ROLE_VIEWER]
+        # Ein Token, das stellen darf, darf auch lesen: Eine Hausautomation muss vor dem
+        # Stellen den Zustand kennen. Zwei Token für einen Vorgang wären eine Hürde ohne
+        # Gewinn. Umgekehrt gilt es nicht: Wer nur lesen darf, stellt nichts.
+        ROLE_API_CONTROL: [ROLE_API_READ]
+
+    providers:
+        app_users:
+            entity:
+                class: App\Entity\User
+                property: email
+
+    firewalls:
+        dev:
+            pattern: ^/(_(profiler|wdt)|assets)/
+            security: false
+
+        # Die Schnittstelle kennt keine Sitzung und kein Formular: Jeder Aufruf legt sein
+        # Token vor und wird für sich geprüft. Damit wirkt ein Widerruf sofort — es gibt
+        # keinen angemeldeten Zustand, den er überdauern könnte.
+        api:
+            pattern: ^/api/
+            stateless: true
+            provider: app_users
+            custom_authenticators:
+                - App\Security\ApiTokenAuthenticator
+
+        main:
+            lazy: true
+            provider: app_users
+            user_checker: App\Security\UserChecker
+            # Ohne diese Zeile prüft nur die Anmeldung den Kontozustand: Eine Sperre ließe
+            # laufende Sitzungen weiterarbeiten.
+            user_checker_on_refresh: true
+
+            form_login:
+                login_path: security_login
+                check_path: security_login
+                default_target_path: dashboard
+                enable_csrf: true
+
+            login_throttling:
+                limiter: App\Security\LoginRateLimiter
+
+            # Nach dem Kennwort kommt der zweite Faktor — sofern das Konto einen führt.
+            # Das Kennwort allein erzeugt bis dahin keine gültige Anmeldung.
+            two_factor:
+                auth_form_path: 2fa_login
+                check_path: 2fa_login
+                default_target_path: dashboard
+                enable_csrf: true
+
+            # Der Passkey ersetzt das Kennwort, er ergänzt es nicht: Das Gerät hat den
+            # Benutzer bereits geprüft, bevor es den Schlüssel herausgibt. Deshalb führt
+            # dieser Weg unmittelbar hinein und nicht noch einmal über den zweiten Faktor.
+            webauthn:
+                # Nur die Anmeldung. Das Eintragen eines Passkeys hängt an eigenen
+                # Steuerungen (`config/services.yaml`): Der Weg der Firewall legt dabei ein
+                # neues Konto an und weist ein vorhandenes ausdrücklich ab — hier soll aber
+                # ein bestehendes Konto einen weiteren Schlüssel bekommen.
+                authentication:
+                    routes:
+                        options_path: '%app.passkey.login_options_path%'
+                        result_path: '%app.passkey.login_result_path%'
+
+            logout:
+                path: security_logout
+                target: security_login
+
+    # Nur die erste zutreffende Regel greift. Die letzte Zeile sperrt alles, was davor nicht
+    # ausdrücklich freigegeben wurde — gesperrt ist die Vorgabe, nicht die Ausnahme.
+    access_control:
+        # Ein Überwachungsdienst kann sich nicht anmelden. Der Endpunkt verrät auch nichts.
+        - { path: ^/health$, roles: PUBLIC_ACCESS }
+        - { path: ^/anmelden$, roles: PUBLIC_ACCESS }
+        # Wer wissen will, wer die Anwendung betreibt und was sie mit seinen Daten tut,
+        # soll sich dafür nicht erst anmelden müssen.
+        - { path: ^/impressum$, roles: PUBLIC_ACCESS }
+        - { path: ^/datenschutz$, roles: PUBLIC_ACCESS }
+        # Die Anfrage nach den Passkey-Möglichkeiten und deren Antwort gehören zur
+        # Anmeldung und stehen deshalb offen. Wer keinen passenden Schlüssel hat, kommt
+        # damit nicht weiter — die Prüfung sitzt im Verfahren, nicht in der Zugriffsregel.
+        - { path: ^/anmelden/passkey, roles: PUBLIC_ACCESS }
+        # Die Wahl des Erscheinungsbildes hängt am Bildschirm, nicht am Konto — sie muss
+        # deshalb schon auf der Anmeldeseite wirken.
+        - { path: ^/erscheinungsbild/, roles: PUBLIC_ACCESS }
+        # Wer beim zweiten Faktor steht, ist noch nicht angemeldet. Er braucht genau diese
+        # eine Seite — und sonst keine.
+        - { path: ^/anmelden/zweiter-faktor$, roles: IS_AUTHENTICATED_2FA_IN_PROGRESS }
+        # Abbrechen muss möglich bleiben, sonst steckt ein halb angemeldetes Konto fest.
+        - { path: ^/abmelden$, roles: PUBLIC_ACCESS }
+        # Die Schnittstelle verlangt ein gültiges Token. Welcher Umfang wofür reicht,
+        # entscheidet der einzelne Endpunkt — hier steht nur, dass es überhaupt eines
+        # braucht.
+        - { path: ^/api/, roles: ROLE_API }
+        - { path: ^/, roles: ROLE_USER }
+
+when@test:
+    security:
+        password_hashers:
+            # Kennwort-Hashes sind mit Absicht teuer. In der Testreihe ist das verschenkte
+            # Zeit, denn geprüft wird das Verfahren, nicht seine Kosten.
+            Symfony\Component\Security\Core\User\PasswordAuthenticatedUserInterface:
+                algorithm: auto
+                cost: 4
+                time_cost: 3
+                memory_cost: 10

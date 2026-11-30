@@ -1,0 +1,47 @@
+{#
+    Die Einheiten des gewählten Objekts.
+
+    Kacheln statt Stapel. Die Räume stehen auf der Seite ihrer Einheit; hier steht, wie
+    viele es sind und in welchem Gebäude die Einheit liegt. Die Zuordnung bleibt damit
+    sichtbar, ohne dass dreißig Raumzeilen dazwischenstehen.
+
+    property  Property
+    entries   list<{unit, rooms}> — rooms ist die Anzahl
+#}
+{% extends 'layout/app.html.twig' %}
+
+{% block title %}{{ 'structure.title'|trans }} · {{ 'app.name'|trans }}{% endblock %}
+
+{% block content %}
+    {{ include('layout/page-header.html.twig', {
+        title: 'structure.title'|trans,
+        lead: property.name,
+        action: { label: 'unit.new'|trans, href: path('unit_new') },
+    }) }}
+
+    {{ include('structure/_subnav.html.twig', {current: 'units'}) }}
+
+    {% if entries is empty %}
+        {{ include('components/empty-state.html.twig', {
+            title: 'unit.empty.title'|trans,
+            text: 'unit.empty.text'|trans,
+        }) }}
+    {% else %}
+        <div class="tiles">
+            {% for entry in entries %}
+                {{ include('components/tile.html.twig', {
+                    title: entry.unit.name,
+                    glyph: 'building',
+                    href: path('structure_unit', {id: entry.unit.id}),
+                    label: 'room.section'|trans,
+                    metric: entry.rooms,
+                    text: [
+                        entry.unit.building ? entry.unit.building.name : null,
+                        entry.unit.location,
+                    ]|filter(part => part)|join(' · '),
+                    badge: entry.unit.active ? null : 'structure.inactive'|trans,
+                }) }}
+            {% endfor %}
+        </div>
+    {% endif %}
+{% endblock %}

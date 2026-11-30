@@ -1,0 +1,144 @@
+{#
+    Ein Zeitplan in der Wochenansicht.
+
+    Als Zeichnung und nicht als gestapelte Kästen: Ein Umschaltpunkt, der über einen Stil am
+    Element positioniert wird, entzöge sich der Gestaltungslinie. Gezeichnet wird in einem
+    festen Raster; die Anzeige entscheidet über die Breite.
+
+    Ein Muster steht in jeder Spalte, für die es gilt — „Mo–Fr um 6 Uhr" fünfmal. Gezogen
+    wird nur senkrecht: Der Tag bleibt, weil ein Muster sonst beim Ziehen aufgetrennt
+    werden müsste. Ohne JavaScript bleibt die Zeichnung eine lesbare Zeichnung, und die
+    Uhrzeiten werden im Formular geändert.
+
+    schedule  HeatingSchedule
+    week      array<int, list<ScheduleEntry>>
+    hours     list<int>
+    upcoming  list<ForecastPoint>
+#}
+{% extends 'layout/app.html.twig' %}
+
+{% set weekdays = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'] %}
+
+{% block title %}{{ schedule.name }} · {{ 'app.name'|trans }}{% endblock %}
+
+{% block content %}
+    {{ include('layout/page-header.html.twig', {
+        title: schedule.name,
+        lead: schedule.scope|trans,
+        action: {href: path('schedule_edit', {id: schedule.id}), label: 'structure.edit'|trans},
+    }) }}
+
+    <div class="card">
+        <p class="hint">
+            {% if schedule.active %}
+                {{ 'schedule.running'|trans }}
+            {% else %}
+                {{ 'schedule.paused_help'|trans }}
+            {% endif %}
+        </p>
+
+        {% if schedule.lastAppliedAt %}
+            <p class="hint">
+                {{ 'schedule.last_applied'|trans({'%moment%': schedule.lastAppliedAt|local_datetime(schedule.property.timezone)}) }}
+            </p>
+        {% endif %}
+
+        {% if schedule.collisionNoticedAt %}
+            <p class="hint">
+                <span class="badge badge--warn">{{ 'schedule.collision'|trans }}</span>
+                {{ 'schedule.collision_help'|trans }}
+            </p>
+        {% endif %}
+
+        <div class="structure-actions">
+            <form method="post" action="{{ path('schedule_toggle', {id: schedule.id}) }}">
+                <input type="hidden" name="_token" value="{{ csrf_token('schedule_toggle') }}">
+                <button class="button button--secondary" type="submit">
+                    {{ schedule.active ? 'schedule.pause'|trans : 'schedule.resume'|trans }}
+                </button>
+            </form>
+
+            <form method="post" action="{{ path('schedule_remove', {id: schedule.id}) }}">
+                <input type="hidden" name="_token" value="{{ csrf_token('schedule_remove') }}">
+                <button class="button button--secondary" type="submit">{{ 'structure.remove'|trans }}</button>
+            </form>
+        </div>
+    </div>
+
+    <div class="card"
+         data-controller="schedule-week"
+         data-schedule-week-token-value="{{ csrf_token('schedule_entry_time') }}"
+         data-schedule-week-failed-value="{{ 'schedule.move_failed'|trans }}">
+        <p class="section-label">{{ 'schedule.week'|trans }}</p>
+
+        {% if schedule.entries is empty %}
+            <p class="hint">{{ 'schedule.no_points'|trans }}</p>
+        {% else %}
+            {# Raster: 20 Einheiten je Stunde, also eine je drei Minuten des Tages; sieben
+               Spalten zu 100 neben 40 für die Uhrzeiten, oben 20 für die Wochentage. #}
+            <svg class="schedule-week" viewBox="0 0 740 500" role="img"
+                 aria-label="{{ 'schedule.week_label'|trans }}"
+                 data-schedule-week-target="canvas">
+                {% for hour in hours %}
+                    <line class="schedule-week__rule" x1="40" x2="740" y1="{{ 20 + hour * 20 }}" y2="{{ 20 + hour * 20 }}"></line>
+                    <text class="schedule-week__hour" x="0" y="{{ 24 + hour * 20 }}">{{ '%02d:00'|format(hour) }}</text>
+                {% endfor %}
+
+                {% for weekday in 1..7 %}
+                    <text class="schedule-week__day" x="{{ 44 + (weekday - 1) * 100 }}" y="12">
+                        {{ ('schedule.day.' ~ weekdays[weekday - 1])|trans }}
+                    </text>
+
+                    {% for entry in week[weekday] %}
+                        <g class="schedule-week__point"
+                           data-schedule-week-target="point"
+                           data-url="{{ path('schedule_entry_time', {id: schedule.id, entry: entry.id}) }}"
+                           data-minute="{{ entry.minuteOfDay }}"
+                           data-action="pointerdown->schedule-week#start">
+                            <rect class="schedule-week__body"
+                                  x="{{ 43 + (weekday - 1) * 100 }}" y="{{ (12 + entry.minuteOfDay / 3)|round(2) }}"
+                                  width="94" height="16" rx="3"></rect>
+                            <text class="schedule-week__caption"
+                                  x="{{ 48 + (weekday - 1) * 100 }}" y="{{ (24 + entry.minuteOfDay / 3)|round(2) }}">
+                                {{ entry.time }} · {{ entry.celsius|temperature }}
+                            </text>
+                            <title>{{ entry.days.label|trans }} · {{ entry.time }} · {{ entry.celsius|temperature }}</title>
+                        </g>
+                    {% endfor %}
+                {% endfor %}
+            </svg>
+
+            <p class="hint" role="status" data-schedule-week-target="status"></p>
+            <p class="hint">{{ 'schedule.drag_hint'|trans }}</p>
+        {% endif %}
+
+        <dl class="detail-rows">
+            {% for entry in schedule.entries %}
+                <dt>{{ entry.days.label|trans }}</dt>
+                <dd>{{ entry.time }} · {{ entry.celsius|temperature }}</dd>
+            {% endfor %}
+        </dl>
+    </div>
+
+    <div class="card">
+        <p class="section-label">{{ 'schedule.upcoming'|trans }}</p>
+
+        {% if upcoming is empty %}
+            <p class="hint">{{ 'schedule.upcoming_none'|trans }}</p>
+        {% else %}
+            <ul class="list">
+                {% for point in upcoming %}
+                    <li>
+                        {{ point.moment|local_datetime(schedule.property.timezone) }} ·
+                        {{ point.celsius|temperature }}
+                        {% if point.isOverruled %}
+                            <span class="badge badge--warn">{{ 'schedule.overruled'|trans }}</span>
+                        {% else %}
+                            <span class="hint">{{ point.devices|map(d => d.name)|join(', ') }}</span>
+                        {% endif %}
+                    </li>
+                {% endfor %}
+            </ul>
+        {% endif %}
+    </div>
+{% endblock %}

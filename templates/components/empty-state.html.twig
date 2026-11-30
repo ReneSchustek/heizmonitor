@@ -1,0 +1,24 @@
+{#
+    Leerzustand.
+
+    Er unterscheidet „nichts vorhanden" von „nichts gefunden". Das sind zwei Lagen und
+    brauchen zwei Sätze — im zweiten Fall gehört ein Weg zurück dazu. Eine leere Fläche
+    ohne Erklärung sieht dagegen aus wie ein Fehler.
+
+    filtered  Ob gerade gesucht oder gefiltert wird.
+    title     Überschrift für den Fall „nichts vorhanden", bereits übersetzt.
+    text      Erklärung für den Fall „nichts vorhanden", bereits übersetzt.
+    reset     Adresse ohne Suche und Filter. Nur im Fall „nichts gefunden" gebraucht.
+#}
+<div class="empty-state">
+    {% if filtered|default(false) %}
+        <p class="empty-state__title">{{ 'empty.nothing_found.title'|trans }}</p>
+        <p class="empty-state__text">{{ 'empty.nothing_found.text'|trans }}</p>
+        {% if reset|default(null) %}
+            <a class="button button--secondary" href="{{ reset }}">{{ 'empty.reset_search'|trans }}</a>
+        {% endif %}
+    {% else %}
+        <p class="empty-state__title">{{ title }}</p>
+        <p class="empty-state__text">{{ text }}</p>
+    {% endif %}
+</div>

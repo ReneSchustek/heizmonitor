@@ -1,0 +1,66 @@
+{#
+    Das Impressum.
+
+    Ohne eingetragenen Betreiber bleibt die Seite leer und sagt, was fehlt. Ein halb
+    gefülltes Impressum sieht aus wie eine Angabe und ist keine.
+
+    operator  LegalOperator
+#}
+{% extends 'layout/plain.html.twig' %}
+
+{% block title %}{{ 'legal.notice.title'|trans }} · {{ 'app.name'|trans }}{% endblock %}
+
+{% block content %}
+    {{ include('layout/page-header.html.twig', {
+        title: 'legal.notice.title'|trans,
+        lead: 'legal.notice.lead'|trans,
+    }) }}
+
+    {% if not operator.isKnown %}
+        {{ include('components/empty-state.html.twig', {
+            title: 'legal.notice.missing.title'|trans,
+            text: 'legal.notice.missing.text'|trans,
+        }) }}
+    {% else %}
+        <div class="card">
+            <p class="section-label">{{ 'legal.notice.operator'|trans }}</p>
+            <p>
+                {% for line in operator.addressLines %}
+                    {{ line }}{% if not loop.last %}<br>{% endif %}
+                {% endfor %}
+            </p>
+
+            {% if operator.email %}
+                <p>
+                    {{ 'legal.notice.contact'|trans }}
+                    <a href="mailto:{{ operator.email }}">{{ operator.email }}</a>
+                </p>
+            {% endif %}
+
+            {% if not operator.isComplete %}
+                {# Was fehlt, steht dabei — der Betreiber soll es sehen, bevor es jemand
+                   anderes vermisst. #}
+                <p class="badge badge--warn">{{ 'legal.notice.incomplete'|trans }}</p>
+            {% endif %}
+        </div>
+    {% endif %}
+
+    <div class="card">
+        <p class="section-label">{{ 'legal.notice.disclaimer.title'|trans }}</p>
+        <ul class="list">
+            <li>{{ 'legal.notice.disclaimer.accuracy'|trans }}</li>
+            <li>{{ 'legal.notice.disclaimer.responsibility'|trans }}</li>
+            <li>{{ 'legal.notice.disclaimer.availability'|trans }}</li>
+            <li>{{ 'legal.notice.disclaimer.billing'|trans }}</li>
+        </ul>
+    </div>
+
+    <div class="card">
+        <p class="section-label">{{ 'legal.notice.software.title'|trans }}</p>
+        <p>{{ 'legal.notice.software.text'|trans({'%version%': app_version}) }}</p>
+
+        {% if source_url() %}
+            <p><a href="{{ source_url() }}" rel="noopener noreferrer">{{ 'layout.footer.source'|trans }}</a></p>
+        {% endif %}
+    </div>
+{% endblock %}

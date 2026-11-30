@@ -1,0 +1,27 @@
+{#
+    Die Seiten einer Abrechnungsperiode.
+
+    Die Prognose steht nur bei einer laufenden Periode. Eine abgeschlossene Periode
+    braucht keine Hochrechnung — ihr Ergebnis steht fest, und ein Menüpunkt, der auf eine
+    Zahl ohne Bedeutung führt, verspricht etwas, das die Anwendung nicht hält.
+
+    period   BillingPeriod
+    current  'show', 'costs', 'consumption' oder 'readings'
+#}
+{% set entries = [
+    { href: path('billing_period_show', {id: period.id}), label: 'billing.section.overview'|trans, current: current == 'show' },
+    { href: path('billing_costs', {id: period.id}), label: 'billing.cost.title'|trans, current: current == 'costs' },
+    { href: path('billing_consumption', {id: period.id}), label: 'billing.consumption.title'|trans, current: current == 'consumption' },
+    { href: path('meter_readings', {period: period.id}), label: 'meter.reading.title'|trans, current: current == 'readings' },
+] %}
+
+{% if not period.isClosed %}
+    {% set entries = entries|merge([
+        { href: path('forecast_period', {id: period.id}), label: 'forecast.title'|trans, current: false },
+    ]) %}
+{% endif %}
+
+{{ include('components/subnav.html.twig', {
+    label: 'billing.sections'|trans,
+    entries: entries,
+}) }}

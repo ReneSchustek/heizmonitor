@@ -1,0 +1,21 @@
+{#
+    Die Kacheln aller aktiven Räume.
+
+    Eigene Vorlage, weil sie zweimal gebraucht wird: beim Aufbau der Seite und beim
+    Aktualisieren ohne Neuladen. Zwei Fassungen desselben Ausschnitts liefen nach der
+    ersten Änderung auseinander.
+
+    tiles  list<RoomTile>
+#}
+{% if tiles is empty %}
+    {{ include('components/empty-state.html.twig', {
+        title: 'dashboard.empty.title'|trans,
+        text: 'dashboard.empty.text'|trans,
+    }) }}
+{% else %}
+    <div class="tiles">
+        {% for tile in tiles %}
+            {{ include('dashboard/_room-tile.html.twig', {tile: tile}) }}
+        {% endfor %}
+    </div>
+{% endif %}

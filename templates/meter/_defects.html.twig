@@ -1,0 +1,27 @@
+{#
+    Die Widersprüche einer Gerätekette.
+
+    Gemeldet, nicht gerichtet. Welche der beiden Angaben falsch ist — Ausbautag oder
+    Einbautag —, weiß nur, wer die Abrechnung vor sich hat.
+
+    Vermutet steht als vermutet da. Eine Lücke zwischen zwei Geräten, die niemand als
+    Wechsel eingetragen hat, kann ein Wechsel gewesen sein oder zwei unabhängige Heizkörper.
+
+    defects  list<ChainDefect>
+#}
+{% for defect in defects %}
+    <p class="notice notice--warn">
+        <strong>{{ defect.kind.label|trans }}</strong>
+        <span class="key">{{ defect.earlier.number }}</span> → <span class="key">{{ defect.later.number }}</span>
+
+        {% if defect.days is not null %}
+            {{ 'meter.chain.days'|trans({'%count%': defect.days}) }}
+        {% else %}
+            {{ 'meter.chain.open_range'|trans }}
+        {% endif %}
+
+        {% if not defect.documented %}
+            <span class="badge">{{ 'meter.chain.assumed'|trans }}</span>
+        {% endif %}
+    </p>
+{% endfor %}

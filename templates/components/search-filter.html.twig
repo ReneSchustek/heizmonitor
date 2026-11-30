@@ -1,0 +1,71 @@
+{#
+    Suchfeld links, Filterchips rechts, darunter die aktiven Filter — die Anordnung der
+    Linie. Wer sie umstellt, nimmt die Wiedererkennung weg, um die es hier geht.
+
+    Ohne JavaScript bleibt das Feld ein Formular: Enter sucht. Der Platzhalter sagt, was
+    durchsucht wird, und ist zugleich die Beschriftung für die Sprachausgabe.
+
+    Die Filter sind Verweise, keine Aufklappliste: Was gewählt ist, sieht man ohne zu
+    klicken, und der Zustand steht dadurch in der Adresse — er übersteht den Weg in eine
+    Detailansicht und zurück.
+
+    route        Route dieser Liste.
+    params       Die übrigen Werte der Adresse, die beim Suchen erhalten bleiben.
+    search       Der aktuelle Suchbegriff.
+    placeholder  Was durchsucht wird, im Klartext und bereits übersetzt.
+    filters      [{value, label, active}] — leer lassen, wenn es nichts zu filtern gibt.
+    filterKey    Name des Filters in der Adresse.
+    active       [{label, key}] — was gerade wirkt und unter welchem Namen.
+#}
+{% set params = params|default({}) %}
+{% set filterKey = filterKey|default('state') %}
+
+<div class="searchbar">
+    <form class="searchbox" method="get" action="{{ path(route) }}" role="search">
+        {% for key, value in params %}
+            {% if key not in ['search', 'page'] %}
+                <input type="hidden" name="{{ key }}" value="{{ value }}">
+            {% endif %}
+        {% endfor %}
+
+        <span class="searchbox__icon" aria-hidden="true">&#128269;</span>
+        <input class="searchbox__input" type="search" name="search"
+               value="{{ search|default('') }}"
+               placeholder="{{ placeholder }}"
+               aria-label="{{ placeholder }}">
+
+        {% if search|default('') is not empty %}
+            <a class="searchbox__clear"
+               href="{{ path(route, params|merge({search: null, page: null})) }}"
+               aria-label="{{ 'empty.reset_search'|trans }}">&times;</a>
+        {% endif %}
+    </form>
+
+    {% if filters|default([]) is not empty %}
+        <div class="filterbar" role="group" aria-label="{{ 'filter.label'|trans }}">
+            {% for filter in filters %}
+                <a class="chip{{ filter.active ? ' chip--active' : '' }}"
+                   href="{{ path(route, params|merge({(filterKey): filter.value, page: null})) }}"
+                   {%- if filter.active %} aria-current="true"{% endif %}>
+                    {% if filter.active %}<span aria-hidden="true">✔</span>{% endif %}
+                    <span>{{ filter.label }}</span>
+                </a>
+            {% endfor %}
+        </div>
+    {% endif %}
+</div>
+
+{# Ein Filter, der wirkt, aber nicht zu sehen ist, sieht aus wie fehlende Daten. #}
+{% if active|default([]) is not empty %}
+    <div class="active-filters">
+        <span>{{ 'filter.active'|trans }}</span>
+        {% for entry in active %}
+            <a class="chip chip--removable"
+               href="{{ path(route, params|merge({(entry.key): null, page: null})) }}">
+                <span>{{ entry.label }}</span>
+                <span class="chip__remove" aria-hidden="true">&times;</span>
+                <span class="visually-hidden">{{ 'filter.remove'|trans }}</span>
+            </a>
+        {% endfor %}
+    </div>
+{% endif %}

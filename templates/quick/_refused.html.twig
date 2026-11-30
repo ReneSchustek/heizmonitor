@@ -1,0 +1,15 @@
+{#
+    Eine Schnellaktion, die nicht zustande kam.
+
+    Sie sagt warum. Ein stilles Schließen der Überlagerung sähe aus wie ein Erfolg.
+
+    reason  Übersetzungsschlüssel des Grundes
+#}
+<p class="section-label">{{ 'control.preview_title'|trans }}</p>
+
+<p class="badge badge--warn">{{ 'quick.refused'|trans }}</p>
+<p>{{ reason|trans({'%device%': '', '%capability%': ''}) }}</p>
+
+<button class="button button--secondary" type="button" data-action="quick-action#close">
+    {{ 'quick.close'|trans }}
+</button>

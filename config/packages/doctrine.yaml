@@ -1,0 +1,53 @@
+doctrine:
+    dbal:
+        url: '%env(resolve:DATABASE_URL)%'
+
+        # Die Serverfassung steht in DATABASE_URL (serverVersion), nicht hier.
+
+        profiling_collect_backtrace: '%kernel.debug%'
+    orm:
+        validate_xml_mapping: true
+        naming_strategy: doctrine.orm.naming_strategy.underscore
+        identity_generation_preferences:
+            Doctrine\DBAL\Platforms\PostgreSQLPlatform: identity
+        auto_mapping: true
+        mappings:
+            App:
+                type: attribute
+                is_bundle: false
+                dir: '%kernel.project_dir%/src/Entity'
+                prefix: 'App\Entity'
+
+            # Eingebettete Wertobjekte — Herkunft eines Werts, verdichtete Kennzahlen. Sie
+            # sind keine Entitäten und stehen deshalb nicht unter `Entity`; abgebildet
+            # werden müssen sie trotzdem, sonst findet Doctrine sie nicht.
+            AppValueObject:
+                type: attribute
+                is_bundle: false
+                dir: '%kernel.project_dir%/src/ValueObject'
+                prefix: 'App\ValueObject'
+
+when@test:
+    doctrine:
+        dbal:
+            # Ein paralleler Testlauf setzt TEST_TOKEN; so bekommt jeder Prozess seine eigene
+            # Datenbank.
+            dbname_suffix: '_test%env(default::TEST_TOKEN)%'
+
+when@prod:
+    doctrine:
+        orm:
+            query_cache_driver:
+                type: pool
+                pool: doctrine.system_cache_pool
+            result_cache_driver:
+                type: pool
+                pool: doctrine.result_cache_pool
+
+    framework:
+        cache:
+            pools:
+                doctrine.result_cache_pool:
+                    adapter: cache.app
+                doctrine.system_cache_pool:
+                    adapter: cache.system

@@ -1,0 +1,44 @@
+{#
+    Die Heizintervalle des gewählten Zeitraums.
+
+    intervals  list<HeatingInterval>
+#}
+<div class="card">
+    <p class="section-label">{{ 'room_detail.intervals'|trans }}</p>
+
+    {% if intervals is empty %}
+        <p class="hint">{{ 'heating.no_intervals'|trans }}</p>
+    {% else %}
+        <div class="table-scroll">
+            <table>
+                <thead>
+                    <tr>
+                        <th scope="col">{{ 'heating.column.start'|trans }}</th>
+                        <th scope="col">{{ 'heating.column.end'|trans }}</th>
+                        <th scope="col">{{ 'heating.column.duration'|trans }}</th>
+                        <th scope="col">{{ 'heating.column.device'|trans }}</th>
+                        <th scope="col">{{ 'heating.column.stage'|trans }}</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for interval in intervals %}
+                        <tr>
+                            <td>{{ interval.startedAt|local_datetime }}</td>
+                            <td>{{ interval.endedAt ? interval.endedAt|local_datetime : 'heating.running'|trans }}</td>
+                            <td>
+                                {% if interval.seconds is not null %}
+                                    {{ 'heating.duration'|trans({'%hours%': (interval.seconds // 3600), '%minutes%': (interval.seconds % 3600) // 60}) }}
+                                {% endif %}
+                                {% if interval.interrupted %}
+                                    <span class="badge badge--warn">{{ 'heating.interrupted'|trans }}</span>
+                                {% endif %}
+                            </td>
+                            <td>{{ interval.device.name }}</td>
+                            <td><span class="badge">{{ interval.stage.label|trans }}</span></td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% endif %}
+</div>

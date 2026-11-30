@@ -1,0 +1,72 @@
+{#
+    Die Kostenarten einer Periode mit ihrem Anteil.
+
+    Balken statt Kreis: Anteile nebeneinander lassen sich vergleichen, Kreissegmente nicht.
+    Gezeichnet in einem festen Raster, damit kein Stil am Element entsteht.
+
+    breakdown  CostBreakdown
+#}
+<div class="card">
+    <p class="section-label">{{ 'cost.breakdown_title'|trans }}</p>
+
+    {% if breakdown.isEmpty %}
+        <p class="hint">{{ 'billing.cost.none'|trans }}</p>
+    {% else %}
+        <dl class="detail-rows">
+            <dt>{{ 'billing.cost_kind.base'|trans }}</dt>
+            <dd>{{ breakdown.baseCosts|money }}</dd>
+
+            <dt>{{ 'billing.cost_kind.consumption'|trans }}</dt>
+            <dd>{{ breakdown.consumptionCosts|money }}</dd>
+
+            <dt>{{ 'billing.cost_kind.other'|trans }}</dt>
+            <dd>{{ breakdown.otherCosts|money }}</dd>
+
+            <dt>{{ 'billing.column.costs'|trans }}</dt>
+            <dd>{{ breakdown.balance.costs|money }}</dd>
+
+            <dt>{{ 'billing.column.payments'|trans }}</dt>
+            <dd>
+                {{ breakdown.balance.payments.total|money }}
+                <span class="hint">{{ 'billing.payment.months'|trans({'%count%': breakdown.balance.payments.months}) }}</span>
+            </dd>
+
+            <dt>{{ 'billing.column.balance'|trans }}</dt>
+            <dd>
+                {{ breakdown.balance.balance|money }}
+                {# Das Wort neben dem Vorzeichen: „−184,25 €" liest sich je nach Konvention
+                   als Nachzahlung oder als Guthaben. #}
+                <span class="badge">{{ breakdown.balanceLabel|trans }}</span>
+            </dd>
+        </dl>
+
+        <div class="table-scroll">
+            <table>
+                <thead>
+                    <tr>
+                        <th scope="col">{{ 'billing.cost.category'|trans }}</th>
+                        <th scope="col">{{ 'billing.category.kind'|trans }}</th>
+                        <th scope="col">{{ 'billing.cost.amount'|trans }}</th>
+                        <th scope="col">{{ 'cost.share'|trans }}</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for share in breakdown.shares %}
+                        <tr>
+                            <td>{{ share.name }}</td>
+                            <td>{{ share.kind.label|trans }}</td>
+                            <td>{{ share.amount|money }}</td>
+                            <td>
+                                {{ 'divergence.percent'|trans({'%value%': share.percent|number_format(1, ',', '.')}) }}
+                                <svg class="chart chart--bar" viewBox="0 0 100 8" preserveAspectRatio="none" role="img"
+                                     aria-label="{{ 'cost.share'|trans }}">
+                                    <rect class="chart__bar" x="0" y="1" height="6" width="{{ share.percent|round(2) }}"></rect>
+                                </svg>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% endif %}
+</div>

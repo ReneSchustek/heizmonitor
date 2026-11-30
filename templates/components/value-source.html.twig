@@ -1,0 +1,27 @@
+{#
+    Herkunft eines Werts — dezent, aber immer erreichbar.
+
+    Sie steht neben dem Wert und nicht in einer Fußnote: Wer wissen will, woher eine Zahl
+    kommt, will es an der Zahl wissen. Eine Hochrechnung trägt zusätzlich eine Marke, damit
+    sie sich von einer Messung unterscheidet, ohne dass jemand hinsehen muss.
+
+    source  ValueSource
+#}
+<span class="source">
+    <span class="source__origin">{{ ('value_source.origin.' ~ source.origin.value)|trans }}</span>
+    <span class="source__reference">{{ source.reference }}</span>
+    <span class="source__moment">{{ source.recordedAt|local_datetime }}</span>
+
+    {% if source.isForecast %}
+        <span class="badge badge--warn">{{ 'value_source.forecast'|trans }}</span>
+    {% endif %}
+
+    {% if source.corrected %}
+        <span class="badge badge--warn">{{ 'value_source.corrected'|trans }}</span>
+        {% if source.originalValue is not null %}
+            <span class="source__original">
+                {{ 'value_source.originally'|trans }} <span class="key">{{ source.originalValue }}</span>
+            </span>
+        {% endif %}
+    {% endif %}
+</span>

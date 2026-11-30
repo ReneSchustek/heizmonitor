@@ -1,0 +1,118 @@
+{#
+    Sicherung, Wiederherstellung und vollständige Löschung.
+
+    Nichts davon geschieht mit einem Klick. Die Wiederherstellung zeigt erst, was sie
+    überschriebe; die Löschung verlangt den Namen des Objekts.
+
+    backups    list<string>
+    purgeable  array<string, int>
+    property   Property oder leer
+#}
+{% extends 'layout/app.html.twig' %}
+
+{% block title %}{{ 'backup.title'|trans }} · {{ 'app.name'|trans }}{% endblock %}
+
+{% block content %}
+    {{ include('layout/page-header.html.twig', {
+        title: 'backup.title'|trans,
+        lead: 'backup.lead'|trans,
+    }) }}
+
+    <div class="card">
+        <p class="section-label">{{ 'backup.create'|trans }}</p>
+        <p>{{ 'backup.explanation'|trans }}</p>
+
+        <form method="post" action="{{ path('backup_create') }}">
+            <input type="hidden" name="_token" value="{{ csrf_token('backup_create') }}">
+            <label for="umfang">{{ 'backup.scope_label'|trans }}</label>
+            <select id="umfang" name="umfang">
+                <option value="voll">{{ 'backup.scope.voll'|trans }}</option>
+                <option value="ohne-messwerte">{{ 'backup.scope.ohne-messwerte'|trans }}</option>
+            </select>
+            <div class="structure-actions">
+                <button class="button" type="submit">{{ 'backup.create'|trans }}</button>
+            </div>
+        </form>
+
+        <p class="hint">{{ 'backup.secret_note'|trans }}</p>
+        <p class="hint">{{ 'backup.seal_note'|trans }}</p>
+    </div>
+
+    <div class="card">
+        <p class="section-label">{{ 'backup.existing'|trans }}</p>
+
+        {% if backups is empty %}
+            {{ include('components/empty-state.html.twig', {
+                title: 'backup.empty.title'|trans,
+                text: 'backup.empty.text'|trans,
+            }) }}
+        {% else %}
+            <div class="table-scroll">
+                <table>
+                    <thead>
+                        <tr>
+                            <th scope="col">{{ 'backup.column.file'|trans }}</th>
+                            <th scope="col">{{ 'structure.actions'|trans }}</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for backup in backups %}
+                            {% set name = backup.name %}
+                            <tr>
+                                <td>
+                                    <code>{{ name }}</code>
+                                    {% if backup.sealed %}
+                                        <span class="badge badge--neutral">{{ 'backup.sealed'|trans }}</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    <div class="structure-actions">
+                                        <a class="button button--secondary" href="{{ path('backup_download', {name: name}) }}">
+                                            {{ 'backup.download'|trans }}
+                                        </a>
+                                        <a class="button button--secondary" href="{{ path('backup_preview', {name: name}) }}">
+                                            {{ 'backup.restore'|trans }}
+                                        </a>
+
+                                        <form method="post" action="{{ path('backup_remove', {name: name}) }}">
+                                            <input type="hidden" name="_token" value="{{ csrf_token('backup_remove') }}">
+                                            <button class="button button--secondary" type="submit">
+                                                {{ 'structure.remove'|trans }}
+                                            </button>
+                                        </form>
+                                    </div>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% endif %}
+    </div>
+
+    <div class="card">
+        <p class="section-label">{{ 'backup.purge_title'|trans }}</p>
+        <p class="notice notice--error">{{ 'backup.purge_warning'|trans }}</p>
+
+        <dl class="detail-rows">
+            <dt>{{ 'backup.purge_rows'|trans }}</dt>
+            <dd>{{ purgeable|reduce((sum, rows) => sum + rows, 0) }}</dd>
+
+            <dt>{{ 'backup.purge_tables'|trans }}</dt>
+            <dd>{{ purgeable|length }}</dd>
+        </dl>
+
+        {% if property %}
+            <form method="post" action="{{ path('backup_purge') }}">
+                <input type="hidden" name="_token" value="{{ csrf_token('backup_purge') }}">
+                <label for="name">{{ 'backup.purge_confirm'|trans({'%name%': property.name}) }}</label>
+                <input type="text" id="name" name="name" autocomplete="off" required>
+                <div class="structure-actions">
+                    <button class="button button--secondary" type="submit">{{ 'backup.purge'|trans }}</button>
+                </div>
+            </form>
+        {% else %}
+            <p class="hint">{{ 'backup.purge_nothing'|trans }}</p>
+        {% endif %}
+    </div>
+{% endblock %}

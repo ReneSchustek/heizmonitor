@@ -1,0 +1,28 @@
+{#
+    Die Abrechnungsprüfung einer Periode.
+
+    period  BillingPeriod
+    report  ReviewReport
+#}
+{% extends 'layout/app.html.twig' %}
+
+{% block title %}{{ 'review.title'|trans }} · {{ period.name }} · {{ 'app.name'|trans }}{% endblock %}
+
+{% block content %}
+    {{ include('layout/page-header.html.twig', {
+        title: 'review.title'|trans,
+        lead: period.name ~ ' · ' ~ period.unit.name,
+    }) }}
+
+    {{ include('review/_report-body.html.twig', {report: report}) }}
+
+    <div class="card">
+        <div class="structure-actions">
+            <a class="button" href="{{ path('review_report', {id: period.id}) }}">{{ 'divergence.print'|trans }}</a>
+            <a class="button button--secondary" href="{{ path('review') }}">{{ 'divergence.back'|trans }}</a>
+            <a class="button button--secondary" href="{{ path('billing_period_show', {id: period.id}) }}">
+                {{ 'review.to_period'|trans }}
+            </a>
+        </div>
+    </div>
+{% endblock %}

@@ -1,0 +1,29 @@
+{#
+    Was zu sehen ist, solange kein Objekt angelegt ist.
+
+    Eine Vorlage für alle Seiten, die ohne Objekt nichts anzeigen können: Der Weg heraus ist
+    überall derselbe, und drei Kopien liefen nach der ersten Änderung auseinander.
+
+    heading  Übersetzungsschlüssel der Überschrift; ohne Angabe die der Struktur
+#}
+{% extends 'layout/app.html.twig' %}
+
+{% set heading = heading|default('structure.title') %}
+
+{% block title %}{{ heading|trans }} · {{ 'app.name'|trans }}{% endblock %}
+
+{% block content %}
+    {{ include('layout/page-header.html.twig', {
+        title: heading|trans,
+        lead: 'structure.lead'|trans,
+    }) }}
+
+    {{ include('components/empty-state.html.twig', {
+        title: 'structure.no_property.title'|trans,
+        text: 'structure.no_property.text'|trans,
+    }) }}
+
+    <div class="card">
+        <a class="button" href="{{ path('property_new') }}">{{ 'property.new'|trans }}</a>
+    </div>
+{% endblock %}

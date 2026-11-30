@@ -1,0 +1,93 @@
+name: Fehlerbericht
+description: Etwas verhält sich anders, als es soll
+labels: ["fehler"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Danke, dass Sie sich die Zeit nehmen.
+
+        **Eine Sicherheitslücke gehört nicht hierher** — sie ist ab der ersten Sekunde
+        öffentlich lesbar. Der vertrauliche Weg steht in
+        [SECURITY.md](../blob/main/SECURITY.md).
+
+  - type: input
+    id: version
+    attributes:
+      label: Fassung
+      description: Steht in der Fußzeile der Anwendung und unter Betrieb.
+      placeholder: "0.1.0"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: setup
+    attributes:
+      label: Betriebsart
+      options:
+        - Mitgelieferter Docker-Stapel
+        - Eigene Installation ohne Docker
+        - Entwicklungsumgebung
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: Was sollte passieren?
+    validations:
+      required: true
+
+  - type: textarea
+    id: actual
+    attributes:
+      label: Was ist stattdessen passiert?
+      description: Wenn eine Meldung erschien, bitte im Wortlaut.
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: Weg dorthin
+      description: So knapp wie möglich, so vollständig wie nötig.
+      placeholder: |
+        1. Anmelden
+        2. Auf Abrechnung → Perioden
+        3. …
+    validations:
+      required: true
+
+  - type: textarea
+    id: log
+    attributes:
+      label: Auszug aus dem Protokoll
+      description: >-
+        Aus `var/log/` beziehungsweise `docker compose logs app`. Nur die Zeilen um den
+        Fehler herum.
+      render: text
+
+  - type: textarea
+    id: environment
+    attributes:
+      label: Umgebung
+      description: Alles, was für diesen Fehler eine Rolle spielen könnte.
+      placeholder: |
+        PHP: 8.5.2
+        PostgreSQL: 17.4
+        Reverse Proxy: nginx
+        Gerät: FRITZ!DECT 301
+        Browser: Firefox 141
+
+  - type: checkboxes
+    id: confirmations
+    attributes:
+      label: Vor dem Absenden
+      options:
+        - label: >-
+            Der Fehler zeigt sich in der jüngsten Fassung.
+          required: true
+        - label: >-
+            In diesem Bericht stehen keine echten personenbezogenen Daten — keine
+            Anschrift, keine Gerätekennung, keine Zugangsdaten, keine echte Abrechnung.
+          required: true

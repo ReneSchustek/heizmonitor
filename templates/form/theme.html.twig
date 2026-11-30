@@ -1,0 +1,105 @@
+{#
+    Die Formularlinie.
+
+    Ein Fehler muss aussehen wie ein Fehler. Die Vorgabe des Rahmenwerks setzt die
+    Meldung als farblose Aufzählung über das Feld — sie liest sich wie ein weiterer Hinweis
+    und wird übersehen. Hier steht sie unter dem Feld, in der Fehlerfarbe, mit Zeichen, und
+    das Feld selbst trägt `aria-invalid`.
+
+    Die Meldung hängt am Feld, nicht daneben. `aria-describedby` verbindet beide, damit
+    eine Sprachausgabe sie beim Betreten des Feldes vorliest und nicht erst am Ende.
+
+    Eine Auswahl zum Ankreuzen ist ein Raster aus Pillen. Die Vorgabe setzt Kästchen und
+    Beschriftung als Geschwister untereinander; auf breitem Schirm verliert sich die Liste,
+    auf schmalem wird sie endlos. Die Pille umschließt ihr Kästchen, das Raster bricht um,
+    und die Gruppe trägt ihre Überschrift als `legend` — so liest eine Sprachausgabe sie vor.
+#}
+{% extends 'form_div_layout.html.twig' %}
+
+{% block form_row %}
+    <div class="form-row{{ errors|length > 0 ? ' form-row--invalid' : '' }}">
+        {{- form_label(form) -}}
+        {{- form_widget(form) -}}
+        {{- form_errors(form) -}}
+        {{- form_help(form) -}}
+    </div>
+{% endblock %}
+
+{% block form_errors %}
+    {% if errors|length > 0 %}
+        {# `role="alert"` und nicht nur Farbe: Wer die Seite nicht sieht, erfährt sonst
+           nichts von der Meldung. #}
+        <div class="field-error" role="alert" id="{{ id }}_error">
+            {% for error in errors %}
+                <p>{{ icon('triangle-exclamation') }}{{ error.message }}</p>
+            {% endfor %}
+        </div>
+    {% endif %}
+{% endblock %}
+
+{% block widget_attributes %}
+    {%- if errors|length > 0 -%}
+        {% set attr = attr|merge({
+            'aria-invalid': 'true',
+            'aria-describedby': (attr['aria-describedby']|default('') ~ ' ' ~ id ~ '_error')|trim,
+        }) %}
+    {%- endif -%}
+    {{- parent() -}}
+{% endblock %}
+
+{% block widget_container_attributes %}
+    {%- if errors|length > 0 -%}
+        {% set attr = attr|merge({'aria-invalid': 'true'}) %}
+    {%- endif -%}
+    {{- parent() -}}
+{% endblock %}
+
+{% block choice_row %}
+    {# Ohne Wahlmöglichkeit keine Überschrift: Sie sähe aus, als fehle etwas. #}
+    {% if expanded and choices is empty %}
+    {% elseif expanded %}
+        <fieldset class="form-row choice-field{{ errors|length > 0 ? ' form-row--invalid' : '' }}">
+            {{- form_label(form, null, {element: 'legend', label_attr: {class: 'choice-field__legend'}}) -}}
+            {{- form_widget(form) -}}
+            {{- form_errors(form) -}}
+            {{- form_help(form) -}}
+        </fieldset>
+    {% else %}
+        {{- block('form_row') -}}
+    {% endif %}
+{% endblock %}
+
+{#
+    Eine lange, selten gebrauchte Auswahl steht zugeklappt. Offen ist sie, sobald etwas
+    darin gewählt oder falsch ist — sonst verschwände eine Wahl hinter einem Pfeil.
+#}
+{% block collapsible_choice_row %}
+    {% set chosen = form.children|filter(child => child.vars.checked)|length %}
+    <details class="form-row choice-field choice-field--collapsible{{ errors|length > 0 ? ' form-row--invalid' : '' }}"
+             data-controller="choice-count" data-action="change->choice-count#update"
+             data-choice-count-text-value="{{ 'form.chosen'|trans({'%count%': '%count%'}) }}"{{ chosen > 0 or errors|length > 0 ? ' open' : '' }}>
+        <summary class="choice-field__summary">
+            {{- form_label(form, null, {element: 'span', label_attr: {class: 'choice-field__legend'}}) -}}
+            <span class="badge" data-choice-count-target="count">{{ 'form.chosen'|trans({'%count%': chosen}) }}</span>
+        </summary>
+        {{- form_widget(form) -}}
+        {{- form_errors(form) -}}
+        {{- form_help(form) -}}
+    </details>
+{% endblock %}
+
+{% block choice_widget_expanded %}
+    {% set attr = attr|merge({class: (attr.class|default('') ~ ' choice-grid')|trim}) %}
+    <div {{ block('widget_container_attributes') }}>
+        {%- for child in form %}
+            {% set text = child.vars.label %}
+            {% if choice_translation_domain is not same as(false) %}
+                {% set text = text|trans(child.vars.label_translation_parameters, choice_translation_domain) %}
+            {% endif %}
+            <label class="choice-chip" for="{{ child.vars.id }}">
+                {{- form_widget(child) -}}
+                <span>{{ text }}</span>
+            </label>
+        {% endfor -%}
+    </div>
+{% endblock %}

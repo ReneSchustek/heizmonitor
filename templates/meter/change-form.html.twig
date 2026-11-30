@@ -1,0 +1,34 @@
+{#
+    Einen Gerätewechsel eintragen oder ändern.
+
+    Die Zeiträume der Geräte bleiben unberührt. Wer den Wechsel einträgt, sagt damit,
+    dass das eine Gerät das andere ersetzt hat — nicht, dass Ausbau- und Einbautag stimmen.
+    Passen sie nicht zusammen, meldet die Übersicht den Widerspruch.
+
+    form    Formular
+    change  DeviceHistory oder null
+    unit    Unit
+#}
+{% extends 'layout/app.html.twig' %}
+
+{% block title %}{{ 'meter.change.title'|trans }} · {{ 'app.name'|trans }}{% endblock %}
+
+{% block content %}
+    {{ include('layout/page-header.html.twig', {
+        title: change ? 'meter.change.edit'|trans : 'meter.change.new'|trans,
+        lead: unit.name,
+    }) }}
+
+    <div class="card">
+        <p class="hint">{{ 'meter.change.form_help'|trans }}</p>
+
+        {{ form_start(form) }}
+        {{ form_widget(form) }}
+
+        <div class="structure-actions">
+            <button class="button" type="submit">{{ 'structure.save'|trans }}</button>
+            <a class="button button--secondary" href="{{ path('meter_changes') }}">{{ 'structure.cancel'|trans }}</a>
+        </div>
+        {{ form_end(form) }}
+    </div>
+{% endblock %}

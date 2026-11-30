@@ -1,0 +1,110 @@
+{#
+    Die Geräte, die eine Auszeit betrifft — und ihre Vorschau.
+
+    Der gesicherte Vorzustand steht je Gerät dabei. Wo keiner gesichert werden konnte,
+    wird am Ende nichts zurückgestellt, statt zu raten. Das gehört an das Gerät und nicht
+    in eine Fußnote.
+
+    Die Vorschau steht nur, solange nichts gesetzt ist. Danach zeigte sie die Wirkung einer
+    Aktion, die längst gelaufen ist — und behauptete damit etwas über die Zukunft, das die
+    Gegenwart schon überholt hat.
+
+    override  TemporaryOverride
+    plan      ControlPlan oder null
+    devices   die aufgelösten Geräte
+#}
+{% extends 'layout/app.html.twig' %}
+
+{% block title %}{{ 'override.affected'|trans }} · {{ override.name }} · {{ 'app.name'|trans }}{% endblock %}
+
+{% block content %}
+    {{ include('layout/page-header.html.twig', {
+        title: 'override.affected'|trans,
+        lead: override.name,
+    }) }}
+
+    {{ include('override/_subnav.html.twig', {override: override, current: 'devices'}) }}
+
+    <div class="card">
+        <p class="section-label">{{ 'override.affected'|trans }}</p>
+
+        {% if override.affected is not empty %}
+            <div class="table-scroll">
+                <table>
+                    <thead>
+                        <tr>
+                            <th scope="col">{{ 'control.column.device'|trans }}</th>
+                            <th scope="col">{{ 'control.column.room'|trans }}</th>
+                            <th scope="col">{{ 'override.column.previous'|trans }}</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for affected in override.affected %}
+                            <tr>
+                                <td>{{ affected.device.name }}</td>
+                                <td>{{ affected.device.room ? affected.device.room.name : '' }}</td>
+                                <td>
+                                    {% if affected.secured %}
+                                        {{ affected.previousCelsius|temperature }}
+                                    {% else %}
+                                        {# Kein gesicherter Vorzustand: Hier wird am Ende
+                                           nichts zurückgestellt, statt zu raten. #}
+                                        <span class="badge badge--warn">{{ 'override.not_secured'|trans }}</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% elseif devices is empty %}
+            <p class="hint">{{ 'override.no_devices'|trans }}</p>
+        {% else %}
+            <ul class="list">
+                {% for device in devices %}
+                    <li>{{ device.name }}</li>
+                {% endfor %}
+            </ul>
+        {% endif %}
+    </div>
+
+    {% if plan is not null and not plan.isEmpty %}
+        <div class="card">
+            <p class="section-label">{{ 'control.preview_title'|trans }}</p>
+            <p class="hint">{{ 'override.preview_help'|trans }}</p>
+
+            <div class="table-scroll">
+                <table>
+                    <thead>
+                        <tr>
+                            <th scope="col">{{ 'control.column.device'|trans }}</th>
+                            <th scope="col">{{ 'control.column.current'|trans }}</th>
+                            <th scope="col">{{ 'control.column.planned'|trans }}</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for change in plan.changes %}
+                            <tr>
+                                <td>{{ change.device.name }}</td>
+                                <td>{{ change.current|temperature }}</td>
+                                <td>{{ change.target.value|temperature }}</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+
+            {% if plan.excluded is not empty %}
+                <p class="section-label">{{ 'control.excluded'|trans }}</p>
+                <ul class="list">
+                    {% for entry in plan.excluded %}
+                        <li>
+                            <strong>{{ entry.device.name }}</strong>
+                            <span class="hint">{{ entry.reason|trans({'%device%': entry.device.name, '%capability%': ''}) }}</span>
+                        </li>
+                    {% endfor %}
+                </ul>
+            {% endif %}
+        </div>
+    {% endif %}
+{% endblock %}

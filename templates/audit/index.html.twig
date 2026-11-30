@@ -1,0 +1,99 @@
+{% extends 'layout/app.html.twig' %}
+
+{% block title %}{{ 'audit.title'|trans }} · {{ 'app.name'|trans }}{% endblock %}
+
+{% block content %}
+    {{ include('layout/page-header.html.twig', {
+        title: 'audit.title'|trans,
+        lead: 'audit.lead'|trans,
+    }) }}
+
+    <form class="card" method="get" action="{{ path('audit_log') }}">
+        <label for="audit-from">{{ 'audit.filter.from'|trans }}</label>
+        <input type="date" id="audit-from" name="von" value="{{ filter.from ? filter.from|date('Y-m-d') : '' }}">
+
+        <label for="audit-until">{{ 'audit.filter.until'|trans }}</label>
+        <input type="date" id="audit-until" name="bis" value="{{ filter.until ? filter.until|date('Y-m-d') : '' }}">
+
+        <label for="audit-actor">{{ 'audit.filter.actor'|trans }}</label>
+        <select id="audit-actor" name="konto">
+            <option value="">{{ 'audit.filter.any'|trans }}</option>
+            {% for actor in actors %}
+                <option value="{{ actor }}"{{ filter.actor == actor ? ' selected' : '' }}>{{ actor }}</option>
+            {% endfor %}
+        </select>
+
+        <label for="audit-subject">{{ 'audit.filter.subject'|trans }}</label>
+        <select id="audit-subject" name="art">
+            <option value="">{{ 'audit.filter.any'|trans }}</option>
+            {% for type in subject_types %}
+                <option value="{{ type }}"{{ filter.subjectType == type ? ' selected' : '' }}>
+                    {{ ('audit.subject.' ~ type)|trans }}
+                </option>
+            {% endfor %}
+        </select>
+
+        <button class="button" type="submit">{{ 'audit.filter.apply'|trans }}</button>
+        {% if not filter.isEmpty %}
+            <a class="button button--secondary" href="{{ path('audit_log') }}">{{ 'audit.filter.clear'|trans }}</a>
+        {% endif %}
+    </form>
+
+    {% if entries is empty %}
+        {{ include('components/empty-state.html.twig', {
+            filtered: not filter.isEmpty,
+            reset: path('audit_log'),
+            title: 'audit.empty.title'|trans,
+            text: 'audit.empty.text'|trans,
+        }) }}
+    {% else %}
+        <div class="card table-scroll">
+            <table>
+                <thead>
+                    <tr>
+                        <th scope="col">{{ 'audit.column.when'|trans }}</th>
+                        <th scope="col">{{ 'audit.column.who'|trans }}</th>
+                        <th scope="col">{{ 'audit.column.what'|trans }}</th>
+                        <th scope="col">{{ 'audit.column.action'|trans }}</th>
+                        <th scope="col">{{ 'audit.column.changes'|trans }}</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for entry in entries %}
+                        <tr>
+                            <td>{{ entry.occurredAt|local_datetime }}</td>
+                            <td>{{ entry.actorLabel ?? 'audit.actor.system'|trans }}</td>
+                            <td>
+                                {{ ('audit.subject.' ~ entry.subjectType)|trans }}
+                                {% if entry.subjectId is not empty %}
+                                    <span class="key">{{ entry.subjectId }}</span>
+                                {% endif %}
+                            </td>
+                            <td>{{ ('audit.action.' ~ entry.action.value)|trans }}</td>
+                            <td>
+                                <dl class="detail-rows">
+                                    {% for field, change in entry.changes %}
+                                        <dt>{{ field }}</dt>
+                                        <dd>
+                                            <span class="key">{{ change.old ?? 'audit.nothing'|trans }}</span>
+                                            →
+                                            <span class="key">{{ change.new ?? 'audit.nothing'|trans }}</span>
+                                        </dd>
+                                    {% endfor %}
+                                </dl>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        {{ include('components/pagination.html.twig', {
+            route: 'audit_log',
+            params: filter.toQuery,
+            page: page,
+            pages: pages,
+            total: total,
+        }) }}
+    {% endif %}
+{% endblock %}

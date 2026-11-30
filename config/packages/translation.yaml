@@ -1,0 +1,9 @@
+framework:
+    default_locale: de
+    translator:
+        default_path: '%kernel.project_dir%/translations'
+        # Deutsch ist zugleich Vorgabe und Rückfallebene: ein fehlender Schlüssel soll
+        # als deutscher Text auffallen, nicht als englischer Ersatztext durchrutschen.
+        fallbacks:
+            - de
+        providers:

@@ -1,0 +1,24 @@
+{#
+    Der Abrechnungsteil eines Raums.
+
+    Was hier steht, ist fremde Auskunft. Verbrauchseinheiten kommen vom Abrechner, die
+    Heizaktivität aus der eigenen Messung. Beide stehen nebeneinander und werden nicht
+    ineinander umgerechnet — es gibt keinen belastbaren Faktor zwischen ihnen.
+
+    room     Room
+    billing  RoomBillingView
+#}
+{% extends 'layout/app.html.twig' %}
+
+{% block title %}{{ 'room_detail.billing.title'|trans }} · {{ room.name }} · {{ 'app.name'|trans }}{% endblock %}
+
+{% block content %}
+    {{ include('layout/page-header.html.twig', {
+        title: 'room_detail.billing.title'|trans,
+        lead: room.name,
+    }) }}
+
+    {{ include('room/_subnav.html.twig', {room: room, current: 'billing'}) }}
+
+    {{ include('room/_billing.html.twig', {billing: billing, room: room}) }}
+{% endblock %}

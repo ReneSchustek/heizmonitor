@@ -1,0 +1,115 @@
+{#
+    Der Abrechnungsteil eines Raums: seine Erfassungsgeräte und ihre Entwicklung über die
+    Abrechnungsperioden.
+
+    Was hier steht, ist fremde Auskunft. Verbrauchseinheiten kommen vom Abrechner, die
+    Heizaktivität aus der eigenen Messung. Beide stehen nebeneinander und werden nicht
+    ineinander umgerechnet — es gibt keinen belastbaren Faktor zwischen ihnen.
+
+    Die jüngste Periode steht oben. Wer ein Raumdetail aufschlägt, sucht zuerst das
+    laufende Jahr. Die Zeichnung darunter läuft in Zeitrichtung.
+
+    billing  RoomBillingView
+    room     Room
+#}
+<div class="card">
+    {% if not billing.hasDevices %}
+        <p class="hint">{{ 'room_detail.billing.no_devices'|trans }}</p>
+        <a class="button button--secondary" href="{{ path('meter_devices') }}">
+            {{ 'room_detail.billing.assign'|trans }}
+        </a>
+    {% else %}
+        {{ include('meter/_chain.html.twig', {entry: billing.devices, editable: false}) }}
+
+        {% if not billing.hasConsumption %}
+            <p class="hint">{{ 'room_detail.billing.no_readings'|trans }}</p>
+        {% else %}
+            <dl class="detail-rows">
+                <dt>{{ 'consumption.column.letzte'|trans }}</dt>
+                <dd>
+                    {{ billing.consumption.latest.total|quantity }}
+                    <span class="hint">{{ billing.consumption.latest.period.name }}</span>
+                </dd>
+
+                <dt>{{ 'consumption.column.differenz'|trans }}</dt>
+                <dd>
+                    {% if billing.consumption.recent.isKnown %}
+                        {{ 'consumption.change'|trans({'%value%': billing.consumption.recent.absolute|decimal(0)}) }}
+                        {% if billing.consumption.recent.percent is not null %}
+                            ({{ 'consumption.percent'|trans({'%value%': billing.consumption.recent.percent|decimal(0)}) }})
+                        {% endif %}
+                    {% else %}
+                        <span class="hint">{{ 'consumption.no_comparison'|trans }}</span>
+                    {% endif %}
+                </dd>
+
+                <dt>{{ 'consumption.column.mittel'|trans }}</dt>
+                <dd>{{ billing.consumption.average ? billing.consumption.average|quantity : '' }}</dd>
+
+                <dt>{{ 'consumption.column.trend'|trans }}</dt>
+                <dd>
+                    <span aria-hidden="true">{{ billing.consumption.trend.glyph }}</span>
+                    {{ billing.consumption.trend.label|trans }}
+                </dd>
+            </dl>
+
+            {{ include('room/_consumption-chart.html.twig', {row: billing.consumption, room: room}) }}
+
+            <div class="table-scroll">
+                <table>
+                    <thead>
+                        <tr>
+                            <th scope="col">{{ 'room_detail.billing.period'|trans }}</th>
+                            <th scope="col">{{ 'meter.reading.consumption'|trans }}</th>
+                            <th scope="col">{{ 'meter.reading.devices'|trans }}</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for cell in billing.consumption.cells|reverse %}
+                            <tr>
+                                <td>
+                                    <a href="{{ path('meter_readings', {period: cell.period.id}) }}">{{ cell.period.name }}</a>
+                                    <span class="hint">
+                                        {{ cell.period.startsOn|local_date }} – {{ cell.period.endsOn|local_date }}
+                                        ({{ 'billing.period.days'|trans({'%count%': cell.days}) }})
+                                    </span>
+                                </td>
+                                <td>
+                                    {% if not cell.isMeasured %}
+                                        {# Leer heißt „nicht gemessen". Null hieße „nicht geheizt". #}
+                                        <span class="hint" title="{{ 'consumption.unmeasured_help'|trans }}">
+                                            {{ 'consumption.unmeasured'|trans }}
+                                        </span>
+                                    {% else %}
+                                        {{ cell.total|quantity }}
+                                        {{ include('meter/_estimate.html.twig', {estimated: cell.estimated}) }}
+                                        <span class="hint">
+                                            {{ 'consumption.normalised_value'|trans({
+                                                '%value%': cell.normalised|quantity,
+                                                '%days%': billing.reference,
+                                            }) }}
+                                        </span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    {{ cell.isMeasured ? cell.devices : '' }}
+                                    {% if cell.deviceChange %}
+                                        <a class="badge" href="{{ path('meter_changes') }}">{{ 'consumption.device_change'|trans }}</a>
+                                    {% elseif cell.devices > 1 %}
+                                        <span class="hint">{{ 'meter.reading.summed'|trans }}</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+
+            <p class="hint">{{ 'room_detail.billing.not_comparable'|trans }}</p>
+
+            <a class="button button--secondary" href="{{ path('consumption_comparison') }}">
+                {{ 'consumption.title'|trans }}
+            </a>
+        {% endif %}
+    {% endif %}
+</div>

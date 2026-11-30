@@ -1,0 +1,60 @@
+{#
+    Räume, die im gewählten Zeitraum aus der Reihe fallen.
+
+    Beobachtungen, keine Befunde. Was darüber steht, kommt aus der Regelprüfung und hat
+    eine Regel hinter sich. Was hier steht, ist eine Auffälligkeit in den Zahlen: Ein Raum
+    liegt weit vom Median der übrigen entfernt. Warum, sagt die Anwendung nicht — ein Bad
+    heizt länger, weil es ein Bad ist, oder weil ein Fenster offen steht, und beides sieht in
+    den Zahlen gleich aus.
+
+    Der Abstand steht dabei. Ohne ihn wäre „fällt auf" eine Behauptung; mit ihm ist es
+    eine nachrechenbare Aussage.
+
+    outliers  list<Outlier>
+    period    AnalysisPeriod
+#}
+{% if outliers is not empty %}
+    <div class="card">
+        <p class="section-label">{{ icon('triangle-exclamation') }}{{ 'dashboard.outlier.title'|trans }}</p>
+
+        <ul class="outliers">
+            {% for outlier in outliers %}
+                <li class="outlier">
+                    <span class="badge badge--warn">{{ outlier.kind.label|trans }}</span>
+
+                    <span>
+                        {{ outlier.kind.message|trans({
+                            '%room%': outlier.room.name,
+                            '%value%': outlier.value|decimal(1),
+                            '%median%': outlier.median|decimal(1),
+                            '%unit%': outlier.kind.unit|trans,
+                        }) }}
+
+                        {% if outlier.multiple is not null %}
+                            {{ 'dashboard.outlier.multiple'|trans({'%factor%': outlier.multiple|decimal(1)}) }}
+                        {% endif %}
+                    </span>
+
+                    <span class="hint">
+                        {{ 'dashboard.outlier.distance'|trans({'%distance%': outlier.distance|decimal(1)}) }}
+
+                        {% if outlier.change.isKnown %}
+                            ·
+                            {% set delta = outlier.change.absolute %}
+                            {{ (delta >= 0 ? 'dashboard.outlier.own_more' : 'dashboard.outlier.own_less')|trans({
+                                '%value%': (delta < 0 ? -delta : delta)|decimal(1),
+                                '%unit%': outlier.kind.unit|trans,
+                            }) }}
+                        {% endif %}
+                    </span>
+
+                    <a href="{{ path('room_history', {id: outlier.room.id}|merge(period.toQuery)) }}">
+                        {{ 'dashboard.outlier.open'|trans }}
+                    </a>
+                </li>
+            {% endfor %}
+        </ul>
+
+        <p class="hint">{{ 'dashboard.outlier.method'|trans }}</p>
+    </div>
+{% endif %}

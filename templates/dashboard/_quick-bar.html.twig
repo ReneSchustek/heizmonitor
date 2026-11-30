@@ -1,0 +1,62 @@
+{#
+    Die Schnellaktionsleiste.
+
+    Ohne Auswahl sind alle Zimmer gemeint — und das steht da. Eine stille
+    Voreinstellung, die eine ganze Wohnung verstellt, wäre eine Überraschung mit Folgen;
+    die Zahl der betroffenen Zimmer steht deshalb immer sichtbar in der Leiste.
+
+    Sie bleibt beim Blättern stehen. Wer unten eine Kachel ankreuzt, soll nicht wieder
+    nach oben scrollen müssen, um zu handeln.
+
+    Angeboten werden die tatsächlich angelegten Profile, keine feste Liste. Ein Knopf
+    „Eco" ohne Profil dahinter verspräche etwas, das die Anwendung nicht hält.
+
+    steps     list<QuickStep>
+    profiles  list<HeatingProfile>
+    total     Zahl der aktiven Zimmer
+#}
+<div class="quick-bar" role="group" aria-label="{{ 'quick.title'|trans }}">
+    <p class="quick-bar__scope" data-quick-action-target="scope" aria-live="polite">
+        {{ 'quick.scope_all'|trans({'%count%': total}) }}
+    </p>
+
+    <div class="quick-bar__group">
+        <button class="button button--secondary" type="button" data-action="quick-action#selectAll">
+            {{ 'quick.select_all'|trans }}
+        </button>
+        <button class="button button--secondary" type="button" data-action="quick-action#selectNone">
+            {{ 'quick.select_none'|trans }}
+        </button>
+    </div>
+
+    <div class="quick-bar__group">
+        {% for step in steps %}
+            <button class="button" type="button"
+                    data-action="quick-action#preview"
+                    data-schritt="{{ step.value }}">
+                {{ (step.isUpwards ? 'quick.step_up' : 'quick.step_down')|trans({'%delta%': step.delta|abs|decimal(1)}) }}
+            </button>
+        {% endfor %}
+    </div>
+
+    {% if profiles is not empty %}
+        <div class="quick-bar__group">
+            {% for profile in profiles %}
+                <button class="button button--secondary" type="button"
+                        data-action="quick-action#preview"
+                        data-profil="{{ profile.id }}">
+                    {{ profile.name }}
+                </button>
+            {% endfor %}
+        </div>
+    {% endif %}
+
+    <div class="quick-bar__group">
+        {# Der Urlaub führt in seine eigene Maske: Er braucht Beginn und Ende, und die
+           gehören nicht in eine Leiste mit einem Klick. #}
+        <a class="button button--secondary" href="{{ path('override_vacation') }}"
+           data-quick-action-target="vacation">
+            {{ 'quick.vacation'|trans }}
+        </a>
+    </div>
+</div>

@@ -1,0 +1,53 @@
+{#
+    Die Abrechnungsprüfung, je Einheit für die zuletzt erfasste Periode.
+
+    entries  Je Einheit: unit und report (ReviewReport oder null)
+#}
+{% extends 'layout/app.html.twig' %}
+
+{% block title %}{{ 'review.title'|trans }} · {{ 'app.name'|trans }}{% endblock %}
+
+{% block content %}
+    {{ include('layout/page-header.html.twig', {
+        title: 'review.title'|trans,
+        lead: 'review.lead'|trans,
+    }) }}
+
+    {% if entries is empty %}
+        {{ include('components/empty-state.html.twig', {
+            title: 'billing.empty.title'|trans,
+            text: 'billing.empty.text'|trans,
+        }) }}
+    {% endif %}
+
+    {% for entry in entries %}
+        <div class="card">
+            <p class="section-label">{{ entry.unit.name }}</p>
+
+            {% if not entry.report %}
+                <p class="hint">{{ 'consumption.no_periods'|trans }}</p>
+            {% else %}
+                <p class="hint">{{ 'divergence.latest_period'|trans({'%period%': entry.report.period.name}) }}</p>
+
+                <p>
+                    <span class="badge badge--{{ entry.report.heaviest.tone }}">
+                        {{ entry.report.heaviest.label|trans }}
+                    </span>
+                    {{ 'review.summary_text'|trans({
+                        '%checks%': entry.report.checksRun,
+                        '%findings%': entry.report.findings|length,
+                    }) }}
+                </p>
+
+                <div class="structure-actions">
+                    <a class="button" href="{{ path('review_period', {id: entry.report.period.id}) }}">
+                        {{ 'review.open'|trans }}
+                    </a>
+                    <a class="button button--secondary" href="{{ path('review_report', {id: entry.report.period.id}) }}">
+                        {{ 'divergence.print'|trans }}
+                    </a>
+                </div>
+            {% endif %}
+        </div>
+    {% endfor %}
+{% endblock %}

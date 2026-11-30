@@ -1,0 +1,63 @@
+{#
+    Ein Balkendiagramm über eine Reihe von Werten.
+
+    Gezeichnet und nicht gestapelt. Ein Balken über einen Stil am Element entzöge sich
+    der Gestaltungslinie und stünde im dunklen Erscheinungsbild falsch. Gezeichnet wird in
+    einem festen Raster; die Anzeige entscheidet über die Breite.
+
+    Ohne Wert kein Balken, aber eine gemessene Null ist ein Wert. Sie steht als
+    Grundstrich in ihrem Fach. Ohne ihn bliebe das Fach leer, und die Beschriftung darunter
+    gehörte scheinbar zum nächsten Balken; ein Bericht ohne Befunde hätte nur einen Balken
+    ganz rechts über Beschriftungen, die links beginnen.
+
+    Die Zahlen stehen daneben, nicht nur im Bild. Ein Diagramm ordnet ein, es ersetzt
+    keine Tabelle — und eine Sprachausgabe liest kein SVG.
+
+    Die Beschriftung unter den Balken lässt sich abschalten. Auf einer fingerbreiten
+    Kachel wären dreißig Tagesbeschriftungen sechs Zeilen Zahlensalat; dort steht statt
+    dessen eine Zusammenfassung, und die vollständige Reihe steht eine Ebene tiefer.
+
+    bars    list<{value: float|null, label: string, title: string, muted: bool, tone: string|null}>
+    label   Beschriftung für die Sprachausgabe, bereits übersetzt
+    scale   Wert der vollen Höhe, damit zwei Diagramme vergleichbar sind; ohne Angabe der höchste
+    tall    Höheres Raster für lange Reihen
+    spark   Flache Bauweise für eine Kachel
+    legend  Ob die Beschriftungen unter der Zeichnung stehen; ohne Angabe ja
+#}
+{% set numbers = bars|filter(bar => bar.value is not null)|map(bar => bar.value) %}
+
+{% if numbers is not empty %}
+    {% set highest = scale|default(max(numbers) > 0 ? max(numbers) : 1) %}
+    {% set slot = 100 / (bars|length) %}
+
+    {# Zeichenfläche 100 mal 60: Die Grundlinie liegt bei 56, der höchste Balken ist 52 hoch,
+       oben bleibt ein Rand von 4. Jedes Fach lässt rechts und links je 15 Prozent frei. #}
+    <svg class="chart {{ tall|default(false) ? 'chart--tall' : (spark|default(false) ? 'chart--spark' : 'chart--bars') }}"
+         viewBox="0 0 100 60"
+         preserveAspectRatio="none" role="img" aria-label="{{ label }}">
+        {% for bar in bars %}
+            {% if bar.value is not null %}
+                {# Der Grundstrich einer gemessenen Null: hoch genug, um gesehen zu werden,
+                   flach genug, um nicht nach einer Menge auszusehen. #}
+                {% set height = bar.value > 0 ? (bar.value / highest * 52)|round(2) : 0.8 %}
+                <rect class="chart__bar{{ bar.muted|default(false) ? ' chart__bar--muted' : '' }}{{ bar.tone|default(null) ? ' chart__bar--' ~ bar.tone : '' }}"
+                      x="{{ (loop.index0 * slot + slot * 0.15)|round(2) }}"
+                      y="{{ (56 - height)|round(2) }}"
+                      width="{{ (slot * 0.7)|round(2) }}"
+                      height="{{ height }}">
+                    <title>{{ bar.title }}</title>
+                </rect>
+            {% endif %}
+        {% endfor %}
+    </svg>
+
+    {# `default` liefert seinen Vorgabewert auch für `false` — der Filter fragt nach „leer",
+       nicht nach „nicht gesetzt". Ein `legend: false` käme damit nie an. #}
+    {% if legend is not defined or legend %}
+        <ul class="chart-legend">
+            {% for bar in bars %}
+                <li>{{ bar.label }}</li>
+            {% endfor %}
+        </ul>
+    {% endif %}
+{% endif %}

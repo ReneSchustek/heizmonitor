@@ -1,0 +1,56 @@
+{#
+    Die Erfassungsgeräte eines Objekts, nach Räumen geordnet.
+
+    Zugeordnet wird nie automatisch. Vorschläge stehen in der Bearbeitungsmaske und
+    werden dort einzeln übernommen. Wahrscheinlich ist keine Grundlage für eine Zahl, die
+    später eine Abrechnung stützt.
+
+    Der Raum ohne Gerät bleibt in der Liste. Er sagt: Entweder führt die Abrechnung hier
+    keines, oder die Zuordnung fehlt noch.
+
+    entries  Je Einheit: unit und rooms (list<RoomDevices>)
+#}
+{% extends 'layout/app.html.twig' %}
+
+{% block title %}{{ 'meter.title'|trans }} · {{ 'app.name'|trans }}{% endblock %}
+
+{% block content %}
+    {{ include('layout/page-header.html.twig', {
+        title: 'meter.title'|trans,
+        lead: 'meter.lead'|trans,
+    }) }}
+
+    {% if entries is empty %}
+        {{ include('components/empty-state.html.twig', {
+            title: 'billing.empty.title'|trans,
+            text: 'billing.empty.text'|trans,
+        }) }}
+    {% endif %}
+
+    {% for entry in entries %}
+        <div class="card">
+            <p class="section-label">{{ entry.unit.name }}</p>
+
+            <div class="structure-actions">
+                <a class="button" href="{{ path('meter_device_new', {unit: entry.unit.id}) }}">
+                    {{ 'meter.device.new'|trans }}
+                </a>
+                <a class="button button--secondary" href="{{ path('meter_changes') }}">
+                    {{ 'meter.change.title'|trans }}
+                </a>
+            </div>
+
+            {% for room in entry.rooms %}
+                <p class="section-label">
+                    {{ room.isUnassigned ? 'meter.device.without_room'|trans : room.room.name }}
+                </p>
+
+                {% if room.isUnassigned %}
+                    <p class="hint">{{ 'meter.device.unassigned_help'|trans }}</p>
+                {% endif %}
+
+                {{ include('meter/_chain.html.twig', {entry: room, editable: true}) }}
+            {% endfor %}
+        </div>
+    {% endfor %}
+{% endblock %}

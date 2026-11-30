@@ -1,0 +1,30 @@
+{#
+    Die Fußzeile.
+
+    Sie steht auf jeder Seite: Wer wissen will, wer die Anwendung betreibt und was sie mit
+    seinen Daten tut, soll den Weg dorthin nicht suchen müssen.
+
+    Ein Verweis steht nur da, wenn es das Ziel gibt. Ohne eingetragenen Betreiber kein
+    Impressum, ohne eingetragene Adresse kein Verweis auf den Quelltext — ein Verweis ins
+    Leere ist schlechter als keiner.
+#}
+<footer class="footer">
+    <p class="footer__name">
+        {{ 'app.name'|trans }}
+        <span class="hint">{{ 'layout.footer.version'|trans({'%version%': app_version}) }}</span>
+    </p>
+
+    <ul class="footer__links">
+        {% if legal_operator().isKnown %}
+            <li><a href="{{ path('legal_notice') }}">{{ 'legal.notice.title'|trans }}</a></li>
+        {% endif %}
+
+        <li><a href="{{ path('legal_privacy') }}">{{ 'legal.privacy.title'|trans }}</a></li>
+
+        {% if source_url() %}
+            <li><a href="{{ source_url() }}" rel="noopener noreferrer">{{ 'layout.footer.source'|trans }}</a></li>
+        {% endif %}
+
+        <li>{{ 'layout.footer.license'|trans }}</li>
+    </ul>
+</footer>

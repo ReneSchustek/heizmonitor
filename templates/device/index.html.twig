@@ -1,0 +1,120 @@
+{#
+    Die übernommenen Geräte eines Objekts.
+
+    Gefiltert wird über die Adresse: Die Auswahl übersteht damit den Weg in eine
+    Detailansicht und zurück, und ein Verweis auf „alle gestörten Geräte" lässt sich
+    weitergeben.
+#}
+{% extends 'layout/app.html.twig' %}
+
+{% block title %}{{ 'device.title'|trans }} · {{ 'app.name'|trans }}{% endblock %}
+
+{% block content %}
+    {{ include('layout/page-header.html.twig', {
+        title: 'device.title'|trans,
+        lead: property.name,
+        help: help_topic('connections'),
+    }) }}
+
+    <form class="card" method="get" action="{{ path('devices') }}" role="search">
+        <label for="device-search">{{ 'device.search'|trans }}</label>
+        <input id="device-search" type="search" name="search" value="{{ filter.search }}">
+
+        <label for="device-type">{{ 'device.filter.type'|trans }}</label>
+        <select id="device-type" name="typ">
+            <option value="">{{ 'device.filter.any'|trans }}</option>
+            {% for type in types %}
+                <option value="{{ type.value }}"{{ filter.type == type ? ' selected' : '' }}>{{ type.label|trans }}</option>
+            {% endfor %}
+        </select>
+
+        <label for="device-state">{{ 'device.filter.state'|trans }}</label>
+        <select id="device-state" name="zustand">
+            <option value="">{{ 'device.filter.any'|trans }}</option>
+            {% for state in states %}
+                <option value="{{ state.value }}"{{ filter.state == state ? ' selected' : '' }}>{{ state.label|trans }}</option>
+            {% endfor %}
+        </select>
+
+        <label for="device-connection">{{ 'device.filter.connection'|trans }}</label>
+        <select id="device-connection" name="verbindung">
+            <option value="">{{ 'device.filter.any'|trans }}</option>
+            {% for connection in connections %}
+                <option value="{{ connection.id }}"{{ filter.connection == connection.id ? ' selected' : '' }}>{{ connection.name }}</option>
+            {% endfor %}
+        </select>
+
+        <label for="device-room">{{ 'device.filter.room'|trans }}</label>
+        <select id="device-room" name="raum">
+            <option value="">{{ 'device.filter.any'|trans }}</option>
+            <option value="ohne"{{ filter.withoutRoom ? ' selected' : '' }}>{{ 'device.without_room'|trans }}</option>
+            {% for room in rooms %}
+                <option value="{{ room.id }}"{{ filter.room == room.id ? ' selected' : '' }}>{{ room.name }}</option>
+            {% endfor %}
+        </select>
+
+        <button class="button" type="submit">{{ 'device.filter.apply'|trans }}</button>
+        <a class="button button--secondary" href="{{ path('devices') }}">{{ 'device.filter.reset'|trans }}</a>
+    </form>
+
+    {% if devices is empty %}
+        {{ include('components/empty-state.html.twig', {
+            filtered: filter.isActive,
+            title: 'device.empty.title'|trans,
+            text: 'device.empty.text'|trans,
+            reset: path('devices'),
+        }) }}
+    {% endif %}
+
+    <div class="card">
+        {% for device in devices %}
+            <div class="structure-unit">
+                <div class="structure-actions">
+                    <a href="{{ path('device_detail', {id: device.id}) }}"><strong>{{ device.name }}</strong></a>
+                    <span class="badge">{{ device.type.label|trans }}</span>
+                    <span class="hint">{{ device.connection.name }}</span>
+
+                    {% if device.room %}
+                        <a class="hint" href="{{ path('room_live', {id: device.room.id}) }}">{{ device.room.name }}</a>
+                    {% else %}
+                        <span class="badge badge--warn">{{ 'device.without_room'|trans }}</span>
+                    {% endif %}
+
+                    {% if device.state.value == 'missing' %}
+                        <span class="badge badge--warn">{{ device.state.label|trans }}</span>
+                    {% endif %}
+
+                    {% if not device.active %}
+                        <span class="badge badge--warn">{{ 'device.inactive'|trans }}</span>
+                    {% endif %}
+
+                    <a class="button button--secondary" href="{{ path('device_edit', {id: device.id}) }}">
+                        {{ 'device.edit'|trans }}
+                    </a>
+
+                    <form method="post" action="{{ path('device_state', {id: device.id}) }}">
+                        <input type="hidden" name="_token" value="{{ csrf_token('device_state') }}">
+                        <button class="button button--secondary" type="submit">
+                            {{ (device.active ? 'device.deactivate' : 'device.activate')|trans }}
+                        </button>
+                    </form>
+
+                    {% if device.providerName != device.name %}
+                        <form method="post" action="{{ path('device_accept_name', {id: device.id}) }}">
+                            <input type="hidden" name="_token" value="{{ csrf_token('device_accept_name') }}">
+                            <button class="button button--secondary" type="submit">
+                                {{ 'device.accept_name'|trans({'%name%': device.providerName}) }}
+                            </button>
+                        </form>
+                    {% endif %}
+                </div>
+
+                <p class="hint">
+                    {{ device.manufacturer }} {{ device.model }}
+                    {%- if device.firmware %} · {{ 'device.firmware'|trans({'%version%': device.firmware}) }}{% endif -%}
+                    {%- if device.battery is not null %} · {{ 'device.battery'|trans({'%percent%': device.battery}) }}{% endif -%}
+                </p>
+            </div>
+        {% endfor %}
+    </div>
+{% endblock %}

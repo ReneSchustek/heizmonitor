@@ -1,0 +1,102 @@
+{#
+    Eine Gruppe von Einstellungen.
+
+    Das Zurückstellen steht an der Einstellung, die es betrifft. Eine Sammelliste am
+    Fuß der Seite mit einer Schaltfläche je geändertem Wert hieße: erst hinunterscrollen,
+    dann den Namen wiederfinden.
+
+    Ein Formular im Formular gibt es im HTML nicht. Die Schaltfläche steht deshalb an der
+    Einstellung und verweist über `form` auf ihr Formular am Fuß der Seite — HTML seit
+    Fassung 5, ohne eine Zeile JavaScript.
+
+    group     SettingGroup
+    groups    array<string, SettingGroup> für die Navigation
+    settings  SettingService
+#}
+{% extends 'layout/app.html.twig' %}
+
+{% block title %}{{ group.labelKey|trans }} · {{ 'setting.title'|trans }} · {{ 'app.name'|trans }}{% endblock %}
+
+{% block content %}
+    {{ include('layout/page-header.html.twig', {
+        title: group.labelKey|trans,
+        lead: group.descriptionKey|trans,
+        action: { label: 'setting.overview'|trans, href: path('settings') },
+    }) }}
+
+    {{ include('components/subnav.html.twig', {
+        label: 'setting.groups'|trans,
+        entries: groups|map(one => {
+            href: path('settings_group', {group: one.name}),
+            label: one.labelKey|trans,
+            current: one.name == group.name,
+        }),
+    }) }}
+
+    <form method="post" action="{{ path('settings_group', {group: group.name}) }}">
+        <input type="hidden" name="_token" value="{{ csrf_token('settings_save') }}">
+
+        <div class="card">
+            {% for definition in group.definitions %}
+                <div class="setting">
+                    <label for="setting-{{ loop.index }}">{{ definition.labelKey|trans }}</label>
+
+                    {% if definition.type.value == 'boolean' %}
+                        <input type="checkbox" id="setting-{{ loop.index }}"
+                               name="setting[{{ definition.key }}]" value="true"
+                               {{ settings.getBool(definition.key) ? 'checked' : '' }}>
+                    {% elseif definition.hasChoices %}
+                        {# Feste Auswahl: Die Folgen eines Werts stehen an der Auswahl
+                           selbst, nicht in einer Fußnote darunter. #}
+                        <select id="setting-{{ loop.index }}" name="setting[{{ definition.key }}]">
+                            {% for choice in definition.choices %}
+                                <option value="{{ choice }}"{{ settings.raw(definition.key) == choice ? ' selected' : '' }}>
+                                    {{ definition.choiceKey(choice)|trans }}
+                                </option>
+                            {% endfor %}
+                        </select>
+                    {% else %}
+                        <input type="text" id="setting-{{ loop.index }}"
+                               name="setting[{{ definition.key }}]"
+                               value="{{ settings.raw(definition.key) }}">
+                    {% endif %}
+
+                    <p class="hint">{{ definition.descriptionKey|trans }}</p>
+
+                    <div class="setting__origin">
+                        <p class="hint">
+                            {% if settings.isDefault(definition.key) %}
+                                {{ 'setting.is_default'|trans }}
+                            {% else %}
+                                {{ 'setting.changed_at'|trans }} {{ settings.changedAt(definition.key)|local_datetime }}
+                                {% if settings.changedBy(definition.key) %}
+                                    · {{ settings.changedBy(definition.key).displayName }}
+                                {% endif %}
+                            {% endif %}
+                        </p>
+
+                        {% if not settings.isDefault(definition.key) %}
+                            <button class="button button--secondary" type="submit" form="reset-{{ loop.index }}">
+                                {{ 'setting.reset'|trans }}
+                            </button>
+                        {% endif %}
+                    </div>
+                </div>
+            {% endfor %}
+
+            <button class="button" type="submit">{{ 'setting.save'|trans }}</button>
+        </div>
+    </form>
+
+    {# Die Formulare zum Zurückstellen. Sie tragen nur ihre Marke und zeigen nichts an;
+       bedient werden sie von der Schaltfläche oben an der jeweiligen Einstellung. #}
+    {% for definition in group.definitions %}
+        {% if not settings.isDefault(definition.key) %}
+            <form id="reset-{{ loop.index }}" method="post" action="{{ path('settings_reset', {key: definition.key}) }}">
+                <input type="hidden" name="_token" value="{{ csrf_token('settings_reset') }}">
+            </form>
+        {% endif %}
+    {% endfor %}
+
+    <p class="hint">{{ 'setting.reset_hint'|trans }}</p>
+{% endblock %}

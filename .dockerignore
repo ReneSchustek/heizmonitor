@@ -1,0 +1,32 @@
+# Zuerst alles ausschließen, dann gezielt hereinnehmen.
+#
+# Eine Positivliste kann nichts vergessen — eine Ausschlussliste schon. Was hier nicht
+# steht, landet nicht im Abbild: keine Entwicklungswerkzeuge, keine Testreihe, keine
+# lokalen Zugangsdaten, keine Arbeitsdateien der Entwicklungsumgebung.
+*
+
+!bin
+!config
+!public
+!src
+!templates
+!translations
+!assets
+!migrations
+!docker
+
+!composer.json
+!composer.lock
+!symfony.lock
+!importmap.php
+
+!.env
+!.env.example
+!LICENSE
+!README.md
+!CHANGELOG.md
+
+# Erzeugtes aus den hereingenommenen Verzeichnissen wieder heraus — es entsteht im Bau neu.
+assets/vendor
+public/assets
+public/bundles

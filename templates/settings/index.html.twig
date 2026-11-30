@@ -1,0 +1,75 @@
+{#
+    Die Übersicht der Einstellungen.
+
+    Kacheln statt Felder. Alle Eingaben untereinander sind kein Formular, sondern eine
+    Wand. Hier steht, welche Gruppen es gibt und wo jemand vom Vorgabewert abgewichen
+    ist; geändert wird eine Gruppe weiter.
+
+    Und Abschnitte statt einer Reihe. Alle Kacheln nebeneinander sind wieder eine Wand,
+    nur eine flachere. Nach denselben Bereichen geordnet wie die Navigation findet man
+    die Gruppe, ohne jede einzelne zu lesen.
+
+    Der Demo-Bestand steht mit darauf: Er ist kein Wert, den man einträgt, sondern eine
+    Handlung, und hat deshalb unter den Gruppen eine eigene Karte.
+
+    sections  array<string, SettingSection>
+    settings  SettingService
+    demo      ob ein Demo-Bestand vorhanden ist
+    real      ob echte Daten vorhanden sind
+#}
+{% extends 'layout/app.html.twig' %}
+
+{% block title %}{{ 'setting.title'|trans }} · {{ 'app.name'|trans }}{% endblock %}
+
+{% block content %}
+    {{ include('layout/page-header.html.twig', {
+        title: 'setting.title'|trans,
+        lead: 'setting.lead'|trans,
+    }) }}
+
+    {% for section in sections %}
+        <p class="section-label">{{ section.labelKey|trans }}</p>
+
+        <div class="tiles">
+            {% for group in section.groups %}
+                {% set changed = group.definitions|filter(definition => not settings.isDefault(definition.key))|length %}
+
+                {# Ohne Kennzahl: Wie viele Einstellungen eine Gruppe hat, entscheidet
+                   niemand, und die große Ziffer machte aus Wegweisern Berichte. Was
+                   zählt, steht in der Marke, nämlich ob hier jemand etwas geändert hat.
+                   Die Zahl selbst steht auf der Seite der Gruppe. #}
+                {{ include('components/tile.html.twig', {
+                    title: group.labelKey|trans,
+                    glyph: group.icon,
+                    href: path('settings_group', {group: group.name}),
+                    text: group.descriptionKey|trans,
+                    badge: changed > 0
+                        ? 'setting.changed_count'|trans({'%count%': changed})
+                        : 'setting.all_default'|trans,
+                }) }}
+            {% endfor %}
+        </div>
+    {% endfor %}
+
+    <p class="section-label">{{ 'demo.title'|trans }}</p>
+    <div class="card">
+        <p>{{ 'demo.explanation'|trans }}</p>
+
+        {% if real %}
+            {# Neben echten Daten wird nichts erfunden. Die Konsole kennt dafür ein
+               ausdrückliches --force; hier gibt es keines. #}
+            <p class="hint">{{ 'demo.refused'|trans }}</p>
+        {% elseif demo %}
+            <form method="post" action="{{ path('demo_remove') }}">
+                <input type="hidden" name="_token" value="{{ csrf_token('demo_remove') }}">
+                <button class="button button--secondary" type="submit">{{ 'demo.remove'|trans }}</button>
+            </form>
+        {% else %}
+            <form method="post" action="{{ path('demo_install') }}">
+                <input type="hidden" name="_token" value="{{ csrf_token('demo_install') }}">
+                <button class="button" type="submit">{{ 'demo.install'|trans }}</button>
+            </form>
+            <p class="hint">{{ 'demo.duration'|trans }}</p>
+        {% endif %}
+    </div>
+{% endblock %}

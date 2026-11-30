@@ -1,0 +1,89 @@
+{#
+    Das Ergebnis eines Abgleichs.
+
+    Er berichtet und entscheidet nicht: Ein Gerät kann umbenannt, umgehängt, getauscht oder
+    abgemeldet worden sein, und von außen sieht das alles gleich aus.
+#}
+{% extends 'layout/app.html.twig' %}
+
+{% block title %}{{ 'device.sync.title'|trans }} · {{ 'app.name'|trans }}{% endblock %}
+
+{% block content %}
+    {{ include('layout/page-header.html.twig', {
+        title: 'device.sync.title'|trans,
+        lead: connection.name,
+    }) }}
+
+    {% if report.isEmpty %}
+        {{ include('components/empty-state.html.twig', {
+            title: 'device.sync.nothing.title'|trans,
+            text: 'device.sync.nothing.text'|trans,
+        }) }}
+    {% endif %}
+
+    {% if report.appeared is not empty %}
+        <p class="section-label">{{ 'device.sync.appeared'|trans }}</p>
+        <div class="card">
+            {% for candidate in report.appeared %}
+                <p><strong>{{ candidate.name }}</strong> <span class="hint">{{ candidate.model }}</span></p>
+            {% endfor %}
+            <a class="button" href="{{ path('devices_discover', {id: connection.id}) }}">
+                {{ 'device.sync.to_discovery'|trans }}
+            </a>
+        </div>
+    {% endif %}
+
+    {% if report.missing is not empty %}
+        <p class="section-label">{{ 'device.sync.missing'|trans }}</p>
+        <div class="card">
+            <p class="hint">{{ 'device.sync.missing_hint'|trans }}</p>
+            {% for device in report.missing %}
+                <div class="structure-actions">
+                    <strong>{{ device.name }}</strong>
+                    <form method="post" action="{{ path('device_state', {id: device.id}) }}">
+                        <input type="hidden" name="_token" value="{{ csrf_token('device_state') }}">
+                        <button class="button button--secondary" type="submit">{{ 'device.deactivate'|trans }}</button>
+                    </form>
+                </div>
+            {% endfor %}
+        </div>
+    {% endif %}
+
+    {% if report.renamed is not empty %}
+        <p class="section-label">{{ 'device.sync.renamed'|trans }}</p>
+        <div class="card">
+            {% for rename in report.renamed %}
+                <div class="structure-actions">
+                    <strong>{{ rename.device.name }}</strong>
+                    <span class="hint">{{ 'device.sync.now_called'|trans({'%name%': rename.providerName}) }}</span>
+                    <form method="post" action="{{ path('device_accept_name', {id: rename.device.id}) }}">
+                        <input type="hidden" name="_token" value="{{ csrf_token('device_accept_name') }}">
+                        <button class="button button--secondary" type="submit">{{ 'device.sync.take_name'|trans }}</button>
+                    </form>
+                </div>
+            {% endfor %}
+        </div>
+    {% endif %}
+
+    {% if report.changed is not empty %}
+        <p class="section-label">{{ 'device.sync.changed'|trans }}</p>
+        <div class="card">
+            <p class="hint">{{ 'device.sync.changed_hint'|trans }}</p>
+            {% for change in report.changed %}
+                <p>
+                    <strong>{{ change.device.name }}</strong>
+                    {% if change.added is not empty %}
+                        <span class="hint">{{ 'device.sync.added'|trans({'%count%': change.added|length}) }}</span>
+                    {% endif %}
+                    {% if change.removed is not empty %}
+                        <span class="hint">{{ 'device.sync.removed'|trans({'%count%': change.removed|length}) }}</span>
+                    {% endif %}
+                </p>
+            {% endfor %}
+        </div>
+    {% endif %}
+
+    <div class="card">
+        <a class="button button--secondary" href="{{ path('devices') }}">{{ 'device.sync.to_devices'|trans }}</a>
+    </div>
+{% endblock %}

@@ -1,0 +1,13 @@
+{#
+    Die Seiten einer Auszeit.
+
+    override  TemporaryOverride
+    current   'show' oder 'devices'
+#}
+{{ include('components/subnav.html.twig', {
+    label: 'override.sections'|trans,
+    entries: [
+        { href: path('override_show', {id: override.id}), label: 'override.section.overview'|trans, current: current == 'show' },
+        { href: path('override_devices', {id: override.id}), label: 'override.affected'|trans, current: current == 'devices' },
+    ],
+}) }}

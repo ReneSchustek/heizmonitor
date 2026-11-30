@@ -1,0 +1,596 @@
+# Die Einstellungen der Anwendung mit ihren Vorgabewerten.
+#
+# Sie stehen hier und nicht in der Datenbank: Eine frische Installation ist damit sofort
+# lauffähig, und ein Wert, den niemand angefasst hat, braucht keine Zeile in der Tabelle.
+# Geändert wird über die Oberfläche; erst dann entsteht ein Datensatz.
+#
+# Der Bereich ist bis auf Weiteres überall "global". "property" wird tragfähig, sobald es
+# Objekte gibt; im Modell steht er schon, weil er sich später nur mit einer Wanderung durch
+# alle vorhandenen Zeilen nachrüsten ließe.
+parameters:
+    # Die Abschnitte der Übersicht. Siebzehn Kacheln nebeneinander sind eine Wand; nach
+    # denselben Bereichen geordnet wie die Navigation findet man die Gruppe, ohne zu suchen.
+    #
+    # Jede Gruppe steht in genau einem Abschnitt. Fehlt eine, bricht der Katalog ab: Eine
+    # Einstellung, die es gibt und die niemand erreicht, wäre schlimmer als ein Fehlstart.
+    app.setting_sections:
+        basics: [general, legal]
+        recording: [polling, connection, device, retention]
+        heating: [heating, control, weather]
+        billing: [billing, comparison, review, simulation]
+        monitoring: [anomaly, notification, operations]
+        interface: [api]
+
+    # Die Gruppen der Einstellungen: die Reihenfolge der Übersicht und das Zeichen ihrer
+    # Kachel. Sie stehen hier und nicht in einer Vorlage, damit eine neue Gruppe auf der
+    # Übersicht erscheint, ohne dass jemand eine Vorlage anfasst.
+    #
+    # Eine Einstellung, deren Gruppe hier fehlt, bricht beim Aufbau des Katalogs ab: Sie
+    # bekäme sonst eine Seite ohne Titel und ohne Weg dorthin.
+    app.setting_groups:
+        general: sliders
+        polling: arrows-rotate
+        connection: plug
+        device: temperature-half
+        heating: fire
+        control: gauge
+        weather: cloud-sun
+        comparison: chart-column
+        billing: file-invoice
+        review: magnifying-glass-dollar
+        anomaly: triangle-exclamation
+        notification: bell
+        simulation: flask
+        api: key
+        operations: heart-pulse
+        retention: database
+        legal: scale-balanced
+
+    app.settings:
+        general.locale:
+            type: text
+            default: 'de'
+            group: general
+            scope: global
+
+        general.timezone:
+            type: text
+            default: 'Europe/Berlin'
+            group: general
+            scope: global
+
+        # Die Adresse des Quelltextes. Sie steht in der Fußzeile, sobald sie eingetragen
+        # ist — ein Verweis auf ein Repository, das es noch nicht gibt, verspräche etwas,
+        # das die Anwendung nicht hält.
+        general.source_url:
+            type: text
+            default: ''
+            group: general
+            scope: global
+
+        # Die Angaben des Betreibers für Impressum und Datenschutzerklärung.
+        #
+        # Sie stehen als Einstellung und nicht im Quelltext: Diese Anwendung wird als
+        # offener Quelltext ausgeliefert, und jede Installation hat einen anderen
+        # Betreiber. Eine mitgelieferte Anschrift trüge jeder Fremdnutzer als seine eigene
+        # aus — und in der Historie eines öffentlichen Repositorys bliebe sie für immer
+        # stehen.
+        #
+        # Solange der Name leer ist, gibt es kein Impressum und keinen Verweis darauf.
+        legal.operator:
+            type: text
+            default: ''
+            group: legal
+            scope: global
+
+        legal.company:
+            type: text
+            default: ''
+            group: legal
+            scope: global
+
+        legal.street:
+            type: text
+            default: ''
+            group: legal
+            scope: global
+
+        legal.postal_code:
+            type: text
+            default: ''
+            group: legal
+            scope: global
+
+        legal.city:
+            type: text
+            default: ''
+            group: legal
+            scope: global
+
+        legal.email:
+            type: text
+            default: ''
+            group: legal
+            scope: global
+
+        billing.currency:
+            type: text
+            default: 'EUR'
+            group: billing
+            scope: global
+
+        # Zehn Jahre. Eine Heizkostenabrechnung lässt sich noch lange nach ihrer Erstellung
+        # anfechten, und die Rohdaten sind dann das Einzige, womit sich etwas belegen lässt.
+        retention.raw_data:
+            type: duration
+            default: 'P10Y'
+            group: retention
+            scope: global
+
+        # Fünf Minuten. Ein Thermostat regelt träge; häufigeres Abfragen erzeugt Last und
+        # Datenmenge, ohne mehr zu zeigen.
+        polling.interval:
+            type: duration
+            default: 'PT5M'
+            group: polling
+            scope: global
+            # Feste Auswahl statt freier Eingabe: Die Datenmenge hängt unmittelbar daran,
+            # und eine krumme Dauer brächte keinen Vorteil, wohl aber Erklärungsbedarf.
+            choices: 'PT1M,PT5M,PT10M,PT15M,PT30M,PT1H'
+
+        # Zwei Wiederholungen. Wer öfter versucht, hält den Zeitplan auf, ohne dass ein
+        # dritter Versuch noch etwas anderes zeigte als der zweite.
+        connection.retries:
+            type: integer
+            default: '2'
+            group: connection
+            scope: global
+
+        # Sekunden bis zur ersten Wiederholung; die zweite wartet doppelt so lange.
+        connection.retry_delay:
+            type: integer
+            default: '2'
+            group: connection
+            scope: global
+
+        # Zehn Prozent. Darunter fließt bei den meisten Stellantrieben so wenig, dass es
+        # kein Heizen mehr ist; darüber wird es messbar warm.
+        heating.valve_threshold:
+            type: integer
+            default: '10'
+            group: heating
+            scope: global
+
+        # Drei Zehntel Kelvin. Ohne diesen Abstand wäre jede Schwankung um den Sollwert ein
+        # Heizintervall.
+        heating.hysteresis:
+            type: decimal
+            default: '0.3'
+            group: heating
+            scope: global
+
+        # Zehn Minuten. Ein Ausschlag über zwei Messpunkte ist kein Heizvorgang.
+        heating.minimum_duration:
+            type: duration
+            default: 'PT10M'
+            group: heating
+            scope: global
+
+        # Eine halbe Stunde. Ist die Lücke größer, endet das Intervall mit dem Vermerk —
+        # ein durchgehendes Intervall über eine achtstündige Lücke wäre eine Behauptung.
+        heating.gap_limit:
+            type: duration
+            default: 'PT30M'
+            group: heating
+            scope: global
+
+        # Dreißig Minuten. Eine kurz verpasste Umschaltung — Neustart, Wartung — wird
+        # nachgeholt; eine sechs Stunden alte nicht: Sie käme aus einer anderen Tageszeit.
+        schedule.catch_up:
+            type: duration
+            default: 'PT30M'
+            group: control
+            scope: global
+
+        # Sieben Uhr. „Bis morgen früh" braucht eine Uhrzeit; welche das ist, entscheidet
+        # der Haushalt und nicht die Anwendung.
+        override.morning_hour:
+            type: integer
+            default: '7'
+            group: control
+            scope: global
+
+        # Fünf Versuche. Danach ist die Anlage nicht bloß kurz weg, und eine nicht beendete
+        # Absenkung heizt die Wohnung wochenlang nicht — dann gehört sie gemeldet.
+        override.restore_attempts:
+            type: integer
+            default: '5'
+            group: control
+            scope: global
+
+        # Zehn Minuten. Der eigene Zeitplan der Anlage schaltet auf die Viertelstunde;
+        # öfter nachzusehen fragte die Anlage nur häufiger, seltener ließe die Wohnung eine
+        # halbe Stunde auf dem falschen Wert.
+        override.hold_interval:
+            type: duration
+            default: 'PT10M'
+            group: control
+            scope: global
+
+        # Vierundzwanzig Stunden. Danach ist der Zustand von damals ohnehin überholt —
+        # ein Zeitplan oder ein Handgriff am Thermostat hat längst eingegriffen.
+        control.rollback_window:
+            type: duration
+            default: 'PT24H'
+            group: control
+            scope: global
+
+        # Zwanzig Prozent. Ein Thermostat meldet den Stand grob; wer erst bei fünf Prozent
+        # warnt, warnt an einem Wochenende, an dem niemand eine Batterie im Haus hat.
+        device.battery_warning:
+            type: integer
+            default: '20'
+            group: device
+            scope: global
+
+        # Zehn Prozent. Abrechnungsperioden sind selten gleich lang; erst darüber hinkt der
+        # Vergleich der Rohwerte so weit, dass die normierte Spalte danebengehört.
+        billing.period_length_tolerance:
+            type: integer
+            default: '10'
+            group: billing
+            scope: global
+
+        # Achtzig Prozent. Darunter ist die eigene Messung keine Jahreskennzahl, und eine
+        # Prozentzahl daraus sähe genauso überzeugend aus wie eine belastbare. Dann wird
+        # kein Vergleich angeboten, sondern erklärt, warum.
+        comparison.minimum_coverage:
+            type: integer
+            default: '80'
+            group: comparison
+            scope: global
+
+        # Prozentpunkte Abstand zwischen den beiden Veränderungsraten. Darüber gilt der
+        # Vergleich als auffällig — was das ist, hängt am Haus und nicht am Programm.
+        comparison.divergence_noticeable:
+            type: integer
+            default: '25'
+            group: comparison
+            scope: global
+
+        # Prozentpunkte, ab denen der Befund „deutlich abweichend" lautet. Er behauptet
+        # keinen Fehler; er sagt, dass sich die beiden Reihen stark unterscheiden.
+        comparison.divergence_pronounced:
+            type: integer
+            default: '50'
+            group: comparison
+            scope: global
+
+        # Nach so vielen Fehlschlägen hintereinander wird die Verbindung nicht weiter
+        # abgefragt, bis jemand sie prüft.
+        connection.failure_limit:
+            type: integer
+            default: '3'
+            group: connection
+            scope: global
+
+        # Fünfzig Cent. Bis dahin gilt eine Abweichung in der Abrechnungsprüfung als
+        # Rundung. Ein Bericht mit vierzig Ein-Cent-Befunden wird nicht gelesen, und die
+        # drei Zahlen, auf die es ankommt, gehen darin unter.
+        review.rounding_tolerance:
+            type: decimal
+            default: '0.50'
+            group: review
+            scope: global
+
+        # Anteil geschätzter Ablesungen in Prozent, ab dem die Prüfung darauf hinweist. Bei
+        # acht Geräten ist ein Schätzwert etwas anderes als bei zweien.
+        review.estimate_share:
+            type: integer
+            default: '25'
+            group: review
+            scope: global
+
+        # Veränderung des Verbrauchs gegenüber der Vorperiode in Prozent, ab der die Prüfung
+        # einen Sprung meldet. Sie sagt nicht, woran er liegt.
+        review.consumption_jump:
+            type: integer
+            default: '30'
+            group: review
+            scope: global
+
+        # Abgeschaltete Prüfregeln, durch Komma getrennt. Wer eine Regel nicht braucht,
+        # schaltet sie ab, statt ihre Befunde zu überlesen — überlesene Befunde sind der
+        # Anfang davon, alle zu überlesen.
+        review.disabled_rules:
+            type: text
+            default: ''
+            group: review
+            scope: global
+
+        # Fünfzehn Grad. Über dieser Außentemperatur wird nicht geheizt; ein Tag darüber
+        # zählt keine Heizgradtage. Die Zahl ist der in Deutschland übliche Wert nach
+        # VDI 2067 und steht an jeder Auswertung, die Heizgradtage verwendet.
+        weather.heating_limit:
+            type: decimal
+            default: '15.0'
+            group: weather
+            scope: global
+
+        # Zwanzig Grad. Die Raumbezugstemperatur, gegen die gerechnet wird. Zwei Zahlen aus
+        # verschiedenen Bezugstemperaturen sind nicht vergleichbar.
+        weather.reference_temperature:
+            type: decimal
+            default: '20.0'
+            group: weather
+            scope: global
+
+        # Die Schwellen der Auffälligkeitserkennung. Sie sind zurückhaltend eingestellt:
+        # Ein Regelwerk, das täglich zwanzig Hinweise erzeugt, wird nach einer
+        # Woche übersehen — und dann fällt auch der eine wichtige Hinweis durch.
+
+        # Kelvin Abstand zwischen gemessener Temperatur und Sollwert des Raums.
+        anomaly.temperature_out_of_range:
+            type: decimal
+            default: '5.0'
+            group: anomaly
+            scope: global
+
+        # Minuten ununterbrochener Heizaktivität. Vier Stunden am Stück gelten als auffällig.
+        anomaly.heating_continuously_active:
+            type: decimal
+            default: '240.0'
+            group: anomaly
+            scope: global
+
+        # Prozent des eigenen Mittels dieses Raums. Das Doppelte ist auffällig, nicht das
+        # Anderthalbfache.
+        anomaly.unusually_long_intervals:
+            type: decimal
+            default: '200.0'
+            group: anomaly
+            scope: global
+
+        # Minuten ohne Kontakt zum Gerät; nach einer Stunde gilt es als nicht erreichbar.
+        anomaly.device_unreachable:
+            type: decimal
+            default: '60.0'
+            group: anomaly
+            scope: global
+
+        # Prozent Ladestand. Darunter ist ein Wechsel fällig, bevor die Messreihe abreißt.
+        anomaly.battery_low:
+            type: decimal
+            default: '15.0'
+            group: anomaly
+            scope: global
+
+        # Minuten ohne neuen Messwert im Raum.
+        anomaly.missing_measurements:
+            type: decimal
+            default: '180.0'
+            group: anomaly
+            scope: global
+
+        # Prozent Veränderung des abgerechneten Verbrauchs gegenüber der Vorperiode.
+        anomaly.consumption_jump:
+            type: decimal
+            default: '50.0'
+            group: anomaly
+            scope: global
+
+        # Ein Schätzwert genügt. Die Zahl steht trotzdem hier, damit die Regel dieselbe
+        # Gestalt hat wie die übrigen.
+        anomaly.estimated_reading:
+            type: decimal
+            default: '1.0'
+            group: anomaly
+            scope: global
+
+        # Ein Gerätewechsel genügt.
+        anomaly.device_change_in_period:
+            type: decimal
+            default: '1.0'
+            group: anomaly
+            scope: global
+
+        # Eine unbekannte Gerätenummer genügt.
+        anomaly.unknown_meter_device:
+            type: decimal
+            default: '1.0'
+            group: anomaly
+            scope: global
+
+        # Minuten Heizaktivität zwischen 23 und 5 Uhr.
+        anomaly.night_heating:
+            type: decimal
+            default: '60.0'
+            group: anomaly
+            scope: global
+
+        # Minuten laufender Heizung bei gemeldetem offenem Fenster.
+        anomaly.window_open_while_heating:
+            type: decimal
+            default: '5.0'
+            group: anomaly
+            scope: global
+
+        # Prozentpunkte Abstand zwischen den beiden Veränderungsraten.
+        anomaly.activity_versus_consumption:
+            type: decimal
+            default: '50.0'
+            group: anomaly
+            scope: global
+
+        # Tage, die eine verworfene Auffälligkeit derselben Art schweigt. Ohne diese Frist
+        # wäre das Verwerfen eine Schaltfläche ohne Wirkung.
+        anomaly.dismiss_days:
+            type: integer
+            default: '30'
+            group: anomaly
+            scope: global
+
+        # Die Benachrichtigungen. Sie sind optional: Nichts an der Anwendung hängt daran,
+        # dass eine Nachricht ankommt.
+
+        # Die öffentliche Adresse der Anwendung, für den Verweis in einer Nachricht. Leer
+        # heißt: kein Verweis. Ein geratener Verweis auf localhost führt den Empfänger auf
+        # seinem Telefon nirgendwohin.
+        notification.base_url:
+            type: text
+            default: ''
+            group: notification
+            scope: global
+
+        # Wie oft ein wiederholbarer Fehlschlag erneut versucht wird. Ein abgelehnter
+        # Schlüssel wird nie wiederholt — er wird beim zweiten Mal nicht angenommen.
+        notification.attempts:
+            type: integer
+            default: '5'
+            group: notification
+            scope: global
+
+        # Minuten bis zur ersten Wiederholung. Jede weitere wartet doppelt so lange, damit
+        # ein gestörter Server nicht zusätzlich bedrängt wird.
+        notification.retry_minutes:
+            type: integer
+            default: '5'
+            group: notification
+            scope: global
+
+        # Die Heizkosten-Simulation. Sie schätzt aus den eigenen Tagen, was ein anderer
+        # Sollwert an Heizdauer ausmacht — und lehnt ab, wo die Grundlage dafür fehlt.
+
+        # Dreißig Tage. Weniger Stützpunkte lassen die Ausgleichsgerade dem Zufall folgen;
+        # sie sähe genauso überzeugend aus wie eine belastbare.
+        simulation.minimum_points:
+            type: integer
+            default: '30'
+            group: simulation
+            scope: global
+
+        # Ein Kelvin Abstand zwischen kleinstem und größtem beobachteten Sollwert. Wer immer
+        # 21 Grad eingestellt hat, liefert keine Grundlage für die Schätzung von 20 Grad —
+        # eine Faustformel an dieser Stelle wäre eine Erfindung.
+        simulation.minimum_spread:
+            type: decimal
+            default: '1.0'
+            group: simulation
+            scope: global
+
+        # Zwei Jahre. Die Tageskennzahlen überleben die Rohdaten, die Grundlage reicht
+        # deshalb weiter zurück als die Messreihe. Noch ältere Tage beschreiben eine Wohnung,
+        # die inzwischen anders genutzt wird.
+        simulation.lookback_days:
+            type: integer
+            default: '730'
+            group: simulation
+            scope: global
+
+        # Die Schnittstelle und ihre Ereignisziele.
+
+        # Fünf Versuche. Ein kurz nicht erreichbarer Server bekommt eine zweite Gelegenheit;
+        # nach dem fünften Mal liegt es nicht mehr an der Leitung.
+        webhook.attempts:
+            type: integer
+            default: '5'
+            group: api
+            scope: global
+
+        # Minuten bis zur ersten Wiederholung. Jede weitere wartet doppelt so lange, damit
+        # ein gestörter Server nicht zusätzlich bedrängt wird.
+        webhook.retry_minutes:
+            type: integer
+            default: '5'
+            group: api
+            scope: global
+
+        # Nach so vielen gescheiterten Zustellungen in Folge wird das Ziel abgeschaltet und
+        # das gemeldet. Ein Ziel, das seit Wochen ins Leere läuft, erzeugt sonst bei jedem
+        # Ereignis Last und Protokollzeilen, ohne dass jemand etwas davon hat.
+        webhook.failure_limit:
+            type: integer
+            default: '20'
+            group: api
+            scope: global
+        # Die Schwellen der Betriebsübersicht. Sie hängen am Rechner, auf dem die Anwendung
+        # läuft: Was auf einem Kleinrechner im Keller normal ist, wäre auf einem Mietserver
+        # ein Befund — und umgekehrt.
+
+        # Millisekunden, die eine einfache Abfrage brauchen darf.
+        operations.database_response_ms:
+            type: integer
+            default: '250'
+            group: operations
+            scope: global
+
+        # Wie viele versäumte Abfragetakte erlaubt sind, bevor Stillstand gemeldet wird.
+        # Zwei, weil ein einzelner ausgefallener Durchlauf im Betrieb vorkommt.
+        operations.collection_missed_cycles:
+            type: integer
+            default: '2'
+            group: operations
+            scope: global
+
+        # Tage Rückstand, ab denen die Verdichtung als überfällig gilt.
+        operations.aggregation_overdue_days:
+            type: integer
+            default: '2'
+            group: operations
+            scope: global
+
+        # Offene Nachrichten in der Warteschlange, ab denen es auffällig wird.
+        operations.queue_pending:
+            type: integer
+            default: '100'
+            group: operations
+            scope: global
+
+        # Fehlgeschlagene Steuerbefehle des letzten Tages, ab denen es auffällig wird.
+        operations.control_failed:
+            type: integer
+            default: '0'
+            group: operations
+            scope: global
+
+        # Nicht zugestellte Benachrichtigungen, ab denen es auffällig wird.
+        operations.notification_pending:
+            type: integer
+            default: '5'
+            group: operations
+            scope: global
+
+        # Tage, die die letzte Sicherung alt sein darf.
+        operations.backup_age_days:
+            type: integer
+            default: '7'
+            group: operations
+            scope: global
+
+        # Freier Platz in Prozent, unter dem es eng wird.
+        operations.disk_free_percent:
+            type: integer
+            default: '10'
+            group: operations
+            scope: global
+
+        # Die Schwellen der drei Selbstprüfungen. Sie stehen nur der Vollständigkeit halber
+        # hier: Ob die Anwendung stillsteht, entscheidet die Betriebsprüfung mit ihren
+        # eigenen Schwellen — hier wäre eine zweite Stellschraube für dieselbe Frage.
+        anomaly.collection_stalled:
+            type: decimal
+            default: '0.0'
+            group: anomaly
+            scope: global
+
+        anomaly.aggregation_overdue:
+            type: decimal
+            default: '0.0'
+            group: anomaly
+            scope: global
+
+        anomaly.queue_growing:
+            type: decimal
+            default: '0.0'
+            group: anomaly
+            scope: global

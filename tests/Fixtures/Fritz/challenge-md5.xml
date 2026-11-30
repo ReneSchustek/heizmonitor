@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Dieselbe Anfrage an eine ältere Fassung: Sie fordert mit dem alten Muster auf.
+-->
+<SessionInfo>
+    <SID>0000000000000000</SID>
+    <Challenge>1a2b3c4d</Challenge>
+    <BlockTime>0</BlockTime>
+    <Rights></Rights>
+</SessionInfo>

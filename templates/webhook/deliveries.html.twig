@@ -1,0 +1,80 @@
+{#
+    Der Fehlerkorb eines Ziels.
+
+    Was nicht ankam, bleibt stehen. Ein Aufruf, der ins Leere lief, meldet sich nicht von
+    selbst; hier steht er mit seinem Grund und lässt sich erneut in die Schlange stellen.
+
+    webhook     Webhook
+    deliveries  list<WebhookDelivery>
+#}
+{% extends 'layout/app.html.twig' %}
+
+{% block title %}{{ 'webhook.deliveries'|trans }} · {{ webhook.name }} · {{ 'app.name'|trans }}{% endblock %}
+
+{% block content %}
+    {{ include('layout/page-header.html.twig', {
+        title: 'webhook.deliveries'|trans,
+        lead: webhook.name,
+    }) }}
+
+    <div class="card">
+        {% if deliveries is empty %}
+            {{ include('components/empty-state.html.twig', {
+                title: 'webhook.deliveries_empty.title'|trans,
+                text: 'webhook.deliveries_empty.text'|trans,
+            }) }}
+        {% else %}
+            <div class="table-scroll">
+                <table>
+                    <thead>
+                        <tr>
+                            <th scope="col">{{ 'webhook.column.created'|trans }}</th>
+                            <th scope="col">{{ 'webhook.column.event'|trans }}</th>
+                            <th scope="col">{{ 'webhook.column.state'|trans }}</th>
+                            <th scope="col">{{ 'webhook.column.attempts'|trans }}</th>
+                            <th scope="col">{{ 'webhook.column.error'|trans }}</th>
+                            <th scope="col">{{ 'structure.actions'|trans }}</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for delivery in deliveries %}
+                            <tr>
+                                <td>{{ delivery.createdAt|local_datetime }}</td>
+                                <td>{{ delivery.event.label|trans }}</td>
+                                <td>
+                                    <span class="badge badge--{{ delivery.state.tone }}">
+                                        {{ delivery.state.label|trans }}
+                                    </span>
+                                </td>
+                                <td>{{ delivery.attempts }}</td>
+                                <td>
+                                    {% if delivery.lastError %}
+                                        <code>{{ delivery.lastError }}</code>
+                                    {% else %}
+                                        <span class="hint">—</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    {% if delivery.state.value == 'failed' %}
+                                        <form method="post" action="{{ path('webhook_delivery_retry', {id: delivery.id}) }}">
+                                            <input type="hidden" name="_token" value="{{ csrf_token('webhook_delivery_retry') }}">
+                                            <button class="button button--secondary" type="submit">
+                                                {{ 'webhook.retry'|trans }}
+                                            </button>
+                                        </form>
+                                    {% else %}
+                                        <span class="hint">—</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% endif %}
+    </div>
+
+    <div class="card">
+        <a class="button button--secondary" href="{{ path('webhooks') }}">{{ 'divergence.back'|trans }}</a>
+    </div>
+{% endblock %}
