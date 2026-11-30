@@ -83,7 +83,7 @@ jobs:
         uses: shivammathur/setup-php@v2
         with:
           php-version: '8.5'
-          extensions: bcmath, ctype, gd, iconv, intl, pdo_pgsql, zip
+          extensions: bcmath, pcntl, ctype, gd, iconv, intl, pdo_pgsql, zip
           ini-values: memory_limit=512M
           coverage: none
           tools: composer:v2

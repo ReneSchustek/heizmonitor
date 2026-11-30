@@ -17,6 +17,10 @@ on:
       - 'composer.lock'
       - 'importmap.php'
       - 'assets/**'
+      - 'src/**'
+      - 'config/**'
+      - 'migrations/**'
+      - 'deploy/**'
       - '.github/workflows/docker.yml'
   pull_request:
     paths:
@@ -27,6 +31,10 @@ on:
       - 'composer.lock'
       - 'importmap.php'
       - 'assets/**'
+      - 'src/**'
+      - 'config/**'
+      - 'migrations/**'
+      - 'deploy/**'
       - '.github/workflows/docker.yml'
   workflow_dispatch:
 
@@ -46,6 +54,9 @@ jobs:
     steps:
       - name: Quellcode holen
         uses: actions/checkout@v5
+        with:
+          # Die Aktualisierungsprobe braucht den vorigen Stand.
+          fetch-depth: 2
 
       - name: Buildx einrichten
         uses: docker/setup-buildx-action@v3
@@ -78,3 +89,12 @@ jobs:
           POSTGRES_PASSWORD: einmalwert-dieses-laufs
           WEBAUTHN_RP_ID: localhost
         run: docker compose config --quiet
+
+      # Eine bestehende Installation übersteht den Wechsel auf diesen Stand. Gibt es noch
+      # keinen vorigen, wird derselbe Stand über sich selbst aktualisiert.
+      - name: Aktualisierung proben
+        run: |
+          previous=HEAD
+          git rev-parse --verify --quiet HEAD~1 > /dev/null && previous=HEAD~1
+          git worktree add --detach "$RUNNER_TEMP/previous" "$previous"
+          sh deploy/probe-upgrade.sh "$RUNNER_TEMP/previous" .

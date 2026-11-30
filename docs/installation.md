@@ -26,7 +26,7 @@ Betriebsübersicht meldet grün. Wie es danach weitergeht, steht in
 
 | Bestandteil | Anforderung |
 |-------------|-------------|
-| PHP | 8.5 mit `bcmath`, `ctype`, `iconv`, `intl`, `pdo_pgsql`, `zip` |
+| PHP | 8.5 mit `bcmath`, `ctype`, `iconv`, `intl`, `pcntl`, `pdo_pgsql`, `zip` |
 | PostgreSQL | 17 |
 | Composer | 2 |
 | Webserver | beliebig, Dokumentenwurzel ist `public/` |
@@ -205,10 +205,11 @@ Ohne Docker:
 
 ```bash
 git pull
+rm -rf var/cache/prod        # der alte Zwischenspeicher verträgt den neuen Code nicht
 composer install --no-dev --optimize-autoloader
 php bin/console doctrine:migrations:migrate --no-interaction
 php bin/console asset-map:compile
-php bin/console cache:clear
+php bin/console cache:warmup
 ```
 
 Danach den Arbeiter neu starten — er hält den alten Programmstand im Speicher, bis er endet.

@@ -38,6 +38,20 @@ final class HeatingDayTest extends TestCase
         self::assertFalse($day->isEmpty());
     }
 
+    public function testDevicesHeatingAtTheSameTimeCountOnce(): void
+    {
+        // Zwei Thermostate im selben Raum, eine Stunde davon gleichzeitig, dazu ein drittes
+        // Intervall ganz innerhalb des ersten.
+        $day = $this->day([
+            $this->interval('08:00', '10:00'),
+            $this->interval('08:30', '09:00'),
+            $this->interval('09:00', '11:00'),
+            $this->interval('14:00', '14:30'),
+        ]);
+
+        self::assertSame((3 * 60 + 30) * 60, $day->seconds());
+    }
+
     public function testAnIntervalOverMidnightCountsOnlyItsShare(): void
     {
         $day = $this->day([$this->interval('23:40', '00:30', nextDay: true)]);

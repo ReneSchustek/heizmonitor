@@ -92,6 +92,8 @@ services:
       - --time-limit=3600
       - --memory-limit=128M
       - --no-interaction
+    # Beim Stoppen beendet der Arbeiter die laufende Nachricht; so lange wartet Docker.
+    stop_grace_period: 60s
     environment: *app-environment
     volumes:
       - app_var:/app/var

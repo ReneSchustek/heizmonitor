@@ -43,15 +43,24 @@ final readonly class NotificationCheck implements OperationCheck
         $failed = $this->countInState(NotificationState::Failed);
         $pending = $this->countInState(NotificationState::Pending);
 
+        $details = [
+            'operations.notification.failed' => (string) $failed,
+            'operations.notification.pending' => (string) $pending,
+        ];
+        $note = $failed > 0 ? 'operations.notification.undelivered' : null;
+        $limit = $this->settings->getInt(self::PENDING);
+
+        if (null === $note && $pending > $limit) {
+            $note = 'operations.notification.backlog';
+            $details['operations.limit'] = (string) $limit;
+        }
+
         return new OperationReading(
             $this->key(),
             $this->severityOf($failed, $pending),
             (string) ($failed + $pending),
-            [
-                'operations.notification.failed' => (string) $failed,
-                'operations.notification.pending' => (string) $pending,
-            ],
-            $failed > 0 ? 'operations.notification.undelivered' : null,
+            $details,
+            $note,
         );
     }
 

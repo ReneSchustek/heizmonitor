@@ -38,6 +38,20 @@
                             '%pronounced%': entry.report.pronounced|length,
                         }) }}
                     </p>
+                    {% if entry.report.pronounced is not empty %}
+                        <ul class="list reasons">
+                            {% for room in entry.report.pronounced %}
+                                <li>
+                                    <strong>{{ room.room.name }}:</strong>
+                                    {{ 'divergence.reason'|trans({
+                                        '%activity%': room.activityChange.percent|decimal(0),
+                                        '%consumption%': room.consumptionChange.percent|decimal(0),
+                                        '%points%': room.divergence|decimal(0),
+                                    }) }}
+                                </li>
+                            {% endfor %}
+                        </ul>
+                    {% endif %}
                 {% else %}
                     {# Kein Vergleich ist besser als ein haltloser. Warum keiner zustande
                        kam, steht auf der Periodenseite an jedem Raum. #}

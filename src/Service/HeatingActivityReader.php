@@ -17,6 +17,9 @@ use Symfony\Component\Clock\ClockInterface;
  * Verfahrensfassung. Zwei Abfragen ergäben zwei Heizdauern, die sich irgendwann
  * unterscheiden — und niemand könnte sagen, welche gilt.
  *
+ * Gezählt wird die Zeit, in der im Raum geheizt wurde. `range_agg` legt gleichzeitige
+ * Intervalle mehrerer Geräte zusammen, bevor ihre Dauer addiert wird.
+ *
  * Ein Intervall über die Grenze zählt nur mit seinem Anteil. Ein noch laufendes reicht
  * bis jetzt und nicht bis zum Ende des Zeitraums: Was noch nicht geschehen ist, wird nicht
  * mitgezählt.
@@ -44,23 +47,43 @@ final readonly class HeatingActivityReader
     public function between(Property $property, \DateTimeImmutable $from, \DateTimeImmutable $until): array
     {
         $rows = $this->database->fetchAllAssociative(
-            'SELECT i.room_id AS room,
-                    SUM(overlap.seconds) AS seconds,
-                    SUM(i.valve_average * overlap.seconds) FILTER (WHERE i.valve_average IS NOT NULL)
-                        / NULLIF(SUM(overlap.seconds) FILTER (WHERE i.valve_average IS NOT NULL), 0) AS valve,
-                    ARRAY_AGG(DISTINCT i.algorithm) AS algorithms
-             FROM app_heating_interval i
-             JOIN app_room r ON r.id = i.room_id
-             CROSS JOIN LATERAL (
-                 SELECT GREATEST(0, EXTRACT(EPOCH FROM (
-                     LEAST(COALESCE(i.ended_at, CAST(:now AS timestamptz)), CAST(:until AS timestamptz))
-                     - GREATEST(i.started_at, CAST(:from AS timestamptz))
-                 ))) AS seconds
-             ) AS overlap
-             WHERE r.property_id = :property
-               AND i.started_at < CAST(:until AS timestamptz)
-               AND (i.ended_at IS NULL OR i.ended_at > CAST(:from AS timestamptz))
-             GROUP BY i.room_id',
+            'WITH clipped AS (
+                 SELECT i.room_id AS room,
+                        i.valve_average,
+                        i.algorithm,
+                        tstzrange(
+                            GREATEST(i.started_at, CAST(:from AS timestamptz)),
+                            GREATEST(
+                                i.started_at,
+                                CAST(:from AS timestamptz),
+                                LEAST(COALESCE(i.ended_at, CAST(:now AS timestamptz)), CAST(:until AS timestamptz))
+                            )
+                        ) AS span
+                 FROM app_heating_interval i
+                 JOIN app_room r ON r.id = i.room_id
+                 WHERE r.property_id = :property
+                   AND i.started_at < CAST(:until AS timestamptz)
+                   AND (i.ended_at IS NULL OR i.ended_at > CAST(:from AS timestamptz))
+             ),
+             merged AS (
+                 SELECT room, unnest(range_agg(span)) AS span FROM clipped GROUP BY room
+             ),
+             heated AS (
+                 SELECT room, SUM(EXTRACT(EPOCH FROM (upper(span) - lower(span)))) AS seconds
+                 FROM merged GROUP BY room
+             ),
+             described AS (
+                 SELECT room,
+                        SUM(valve_average * EXTRACT(EPOCH FROM (upper(span) - lower(span))))
+                            FILTER (WHERE valve_average IS NOT NULL)
+                            / NULLIF(SUM(EXTRACT(EPOCH FROM (upper(span) - lower(span))))
+                            FILTER (WHERE valve_average IS NOT NULL), 0) AS valve,
+                        ARRAY_AGG(DISTINCT algorithm) AS algorithms
+                 FROM clipped GROUP BY room
+             )
+             SELECT d.room, COALESCE(h.seconds, 0) AS seconds, d.valve, d.algorithms
+             FROM described d
+             LEFT JOIN heated h ON h.room = d.room',
             [
                 'property' => (int) $property->getId(),
                 'now' => $this->clock->now()->format('Y-m-d H:i:sP'),
@@ -97,30 +120,46 @@ final readonly class HeatingActivityReader
     public function perDay(Property $property, \DateTimeImmutable $from, \DateTimeImmutable $until): array
     {
         $rows = $this->database->fetchAllAssociative(
-            "SELECT i.room_id AS room,
-                    to_char(d.day, 'YYYY-MM-DD') AS day,
-                    SUM(GREATEST(0, EXTRACT(EPOCH FROM (
-                        LEAST(
-                            COALESCE(i.ended_at, CAST(:now AS timestamptz)),
-                            CAST(:until AS timestamptz),
-                            (d.day + INTERVAL '1 day') AT TIME ZONE :zone
-                        )
-                        - GREATEST(i.started_at, CAST(:from AS timestamptz), d.day AT TIME ZONE :zone)
-                    )))) AS seconds
-             FROM app_heating_interval i
-             JOIN app_room r ON r.id = i.room_id
-             CROSS JOIN LATERAL generate_series(
-                 date_trunc('day', GREATEST(i.started_at, CAST(:from AS timestamptz)) AT TIME ZONE :zone),
-                 date_trunc('day', LEAST(
-                     COALESCE(i.ended_at, CAST(:now AS timestamptz)),
-                     CAST(:until AS timestamptz)
-                 ) AT TIME ZONE :zone),
-                 INTERVAL '1 day'
-             ) AS d(day)
-             WHERE r.property_id = :property
-               AND i.started_at < CAST(:until AS timestamptz)
-               AND (i.ended_at IS NULL OR i.ended_at > CAST(:from AS timestamptz))
-             GROUP BY i.room_id, d.day",
+            "WITH clipped AS (
+                 SELECT i.room_id AS room,
+                        d.day,
+                        tstzrange(
+                            GREATEST(i.started_at, CAST(:from AS timestamptz), d.day AT TIME ZONE :zone),
+                            GREATEST(
+                                i.started_at,
+                                CAST(:from AS timestamptz),
+                                d.day AT TIME ZONE :zone,
+                                LEAST(
+                                    COALESCE(i.ended_at, CAST(:now AS timestamptz)),
+                                    CAST(:until AS timestamptz),
+                                    (d.day + INTERVAL '1 day') AT TIME ZONE :zone
+                                )
+                            )
+                        ) AS span
+                 FROM app_heating_interval i
+                 JOIN app_room r ON r.id = i.room_id
+                 CROSS JOIN LATERAL generate_series(
+                     date_trunc('day', GREATEST(i.started_at, CAST(:from AS timestamptz)) AT TIME ZONE :zone),
+                     date_trunc('day', LEAST(
+                         COALESCE(i.ended_at, CAST(:now AS timestamptz)),
+                         CAST(:until AS timestamptz)
+                     ) AT TIME ZONE :zone),
+                     INTERVAL '1 day'
+                 ) AS d(day)
+                 WHERE r.property_id = :property
+                   AND i.started_at < CAST(:until AS timestamptz)
+                   AND (i.ended_at IS NULL OR i.ended_at > CAST(:from AS timestamptz))
+             ),
+             merged AS (
+                 SELECT room, day, unnest(range_agg(span)) AS span FROM clipped GROUP BY room, day
+             )
+             SELECT c.room,
+                    to_char(c.day, 'YYYY-MM-DD') AS day,
+                    COALESCE((
+                        SELECT SUM(EXTRACT(EPOCH FROM (upper(m.span) - lower(m.span))))
+                        FROM merged m WHERE m.room = c.room AND m.day = c.day
+                    ), 0) AS seconds
+             FROM (SELECT DISTINCT room, day FROM clipped) c",
             [
                 'property' => (int) $property->getId(),
                 'zone' => $property->getTimezone(),

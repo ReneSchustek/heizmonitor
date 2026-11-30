@@ -826,7 +826,7 @@ Vorjahres.
 | Gemessen | Mittlere gemessene Temperatur des Raums im Zeitraum |
 | Soll | Mittlerer eingestellter Sollwert |
 | Abweichung | Wie weit die gemessene Temperatur im Mittel unter oder über dem Sollwert lag |
-| Heizdauer | Summe der Heizintervalle, auf den Zeitraum beschnitten |
+| Heizdauer | Zeit, in der im Raum geheizt wurde, auf den Zeitraum beschnitten; heizen mehrere Geräte gleichzeitig, zählt die Zeit einmal |
 | Abdeckung | An wie vielen Tagen des Zeitraums gemessen wurde |
 
 **Achten Sie auf die Abdeckung.** Steht dort **Dünn belegt**, stammt die Zahl aus wenigen

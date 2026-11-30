@@ -19,17 +19,29 @@ final readonly class DashboardHealth
         public HealthLevel $level,
         /** Wie viele Punkte offen sind: Störungen, Batterien, Auffälligkeiten, die stehende Abfrage. */
         public int $openPoints,
+        /** @var array<string, int> woraus sich das Wort ergibt: Grund => Anzahl */
+        public array $reasons = [],
     ) {
     }
 
     public static function of(SystemState $state, int $openAnomalies): self
     {
-        $points = \count($state->broken) + \count($state->batteries) + $openAnomalies + ($state->overdue ? 1 : 0);
+        $reasons = array_filter([
+            'connections' => \count($state->broken),
+            'stalled' => $state->overdue ? 1 : 0,
+            'batteries' => \count($state->batteries),
+            'anomalies' => $openAnomalies,
+        ]);
+        $points = array_sum($reasons);
+
+        if (!$state->isSetUp()) {
+            $reasons['setup'] = 1;
+        }
 
         return new self(match (true) {
             [] !== $state->broken => HealthLevel::Fault,
             $points > 0 || !$state->isSetUp() => HealthLevel::Notice,
             default => HealthLevel::Fine,
-        }, $points);
+        }, $points, $reasons);
     }
 }

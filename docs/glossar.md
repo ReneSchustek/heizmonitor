@@ -32,7 +32,7 @@ einer englischen Erläuterung daneben.
 | Sollwert | target value | die eingestellte Temperatur |
 | Ventilstellung | valve position | in Prozent |
 | Heizintervall | heating interval | ein abgeleiteter Zeitraum, in dem geheizt wurde |
-| Heizaktivität | heating activity | die Summe der Heizintervalle — eine Dauer |
+| Heizaktivität | heating activity | die Zeit, die die Heizintervalle eines Raums abdecken — eine Dauer |
 | Heizdauer | heating time | dasselbe in der Anzeige einer Kennzahl |
 | Verdichtung | aggregation | Tages- und Monatskennzahlen aus den Rohdaten |
 | Abdeckung | coverage | wie viele Tage des Zeitraums Werte tragen |

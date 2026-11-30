@@ -37,6 +37,9 @@ final readonly class RoomDivergence
          * ist die von `billing.period_length_tolerance`.
          */
         public int $lengthTolerance = 10,
+        /** Die Schwellen in Prozentpunkten, an denen der Befund gemessen wurde. */
+        public ?int $noticeableFrom = null,
+        public ?int $pronouncedFrom = null,
     ) {
     }
 

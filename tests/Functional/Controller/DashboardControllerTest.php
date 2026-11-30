@@ -189,6 +189,9 @@ final class DashboardControllerTest extends WebTestCase
 
         self::assertGreaterThan(0, $crawler->filter('.notice--warn')->count());
         self::assertStringContainsString('kam kein Wert mehr an', $crawler->filter('.notice--warn')->first()->text());
+
+        // Neben dem Wort steht, woraus es sich ergibt.
+        self::assertStringContainsString('Abfrage', $client->request('GET', '/')->filter('.overview__reasons')->text());
     }
 
     public function testAWeakBatteryIsReported(): void

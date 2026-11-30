@@ -88,6 +88,26 @@ final class HeatingActivityPerDayTest extends KernelTestCase
         self::assertSame(9000, $this->read($room, '2026-01-10', '2026-01-11')['2026-01-10'] ?? null);
     }
 
+    public function testDevicesOfOneRoomHeatingAtTheSameTimeCountOnce(): void
+    {
+        self::bootKernel();
+        [$device, $room, $second] = $this->deviceInRoom();
+
+        $this->interval($device, $room, '2026-01-10 06:00', '2026-01-10 09:00');
+        $this->interval($second, $room, '2026-01-10 08:00', '2026-01-10 10:00');
+
+        // Vier Stunden war es warm gestellt, nicht fünf.
+        self::assertSame(14400, $this->read($room, '2026-01-10', '2026-01-11')['2026-01-10'] ?? null);
+
+        $summary = $this->service(HeatingActivityReader::class)->between(
+            $room->getProperty(),
+            new \DateTimeImmutable('2026-01-10 00:00', new \DateTimeZone(self::ZONE)),
+            new \DateTimeImmutable('2026-01-11 00:00', new \DateTimeZone(self::ZONE)),
+        )[(int) $room->getId()] ?? null;
+
+        self::assertSame(14400, $summary?->seconds);
+    }
+
     /**
      * @return array<string, int> Tag → Sekunden
      */
@@ -121,7 +141,7 @@ final class HeatingActivityPerDayTest extends KernelTestCase
     }
 
     /**
-     * @return array{SmartHomeDevice, Room}
+     * @return array{SmartHomeDevice, Room, SmartHomeDevice}
      */
     private function deviceInRoom(): array
     {
@@ -136,7 +156,9 @@ final class HeatingActivityPerDayTest extends KernelTestCase
         );
         $this->service(SmartHomeConnectionRepository::class)->save($connection);
 
-        return [$this->service(DeviceDiscovery::class)->adopt($connection, ['fake-1' => null])[0], $room];
+        $devices = $this->service(DeviceDiscovery::class)->adopt($connection, ['fake-1' => null, 'fake-2' => null]);
+
+        return [$devices[0], $room, $devices[1]];
     }
 
     /**

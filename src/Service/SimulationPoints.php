@@ -8,7 +8,6 @@ use App\Entity\Room;
 use App\ValueObject\SimulationPoint;
 use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
-use Symfony\Component\Clock\ClockInterface;
 
 /**
  * Die Stützpunkte der Simulation: je Raum und Tag Sollwert, Heizgradtage und Heizdauer.
@@ -36,7 +35,7 @@ final readonly class SimulationPoints
 {
     public function __construct(
         private Connection $database,
-        private ClockInterface $clock,
+        private HeatingActivityReader $activity,
     ) {
     }
 
@@ -54,33 +53,28 @@ final readonly class SimulationPoints
         }
 
         $zone = $rooms[0]->getProperty()->getTimezone();
+        // Die Heizdauer kommt aus derselben Stelle wie in jeder anderen Auswertung.
+        $heating = $this->activity->perDay(
+            $rooms[0]->getProperty(),
+            new \DateTimeImmutable($from->format('Y-m-d').' 00:00', new \DateTimeZone($zone)),
+            new \DateTimeImmutable($until->format('Y-m-d').' 00:00', new \DateTimeZone($zone)),
+        );
         $rows = $this->database->fetchAllAssociative(
             'SELECT s.room_id AS room,
                     w.day AS day,
                     w.degree_days AS degree_days,
-                    s.target_average AS target,
-                    COALESCE(SUM(GREATEST(0, EXTRACT(EPOCH FROM (
-                        LEAST(COALESCE(i.ended_at, CAST(:now AS timestamptz)), CAST(w.day + 1 AS timestamp) AT TIME ZONE :zone)
-                        - GREATEST(i.started_at, CAST(w.day AS timestamp) AT TIME ZONE :zone)
-                    )))), 0) AS seconds
+                    s.target_average AS target
              FROM app_daily_statistic s
              JOIN app_room r ON r.id = s.room_id
              JOIN app_weather_measurement w ON w.day = s.day AND w.property_id = r.property_id
-             LEFT JOIN app_heating_interval i
-                    ON i.room_id = s.room_id
-                   AND i.started_at < CAST(w.day + 1 AS timestamp) AT TIME ZONE :zone
-                   AND (i.ended_at IS NULL OR i.ended_at > CAST(w.day AS timestamp) AT TIME ZONE :zone)
              WHERE s.room_id IN (:rooms)
                AND s.day >= CAST(:from AS date)
                AND s.day < CAST(:until AS date)
                AND s.target_average IS NOT NULL
                AND w.degree_days > 0
-             GROUP BY s.room_id, w.day, w.degree_days, s.target_average
              ORDER BY s.room_id, w.day',
             [
                 'rooms' => array_map(static fn (Room $room): int => (int) $room->getId(), $rooms),
-                'zone' => $zone,
-                'now' => $this->clock->now()->format('Y-m-d H:i:sP'),
                 'from' => $from->format('Y-m-d'),
                 'until' => $until->format('Y-m-d'),
             ],
@@ -98,7 +92,7 @@ final readonly class SimulationPoints
                 $day,
                 (float) $row['target'],
                 (float) $row['degree_days'],
-                (int) round((float) $row['seconds']),
+                $heating[(int) $row['room']][(string) $row['day']] ?? 0,
             );
         }
 

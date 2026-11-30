@@ -36,6 +36,15 @@ final class ImageExtensionTest extends TestCase
     }
 
     /**
+     * Ohne `pcntl` fängt der Arbeiter kein Signal ab: Beim Neustart endet er mitten in einer
+     * Nachricht.
+     */
+    public function testTheWorkerCanBeStoppedGracefully(): void
+    {
+        self::assertContains('pcntl', self::requiredExtensions());
+    }
+
+    /**
      * @return list<string>
      */
     private static function requiredExtensions(): array

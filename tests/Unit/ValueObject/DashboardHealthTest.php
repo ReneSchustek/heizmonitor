@@ -42,7 +42,10 @@ final class DashboardHealthTest extends TestCase
 
     public function testNothingConnectedYetIsANoticeAndNotFine(): void
     {
-        self::assertSame(HealthLevel::Notice, DashboardHealth::of(new SystemState(0, 0), 0)->level);
+        $health = DashboardHealth::of(new SystemState(0, 0), 0);
+
+        self::assertSame(HealthLevel::Notice, $health->level);
+        self::assertSame(['setup' => 1], $health->reasons);
     }
 
     public function testABrokenConnectionOutranksEverything(): void
@@ -54,5 +57,6 @@ final class DashboardHealthTest extends TestCase
 
         self::assertSame(HealthLevel::Fault, $health->level);
         self::assertSame(5, $health->openPoints);
+        self::assertSame(['connections' => 1, 'stalled' => 1, 'batteries' => 1, 'anomalies' => 2], $health->reasons);
     }
 }

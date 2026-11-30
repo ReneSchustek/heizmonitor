@@ -55,6 +55,10 @@ Versionsnummern folgen der semantischen Versionierung.
 ### Behoben
 
 - Eine bestehende Docker-Installation startet nach der Aktualisierung: Der Zwischenspeicher der vorigen Fassung wird beim Start entfernt, und sein Neuaufbau gelingt auch mit gefüllter Datenbank
+- Die Heizdauer eines Raums zählt gleichzeitiges Heizen mehrerer Geräte einmal; bisher waren Tage mit mehr als 24 Stunden möglich
+- Wo die Oberfläche etwas als auffällig oder als Hinweis kennzeichnet, steht der Grund dabei: Startseite, Betrieb, Abrechnungsprüfung und Messvergleich
+- Der Arbeiter beendet beim Stoppen die laufende Nachricht
+- Ein kurzer Ausfall beim Abruf der Skripte lässt den Docker-Bau nicht mehr scheitern
 - Auf der Übersicht sind die Raumnamen im farbigen Kachelkopf wieder lesbar
 - Im Docker-Abbild fehlte die PHP-Erweiterung BCMath: Kosten ließen sich dort nicht rechnen, und der Demo-Bestand ließ sich nicht anlegen
 - Heizdauer bei Thermostaten, die nur Ist und Soll melden: Die Zeit unter dem Sollwert zählt, statt dass jede Abfrage ein Steigen belegen muss; bei Stufen von einem halben Grad entstand vorher kein Intervall

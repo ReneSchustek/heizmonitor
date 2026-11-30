@@ -79,6 +79,9 @@
             {{ room.verdict.explanation|trans }}
         </p>
 
+        <p class="hint">
+            {{ 'divergence.thresholds'|trans({'%noticeable%': room.noticeableFrom, '%pronounced%': room.pronouncedFrom}) }}
+        </p>
         <p class="hint">{{ 'divergence.not_convertible'|trans }}</p>
     {% endif %}
 </div>

@@ -329,6 +329,12 @@ empty:
 dashboard:
     title: Dashboard
     overview:
+        reason:
+            connections: 'Failing connections: %count%'
+            stalled: 'Polling has stopped'
+            batteries: 'Weak batteries: %count%'
+            anomalies: 'Open anomalies: %count%'
+            setup: 'No device set up yet'
         title: The state at a glance
         level:
             fine: All is well
@@ -2094,6 +2100,7 @@ format:
         minutes: '{1}one minute left|]1,Inf[%count% minutes left'
 
 operations:
+    limit: 'Allowed at most'
     title: Operation
     lead: >-
         Whether the application really works — area by area, with a number instead of a
@@ -2118,6 +2125,7 @@ operations:
         remarkable: conspicuous
         critical: critical
     database:
+        slow: 'The database responds more slowly than allowed.'
         title: Database
         size: Space used
         pending: Pending migrations
@@ -2150,6 +2158,7 @@ operations:
             The aggregation is behind. Until it has caught up, the raw data must not be
             deleted — the readings table keeps growing.
     queue:
+        backlog: 'The queue holds more open messages than allowed. Is the consumer still running?'
         title: Queue
         failed: In the failure bin
         oldest: Oldest open message
@@ -2166,6 +2175,7 @@ operations:
             Control commands have failed. The installation then still stands at the old
             value.
     notification:
+        backlog: 'More notifications are waiting to be sent than allowed.'
         title: Notification
         failed: Failed
         pending: Waiting
@@ -2896,6 +2906,8 @@ consumption:
 # No text here claims a cause. The finding says how far apart two rates of change lie — and
 # always names what could explain that harmlessly.
 divergence:
+    reason: 'Heating activity %activity% %, billed consumption %consumption% %: %points% percentage points apart'
+    thresholds: 'Thresholds: noticeable from %noticeable%, pronounced from %pronounced% percentage points.'
     title: Measurement against statement
     lead: >-
         Your own heating activity and the billed consumption, side by side and each compared
@@ -2936,7 +2948,7 @@ divergence:
     method_text: >-
         The application reads the temperature, the target value and the valve position of the
         thermostats at short intervals. From that it derives the spans in which a radiator was
-        working and sums their duration. It measures neither heat nor energy — it records how
+        working and counts, per room, the time they cover; devices heating at once count once. It measures neither heat nor energy — it records how
         long and how far open the heating ran.
     units: Why two quantities stand here
     units_text: >-
@@ -3221,6 +3233,7 @@ severity:
 # The machine check of a statement. It calculates and does not judge: a finding says what
 # does not add up — never whether the statement is wrong or unlawful.
 review:
+    more_reasons: 'and %count% more'
     title: Statement review
     lead: >-
         Whether the numbers of a statement fit together — recalculated, not judged.

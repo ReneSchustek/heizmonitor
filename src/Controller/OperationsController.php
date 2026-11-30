@@ -35,6 +35,7 @@ final class OperationsController extends AbstractController
         return $this->render('operations/index.html.twig', [
             'readings' => $readings,
             'worst' => $overview->worst($readings),
+            'causes' => $overview->causes($readings),
         ]);
     }
 

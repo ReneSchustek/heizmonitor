@@ -55,15 +55,24 @@ final readonly class QueueCheck implements OperationCheck
         $pending = $this->countIn('async');
         $failed = $this->countIn('failed');
 
+        $details = [
+            'operations.queue.failed' => (string) $failed,
+            'operations.queue.oldest' => $this->oldest(),
+        ];
+        $note = $failed > 0 ? 'operations.queue.has_failed' : null;
+        $limit = $this->settings->getInt(self::PENDING);
+
+        if (null === $note && $pending > $limit) {
+            $note = 'operations.queue.backlog';
+            $details['operations.limit'] = (string) $limit;
+        }
+
         return new OperationReading(
             $this->key(),
             $this->severityOf($pending, $failed),
             (string) $pending,
-            [
-                'operations.queue.failed' => (string) $failed,
-                'operations.queue.oldest' => $this->oldest(),
-            ],
-            $failed > 0 ? 'operations.queue.has_failed' : null,
+            $details,
+            $note,
         );
     }
 

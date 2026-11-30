@@ -23,7 +23,7 @@ RUN apk upgrade --no-cache
 RUN apk add --no-cache icu-libs icu-data-full libpq libzip postgresql17-client \
     tesseract-ocr tesseract-ocr-data-deu \
     && apk add --no-cache --virtual .build-deps $PHPIZE_DEPS icu-dev postgresql-dev libzip-dev \
-    && docker-php-ext-install -j"$(nproc)" bcmath intl zip pdo_pgsql \
+    && docker-php-ext-install -j"$(nproc)" bcmath intl pcntl zip pdo_pgsql \
     && apk del .build-deps
 
 COPY docker/php/app.ini /usr/local/etc/php/conf.d/zz-app.ini
@@ -53,7 +53,9 @@ RUN composer install --no-dev --no-scripts --no-autoloader --prefer-dist --no-pr
 COPY . .
 
 RUN composer dump-autoload --no-dev --optimize --classmap-authoritative \
-    && APP_ENV=prod APP_SECRET=build-only php bin/console importmap:install \
+    && { APP_ENV=prod APP_SECRET=build-only php bin/console importmap:install \
+        || { sleep 15; APP_ENV=prod APP_SECRET=build-only php bin/console importmap:install; } \
+        || { sleep 45; APP_ENV=prod APP_SECRET=build-only php bin/console importmap:install; }; } \
     && APP_ENV=prod APP_SECRET=build-only php bin/console asset-map:compile \
     && rm -rf var/cache/* var/log/*
 

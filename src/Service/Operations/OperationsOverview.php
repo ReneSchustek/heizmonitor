@@ -61,6 +61,27 @@ final readonly class OperationsOverview
     }
 
     /**
+     * Die Bereiche, die den Gesamtzustand bestimmen — die Begründung neben dem Wort.
+     *
+     * @param list<OperationReading> $readings
+     *
+     * @return list<OperationReading>
+     */
+    public function causes(array $readings): array
+    {
+        $worst = $this->rank($this->worst($readings));
+
+        if (0 === $worst) {
+            return [];
+        }
+
+        return array_values(array_filter(
+            $readings,
+            fn (OperationReading $reading): bool => $this->rank($reading->severity) === $worst,
+        ));
+    }
+
+    /**
      * Der Rang eines Grades. Er steht hier und nicht an der Aufzählung: Für die Reihenfolge
      * in einer Liste ist ein Grad ohne Rang genug, hier braucht es einen.
      */

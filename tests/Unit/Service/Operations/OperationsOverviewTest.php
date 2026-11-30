@@ -69,6 +69,20 @@ final class OperationsOverviewTest extends TestCase
         self::assertTrue($this->reading(FindingSeverity::Critical)->needsAttention());
     }
 
+    public function testTheOverallGradeNamesWhatCausesIt(): void
+    {
+        $overview = new OperationsOverview([]);
+        $readings = [
+            new OperationReading('queue', FindingSeverity::Normal, '0'),
+            new OperationReading('backup', FindingSeverity::Remarkable, '—', [], 'operations.backup.none'),
+            new OperationReading('disk', FindingSeverity::Notice, '1 GB'),
+        ];
+
+        // Nur die Bereiche, die den Gesamtzustand bestimmen.
+        self::assertSame(['backup'], array_map(static fn (OperationReading $r): string => $r->key, $overview->causes($readings)));
+        self::assertSame([], $overview->causes([$readings[0]]));
+    }
+
     public function testTheReadingNamesItsOwnTexts(): void
     {
         $reading = new OperationReading('queue', FindingSeverity::Normal, '3', ['operations.queue.failed' => '0'], 'operations.queue.has_failed');

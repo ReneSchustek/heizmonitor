@@ -106,6 +106,8 @@ final readonly class DivergenceAnalysis
             null,
             $this->verdictFor($divergence->divergence()),
             $tolerance,
+            $this->settings->getInt(self::NOTICEABLE),
+            $this->settings->getInt(self::PRONOUNCED),
         );
     }
 

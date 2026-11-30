@@ -10,6 +10,7 @@
 
     readings  list<OperationReading>
     worst     FindingSeverity
+    causes    list<OperationReading>, die den Gesamtzustand bestimmen
 #}
 {% extends 'layout/app.html.twig' %}
 
@@ -27,6 +28,16 @@
         <p class="forecast-headline">
             <span class="badge badge--{{ worst.tone }}">{{ ('operations.state.' ~ worst.value)|trans }}</span>
         </p>
+        {% if causes is not empty %}
+            <ul class="list reasons">
+                {% for cause in causes %}
+                    <li>
+                        <strong>{{ cause.label|trans }}:</strong>
+                        {{ cause.note ? cause.note|trans : cause.headline|trans }}
+                    </li>
+                {% endfor %}
+            </ul>
+        {% endif %}
         <p class="hint">{{ 'operations.overall_hint'|trans }}</p>
     </div>
 

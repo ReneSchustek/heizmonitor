@@ -58,15 +58,24 @@ final readonly class DatabaseCheck implements OperationCheck
         $milliseconds = (int) round((microtime(true) - $started) * 1000);
         $pending = $this->pending();
 
+        $details = [
+            'operations.database.size' => $this->size(),
+            'operations.database.pending' => (string) $pending,
+        ];
+        $note = $pending > 0 ? 'operations.database.migrate' : null;
+        $limit = $this->settings->getInt(self::RESPONSE);
+
+        if (null === $note && $milliseconds > $limit) {
+            $note = 'operations.database.slow';
+            $details['operations.limit'] = \sprintf('%d ms', $limit);
+        }
+
         return new OperationReading(
             $this->key(),
             $this->severityOf($milliseconds, $pending),
             \sprintf('%d ms', $milliseconds),
-            [
-                'operations.database.size' => $this->size(),
-                'operations.database.pending' => (string) $pending,
-            ],
-            $pending > 0 ? 'operations.database.migrate' : null,
+            $details,
+            $note,
         );
     }
 

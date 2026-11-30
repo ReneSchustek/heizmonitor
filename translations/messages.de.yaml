@@ -335,6 +335,12 @@ empty:
 dashboard:
     title: Übersicht
     overview:
+        reason:
+            connections: 'Gestörte Verbindungen: %count%'
+            stalled: 'Die Abfrage steht'
+            batteries: 'Schwache Batterien: %count%'
+            anomalies: 'Offene Auffälligkeiten: %count%'
+            setup: 'Noch kein Gerät eingerichtet'
         title: Der Zustand auf einen Blick
         level:
             fine: Alles in Ordnung
@@ -2120,6 +2126,7 @@ format:
         minutes: '{1}noch eine Minute|]1,Inf[noch %count% Minuten'
 
 operations:
+    limit: 'Erlaubt höchstens'
     title: Betrieb
     lead: >-
         Ob die Anwendung wirklich arbeitet — Bereich für Bereich, mit Zahl statt mit Ampel.
@@ -2143,6 +2150,7 @@ operations:
         remarkable: auffällig
         critical: kritisch
     database:
+        slow: 'Die Datenbank antwortet langsamer als erlaubt.'
         title: Datenbank
         size: Belegter Platz
         pending: Ausstehende Wanderungen
@@ -2175,6 +2183,7 @@ operations:
             Die Verdichtung ist im Rückstand. Bis sie nachgezogen ist, dürfen die Rohdaten
             nicht gelöscht werden — die Messwerttabelle wächst weiter.
     queue:
+        backlog: 'In der Warteschlange liegen mehr offene Nachrichten als erlaubt. Läuft der Verbraucher noch?'
         title: Warteschlange
         failed: Im Fehlerkorb
         oldest: Älteste offene Nachricht
@@ -2191,6 +2200,7 @@ operations:
             Steuerbefehle sind fehlgeschlagen. Die Anlage steht dann noch auf dem alten
             Wert.
     notification:
+        backlog: 'Es warten mehr Benachrichtigungen auf den Versand als erlaubt.'
         title: Benachrichtigung
         failed: Fehlgeschlagen
         pending: Wartend
@@ -2927,6 +2937,8 @@ consumption:
 # Kein Text hier behauptet eine Ursache. Der Befund sagt, wie weit zwei Veränderungsraten
 # auseinanderliegen — und nennt immer, was das harmlos erklären könnte.
 divergence:
+    reason: 'Heizaktivität %activity% %, abgerechneter Verbrauch %consumption% %: %points% Prozentpunkte Abstand'
+    thresholds: 'Schwellen: auffällig ab %noticeable%, deutlich abweichend ab %pronounced% Prozentpunkten.'
     title: Messung gegen Abrechnung
     lead: >-
         Die eigene Heizaktivität und der abgerechnete Verbrauch, nebeneinander und jeweils
@@ -2968,7 +2980,7 @@ divergence:
     method_text: >-
         Die Anwendung liest in kurzen Abständen Temperatur, Sollwert und Ventilstellung der
         Thermostate. Daraus leitet sie Zeiträume ab, in denen ein Heizkörper gearbeitet hat,
-        und summiert deren Dauer. Sie misst weder Wärme noch Energie — sie hält fest, wie
+        und zählt je Raum die Zeit, die diese abdecken; gleichzeitige Geräte zählen einmal. Sie misst weder Wärme noch Energie — sie hält fest, wie
         lange und wie weit geöffnet geheizt wurde.
     units: Warum hier zwei Größen stehen
     units_text: >-
@@ -3265,6 +3277,7 @@ severity:
 # was rechnerisch nicht zueinander passt — nie, ob die Abrechnung falsch oder rechtswidrig
 # ist.
 review:
+    more_reasons: 'und %count% weitere'
     title: Abrechnungsprüfung
     lead: >-
         Ob die Zahlen einer Abrechnung zueinander passen — nachgerechnet, nicht bewertet.

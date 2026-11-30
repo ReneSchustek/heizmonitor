@@ -76,6 +76,19 @@ final class ReviewControllerTest extends WebTestCase
         self::assertStringContainsString('Prüfungen ausgeführt', $text);
     }
 
+    public function testTheOverviewSaysWhyThePeriodIsMarked(): void
+    {
+        $client = $this->administratorClient();
+        $this->prepare();
+        $this->cost('Grundkosten', CostKind::Base, '400.00');
+        $this->cost('Verbrauchskosten', CostKind::Consumption, '612.40');
+        $this->document([BillingField::TotalCosts->value => '1000.00']);
+
+        $crawler = $client->request('GET', '/abrechnung/nachrechnen');
+
+        self::assertStringContainsString('Summe der Einzelpositionen', $crawler->filter('.reasons')->text());
+    }
+
     public function testAFalsifiedTotalIsFoundWithItsDifference(): void
     {
         // Die Posten ergeben 1.012,40 €, das Dokument weist 1.000,00 € aus.

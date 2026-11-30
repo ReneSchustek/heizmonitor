@@ -101,6 +101,27 @@ final class DivergenceControllerTest extends WebTestCase
         self::assertStringContainsString('deutlich abweichend', $text);
     }
 
+    public function testTheOverviewNamesTheRoomThatDeviates(): void
+    {
+        $client = $this->administratorClient();
+        $this->prepare(activityHours: [400.0, 432.0], consumption: ['313', '641.65']);
+
+        $reasons = $client->request('GET', '/abrechnung/messvergleich')->filter('.reasons')->text();
+
+        self::assertStringContainsString($this->room->getName(), $reasons);
+        self::assertStringContainsString('97 Prozentpunkte', $reasons);
+    }
+
+    public function testTheVerdictNamesItsThreshold(): void
+    {
+        $client = $this->administratorClient();
+        $this->prepare(activityHours: [400.0, 432.0], consumption: ['313', '641.65']);
+
+        $text = $client->request('GET', '/abrechnung/messvergleich/'.$this->latest()->getId())->text();
+
+        self::assertMatchesRegularExpression('/auffällig ab \d+, deutlich abweichend ab \d+ Prozentpunkten/', $text);
+    }
+
     public function testEveryFindingNamesTheHarmlessExplanations(): void
     {
         $client = $this->administratorClient();

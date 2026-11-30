@@ -423,7 +423,7 @@ einer Verlaufslinie:
 | Kennzahl | Woher sie kommt |
 |----------|-----------------|
 | Innentemperatur im Mittel | Nach Messpunkten gewichtetes Mittel über alle Räume |
-| Heizdauer | Summe der erkannten Heizintervalle |
+| Heizdauer | Zeit, in der laut Heizintervallen im Raum geheizt wurde; gleichzeitige Geräte zählen einmal |
 | Heizgradtage | Nach VDI 2067, mit Heizgrenze und Raumbezug in der Fußzeile |
 | Außentemperatur im Mittel | Aus den Tageswerten der Wetterquelle |
 

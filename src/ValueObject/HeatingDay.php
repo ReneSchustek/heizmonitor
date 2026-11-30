@@ -10,6 +10,9 @@ use App\Entity\Room;
 /**
  * Ein Tag Heizbetrieb in einem Raum.
  *
+ * Gezählt wird die Zeit, in der im Raum geheizt wurde. Heizen zwei Geräte gleichzeitig,
+ * zählt diese Zeit einmal; die Summe je Gerät ergäbe Tage mit mehr als 24 Stunden.
+ *
  * Gezählt wird der Anteil am Tag, nicht die ganze Dauer. Ein Intervall von 23:40 bis
  * 00:30 gehört zwanzig Minuten zum einen und dreißig zum anderen Tag. Wer die ganze Dauer
  * beiden Tagen zuschlüge, käme auf mehr Heizzeit, als der Tag Stunden hat.
@@ -39,10 +42,22 @@ final readonly class HeatingDay
      */
     public function seconds(): int
     {
-        $seconds = 0;
+        $spans = array_map(
+            fn (HeatingInterval $interval): array => [
+                $this->startOf($interval)->getTimestamp(),
+                $this->endOf($interval)->getTimestamp(),
+            ],
+            $this->intervals,
+        );
+        sort($spans);
 
-        foreach ($this->intervals as $interval) {
-            $seconds += $this->endOf($interval)->getTimestamp() - $this->startOf($interval)->getTimestamp();
+        $seconds = 0;
+        $reach = \PHP_INT_MIN;
+
+        foreach ($spans as [$start, $end]) {
+            // Gezählt wird nur, was über das bisher Erfasste hinausreicht.
+            $seconds += max(0, $end - max($start, $reach));
+            $reach = max($reach, $end);
         }
 
         return $seconds;

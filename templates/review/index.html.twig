@@ -39,6 +39,19 @@
                     }) }}
                 </p>
 
+                {# Die Befunde, die das Wort oben begründen. #}
+                {% set causes = entry.report.findings|filter(finding => finding.severity == entry.report.heaviest) %}
+                {% if causes is not empty %}
+                    <ul class="list reasons">
+                        {% for finding in causes|slice(0, 3) %}
+                            <li><strong>{{ finding.label|trans }}:</strong> {{ finding.message|trans(finding.params) }}</li>
+                        {% endfor %}
+                        {% if causes|length > 3 %}
+                            <li class="hint">{{ 'review.more_reasons'|trans({'%count%': causes|length - 3}) }}</li>
+                        {% endif %}
+                    </ul>
+                {% endif %}
+
                 <div class="structure-actions">
                     <a class="button" href="{{ path('review_period', {id: entry.report.period.id}) }}">
                         {{ 'review.open'|trans }}

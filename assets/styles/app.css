@@ -834,6 +834,21 @@ a.tile__title:hover {
     color: inherit;
 }
 
+/* Die Gründe stehen unter der Bewertung, die sie erklären. */
+.overview__reasons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 var(--space-2);
+    margin: 0 0 var(--space-1);
+    padding: 0;
+    list-style: none;
+    font-size: 0.9rem;
+}
+
+.reasons {
+    margin-bottom: var(--space-1);
+}
+
 /*
  * Zeichen als eingebettetes SVG.
  *

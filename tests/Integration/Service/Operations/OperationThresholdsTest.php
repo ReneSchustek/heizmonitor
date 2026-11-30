@@ -65,7 +65,25 @@ final class OperationThresholdsTest extends KernelTestCase
         // weniger als einer Millisekunde da ist.
         $this->settings()->set(DatabaseCheck::RESPONSE, '-1', null);
 
-        self::assertSame(FindingSeverity::Remarkable, $this->service(DatabaseCheck::class)->inspect()->severity);
+        $reading = $this->service(DatabaseCheck::class)->inspect();
+
+        self::assertSame(FindingSeverity::Remarkable, $reading->severity);
+        self::assertSame('operations.database.slow', $reading->note);
+        self::assertSame('-1 ms', $reading->details['operations.limit']);
+    }
+
+    public function testABacklogWithoutFailuresSaysWhyItIsMarked(): void
+    {
+        self::bootKernel();
+        $this->createQueueTable();
+        $this->settings()->set(QueueCheck::PENDING, '1', null);
+        $this->enqueue('async', 3);
+
+        $reading = $this->service(QueueCheck::class)->inspect();
+
+        self::assertSame(FindingSeverity::Remarkable, $reading->severity);
+        self::assertSame('operations.queue.backlog', $reading->note);
+        self::assertSame('1', $reading->details['operations.limit']);
     }
 
     public function testWithoutAQueueTableThereIsNothingToCount(): void
@@ -140,8 +158,9 @@ final class OperationThresholdsTest extends KernelTestCase
         $reading = $this->service(NotificationCheck::class)->inspect();
 
         self::assertSame(FindingSeverity::Remarkable, $reading->severity);
-        // Wartend ist kein Fehlschlag: Der Hinweis über nicht Zugestelltes bleibt aus.
-        self::assertNull($reading->note);
+        // Wartend ist kein Fehlschlag: Der Grund ist ein anderer als bei nicht Zugestelltem.
+        self::assertSame('operations.notification.backlog', $reading->note);
+        self::assertSame('0', $reading->details['operations.limit']);
     }
 
     public function testAFailedControlCommandIsCounted(): void
