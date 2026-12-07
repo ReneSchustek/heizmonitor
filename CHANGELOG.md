@@ -10,6 +10,7 @@ Versionsnummern folgen der semantischen Versionierung.
 
 ### Sicherheit
 
+- Pakete der Anmeldung mit Passkey und Einmalkennwort aktualisiert, schließt die Sicherheitshinweise vom 04. und 05.12.2026, darunter eine umgehbare Prüfung der Zertifikatskette
 - Ein gesperrtes Konto wird beim nächsten Aufruf abgemeldet. Bisher galt die Sperre erst für die nächste Anmeldung, eine laufende Sitzung blieb nutzbar
 - Symfony auf 8.2 und alle Pakete auf den neuesten Stand. Schließt die Sicherheitshinweise vom November 2026, darunter in der Anmeldung mit Passkey die Übernahme fremder Konten und die umgehbare Benutzerprüfung sowie Lücken in Symfony, Twig und der Bibliothek für Einmalkennwörter
 - Symfony auf 8.1.11, schließt die Sicherheitshinweise vom 04.11.2026, darunter die Vertrauensprüfung für Reverse-Proxies und die Weitergabe von Zugangsdaten im HTTP-Client

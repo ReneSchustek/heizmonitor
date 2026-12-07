@@ -50,7 +50,7 @@
         "symfony/validator": "8.2.*",
         "symfony/yaml": "8.2.*",
         "twig/extra-bundle": "^3.31",
-        "web-auth/webauthn-symfony-bundle": "^5.3.17"
+        "web-auth/webauthn-symfony-bundle": "^5.3.18"
     },
     "require-dev": {
         "dama/doctrine-test-bundle": "^8.8",
