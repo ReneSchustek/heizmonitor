@@ -169,6 +169,7 @@ php bin/console app:user:promote ich@example.org admin        # Rolle ändern
 php bin/console app:user:password ich@example.org             # Kennwort neu setzen
 php bin/console app:user:2fa:disable ich@example.org          # zweiten Faktor abschalten
 php bin/console app:user:disable alt@example.org              # Konto sperren
+php bin/console app:user:delete alt@example.org               # Konto endgültig löschen
 ```
 
 **Kennwort vergessen?** `app:user:password` fragt das neue Kennwort verdeckt und zweimal ab

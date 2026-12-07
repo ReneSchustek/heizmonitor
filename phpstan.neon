@@ -8,6 +8,10 @@ parameters:
         - src
         - tests
 
+    # Die Wanderungen lädt Doctrine selbst, nicht der Autoloader. Ein Test greift auf eine zu.
+    scanDirectories:
+        - migrations
+
     # Ohne den Container kennt die Analyse weder die registrierten Dienste noch die
     # Rückgabetypen der Aufrufe darauf — ein großer Teil der Typfehler bliebe unsichtbar.
     #

@@ -113,4 +113,28 @@ class AuditLogRepository extends ServiceEntityRepository
 
         return $builder;
     }
+
+    /**
+     * Nimmt einem gelöschten Konto seinen Namen. Die Einträge bleiben: Als Urheber steht nur
+     * noch die Kennung da, und an den Änderungen des Kontos selbst nur, welche Felder es waren.
+     *
+     * Der einzige Weg, auf dem ein Eintrag nachträglich verändert wird.
+     */
+    public function anonymize(int $userId): void
+    {
+        $database = $this->getEntityManager()->getConnection();
+
+        $database->executeStatement(
+            'UPDATE app_audit_log SET actor_label = :label WHERE actor_id = :id',
+            ['label' => '#'.$userId, 'id' => $userId],
+        );
+        $database->executeStatement(
+            "UPDATE app_audit_log SET changes = (
+                SELECT COALESCE(json_object_agg(field.key, json_build_object('old', '***', 'new', '***')), '{}')
+                FROM json_each(app_audit_log.changes) AS field
+             )
+             WHERE subject_type = 'user' AND subject_id = :id",
+            ['id' => (string) $userId],
+        );
+    }
 }

@@ -25,6 +25,36 @@ final readonly class PaymentSum
     ) {
     }
 
+    /**
+     * Die Form, in der eine abgeschlossene Periode die Summe festhält.
+     *
+     * @return array{total: string, water: string, heating: string, months: int, missing: list<string>}
+     */
+    public function toSnapshot(): array
+    {
+        return [
+            'total' => $this->total->amount,
+            'water' => $this->water->amount,
+            'heating' => $this->heating->amount,
+            'months' => $this->months,
+            'missing' => array_map(static fn (\DateTimeImmutable $month): string => $month->format('Y-m-d'), $this->missing),
+        ];
+    }
+
+    /**
+     * @param array{total: string, water: string, heating: string, months: int, missing: list<string>} $snapshot
+     */
+    public static function fromSnapshot(array $snapshot, string $currency): self
+    {
+        return new self(
+            Money::of($snapshot['total'], $currency),
+            Money::of($snapshot['water'], $currency),
+            Money::of($snapshot['heating'], $currency),
+            $snapshot['months'],
+            array_map(static fn (string $month): \DateTimeImmutable => new \DateTimeImmutable($month, new \DateTimeZone('UTC')), $snapshot['missing']),
+        );
+    }
+
     public function isComplete(): bool
     {
         return [] === $this->missing;

@@ -7,6 +7,7 @@ namespace App\Controller;
 use App\Entity\User;
 use App\Form\TwoFactorSetupType;
 use App\Repository\PasskeyRepository;
+use App\Security\PasswordConfirmation;
 use App\Security\TwoFactor\BackupCodeManager;
 use App\Security\TwoFactor\TwoFactorPersister;
 use App\Service\QrCodeRenderer;
@@ -96,11 +97,16 @@ final class TwoFactorController extends AbstractController
     }
 
     #[Route('/abschalten', name: 'two_factor_disable', methods: ['POST'])]
-    public function disable(Request $request, TwoFactorPersister $persister): Response
+    public function disable(Request $request, TwoFactorPersister $persister, PasswordConfirmation $confirmation): Response
     {
         $this->assertCsrfToken($request, 'two_factor_disable');
 
         $user = $this->currentUser();
+
+        if (!$this->isConfirmed($request, $confirmation, $user)) {
+            return $this->backToTab('zeitcode');
+        }
+
         $user->disableTotpAuthentication();
         $this->dropBackupCodesWithoutFactor($user);
         $persister->persist($user);
@@ -111,12 +117,18 @@ final class TwoFactorController extends AbstractController
     }
 
     #[Route('/e-mail', name: 'two_factor_email', methods: ['POST'])]
-    public function toggleEmail(Request $request, TwoFactorPersister $persister): Response
+    public function toggleEmail(Request $request, TwoFactorPersister $persister, PasswordConfirmation $confirmation): Response
     {
         $this->assertCsrfToken($request, 'two_factor_email');
 
         $user = $this->currentUser();
         $enabled = !$user->isEmailAuthEnabled();
+
+        // Einschalten erhöht den Schutz und braucht keine Rückfrage.
+        if (!$enabled && !$this->isConfirmed($request, $confirmation, $user)) {
+            return $this->backToTab('nachricht');
+        }
+
         $user->setEmailAuthEnabled($enabled);
         $this->dropBackupCodesWithoutFactor($user);
         $persister->persist($user);
@@ -127,7 +139,7 @@ final class TwoFactorController extends AbstractController
     }
 
     #[Route('/ersatzcodes', name: 'two_factor_backup_codes', methods: ['POST'])]
-    public function renewBackupCodes(Request $request, BackupCodeManager $backupCodes): Response
+    public function renewBackupCodes(Request $request, BackupCodeManager $backupCodes, PasswordConfirmation $confirmation): Response
     {
         $this->assertCsrfToken($request, 'two_factor_backup_codes');
 
@@ -141,12 +153,29 @@ final class TwoFactorController extends AbstractController
             return $this->backToTab('ersatzcodes');
         }
 
+        if (!$this->isConfirmed($request, $confirmation, $user)) {
+            return $this->backToTab('ersatzcodes');
+        }
+
         $request->getSession()->set(self::FRESH_BACKUP_CODES, $backupCodes->generate($user));
         $this->addFlash('success', 'two_factor.backup_codes.renewed');
 
         // Ohne Sprungmarke: Die frischen Codes stehen über den Reitern und werden genau
         // einmal angezeigt. Ein Sprung auf den Reiter scrollte an ihnen vorbei.
         return $this->redirectToRoute('two_factor');
+    }
+
+    private function isConfirmed(Request $request, PasswordConfirmation $confirmation, User $user): bool
+    {
+        $refusal = $confirmation->refusalFor($user, $request->request->getString('password'));
+
+        if (null === $refusal) {
+            return true;
+        }
+
+        $this->addFlash('error', $refusal);
+
+        return false;
     }
 
     /**

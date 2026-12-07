@@ -31,6 +31,7 @@ final readonly class BillingPeriods
     public function __construct(
         private BillingPeriodRepository $periods,
         private ClockInterface $clock,
+        private PaymentSchedule $payments,
     ) {
     }
 
@@ -166,6 +167,7 @@ final readonly class BillingPeriods
 
     public function close(BillingPeriod $period): void
     {
+        $period->freezePayments($this->payments->forPeriod($period));
         $period->close($this->clock->now());
         $this->periods->save($period);
     }

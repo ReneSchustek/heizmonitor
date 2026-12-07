@@ -8,6 +8,7 @@ use App\Entity\BillingPeriod;
 use App\Entity\Unit;
 use App\Repository\BillingPeriodRepository;
 use App\Service\BillingPeriods;
+use App\Service\PaymentSchedule;
 use App\Tests\Support\CreatesStructure;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Clock\ClockInterface;
@@ -195,7 +196,7 @@ final class BillingPeriodsTest extends KernelTestCase
 
     private function periods(): BillingPeriods
     {
-        return new BillingPeriods($this->service(BillingPeriodRepository::class), $this->clock());
+        return new BillingPeriods($this->service(BillingPeriodRepository::class), $this->clock(), $this->service(PaymentSchedule::class));
     }
 
     private function clock(): ClockInterface

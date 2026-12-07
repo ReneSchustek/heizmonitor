@@ -135,6 +135,36 @@ final class TwoFactorControllerTest extends WebTestCase
         self::assertSame(0, $reloaded->countBackupCodes());
     }
 
+    public function testSwitchingOffWithTheWrongPasswordChangesNothing(): void
+    {
+        $client = self::createClient();
+        $user = $this->createUser('fremdsitzung@example.org');
+        $this->enableTotp($user);
+        $client->loginUser($user);
+
+        $crawler = $client->request('GET', '/profil/zweiter-faktor');
+        $client->submit($crawler->filter('form[action="/profil/zweiter-faktor/abschalten"]')->form(), ['password' => 'geraten']);
+
+        self::assertTrue($this->reload('fremdsitzung@example.org')->isTotpAuthenticationEnabled());
+        self::assertStringContainsString('Das Kennwort stimmt nicht', $client->followRedirect()->text());
+    }
+
+    public function testTheRightPasswordNoLongerHelpsAfterTooManyAttempts(): void
+    {
+        $client = self::createClient();
+        $user = $this->createUser('durchprobiert@example.org');
+        $this->enableTotp($user);
+        $client->loginUser($user);
+        $form = $client->request('GET', '/profil/zweiter-faktor')
+            ->filter('form[action="/profil/zweiter-faktor/abschalten"]')->form();
+
+        foreach (['eins', 'zwei', 'drei', 'vier', 'fünf', self::TEST_PASSWORD] as $password) {
+            $client->submit($form, ['password' => $password]);
+        }
+
+        self::assertTrue($this->reload('durchprobiert@example.org')->isTotpAuthenticationEnabled());
+    }
+
     public function testTheMailFallbackCanBeSwitchedOn(): void
     {
         $client = self::createClient();
@@ -183,15 +213,15 @@ final class TwoFactorControllerTest extends WebTestCase
     }
 
     /**
-     * Schickt eines der kleinen Formulare der Übersicht ab. Sie tragen nur die Marke,
-     * und die soll aus der Seite kommen, nicht aus dem Test.
+     * Schickt eines der kleinen Formulare der Übersicht ab. Die Marke kommt aus der Seite,
+     * nicht aus dem Test.
      */
     private function submitSmallForm(KernelBrowser $client, string $action, string $tab = ''): void
     {
         $crawler = $client->request('GET', '/profil/zweiter-faktor');
         $form = $crawler->filter('form[action="'.$action.'"]')->form();
 
-        $client->submit($form);
+        $client->submit($form, $form->has('password') ? ['password' => self::TEST_PASSWORD] : []);
 
         // Zurück auf den Reiter, von dem die Handlung ausging — sonst stünde danach
         // wieder der erste offen.

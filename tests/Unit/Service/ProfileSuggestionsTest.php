@@ -5,8 +5,6 @@ declare(strict_types=1);
 namespace App\Tests\Unit\Service;
 
 use App\Entity\Property;
-use App\Enum\AbsenceBehaviour;
-use App\Enum\WindowBehaviour;
 use App\Service\ProfileSuggestions;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
@@ -50,8 +48,6 @@ final class ProfileSuggestionsTest extends TestCase
         $profile = $this->suggestions()->toProfile($suggestion, $this->property());
 
         self::assertSame(17.0, $profile->getCelsius());
-        self::assertSame(WindowBehaviour::Lower, $profile->getWindow());
-        self::assertSame(AbsenceBehaviour::Ignore, $profile->getAbsence());
 
         // Von hier an ein gewöhnlicher Name: Wer ihn ändert, ändert ihn.
         $profile->setName('Schlafen');

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Repository;
 
 use App\Entity\User;
+use App\Enum\UserRole;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
 use Symfony\Component\Security\Core\Exception\UnsupportedUserException;
@@ -40,6 +41,23 @@ class UserRepository extends ServiceEntityRepository implements PasswordUpgrader
             ->getSingleScalarResult();
 
         return 0 === (int) $count;
+    }
+
+    public function remove(User $user): void
+    {
+        $this->getEntityManager()->remove($user);
+        $this->getEntityManager()->flush();
+    }
+
+    public function hasOtherActiveAdministrator(User $user): bool
+    {
+        foreach ($this->findBy(['active' => true]) as $other) {
+            if ($other !== $user && \in_array(UserRole::Admin->role(), $other->getRoles(), true)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     public function save(User $user): void

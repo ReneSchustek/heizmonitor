@@ -5,8 +5,6 @@ declare(strict_types=1);
 namespace App\Entity;
 
 use App\Attribute\Auditable;
-use App\Enum\AbsenceBehaviour;
-use App\Enum\WindowBehaviour;
 use App\Repository\HeatingProfileRepository;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
@@ -45,13 +43,6 @@ class HeatingProfile
     #[ORM\ManyToOne(targetEntity: HeatingSchedule::class)]
     #[ORM\JoinColumn(nullable: true, onDelete: 'SET NULL')]
     private ?HeatingSchedule $schedule = null;
-
-    // Der Spaltenname ist ausgeschrieben: „window" ist in PostgreSQL ein Schlüsselwort.
-    #[ORM\Column(name: 'window_behaviour', length: 20, enumType: WindowBehaviour::class)]
-    private WindowBehaviour $window = WindowBehaviour::Ignore;
-
-    #[ORM\Column(name: 'absence_behaviour', length: 20, enumType: AbsenceBehaviour::class)]
-    private AbsenceBehaviour $absence = AbsenceBehaviour::Ignore;
 
     /** Die 21 Grad sind eine Vorgabe, einstellbar. */
     public function __construct(Property $property, string $name, float $celsius = 21.0)
@@ -99,25 +90,5 @@ class HeatingProfile
     public function setSchedule(?HeatingSchedule $schedule): void
     {
         $this->schedule = $schedule;
-    }
-
-    public function getWindow(): WindowBehaviour
-    {
-        return $this->window;
-    }
-
-    public function setWindow(WindowBehaviour $window): void
-    {
-        $this->window = $window;
-    }
-
-    public function getAbsence(): AbsenceBehaviour
-    {
-        return $this->absence;
-    }
-
-    public function setAbsence(AbsenceBehaviour $absence): void
-    {
-        $this->absence = $absence;
     }
 }

@@ -22,6 +22,7 @@ use App\Repository\DeviceHistoryRepository;
 use App\Repository\MeterDeviceRepository;
 use App\Repository\MeterReadingRepository;
 use App\Repository\PaymentRepository;
+use App\Service\PaymentSchedule;
 use App\ValueObject\DemoRequest;
 use App\ValueObject\Money;
 use App\ValueObject\Quantity;
@@ -110,6 +111,7 @@ final readonly class DemoBilling
         private MeterDeviceRepository $meters,
         private MeterReadingRepository $readings,
         private DeviceHistoryRepository $changes,
+        private PaymentSchedule $schedule,
     ) {
     }
 
@@ -133,6 +135,14 @@ final readonly class DemoBilling
             $this->costsOf($period, $index, $currency, $categories);
             $this->readingsOf($period, $index, $shares[$index], $meters, $rooms);
             $this->payments->save(new Payment($unit, Money::of(self::PAYMENTS[$index], $currency), $period->getStartsOn()));
+        }
+
+        // Erst wenn alle Sätze stehen: Eine abgeschlossene Periode hält ihre Abschläge fest.
+        foreach ($periods as $period) {
+            if ($period->isClosed()) {
+                $period->freezePayments($this->schedule->forPeriod($period));
+                $this->periods->save($period);
+            }
         }
 
         return $periods;

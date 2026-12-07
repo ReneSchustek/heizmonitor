@@ -4,9 +4,6 @@ declare(strict_types=1);
 
 namespace App\ValueObject;
 
-use App\Enum\AbsenceBehaviour;
-use App\Enum\WindowBehaviour;
-
 /**
  * Ein Vorschlag für ein Heizprofil — nicht mehr.
  *
@@ -19,8 +16,6 @@ final readonly class ProfileSuggestion
     public function __construct(
         public string $key,
         public float $celsius,
-        public WindowBehaviour $window,
-        public AbsenceBehaviour $absence,
     ) {
     }
 

@@ -10,7 +10,6 @@ use App\Entity\Room;
 use App\Entity\SmartHomeConnection;
 use App\Entity\SmartHomeDevice;
 use App\Enum\UserRole;
-use App\Enum\WindowBehaviour;
 use App\Integration\Fake\FakeSmartHomeProvider;
 use App\Repository\ControlCommandRepository;
 use App\Repository\HeatingProfileRepository;
@@ -188,17 +187,6 @@ final class HeatingProfileControllerTest extends WebTestCase
         self::assertSame([], $this->service(ControlCommandRepository::class)->findAll());
     }
 
-    public function testTheFormSaysThatTheWindowBehaviourIsNotCarriedOut(): void
-    {
-        $client = $this->administratorClient();
-        $profile = $this->profile($this->createProperty('Haus'));
-
-        $crawler = $client->request('GET', '/heizprofile/'.$profile->getId().'/bearbeiten');
-
-        // Eine Einstellung ohne Wirkung wird als solche benannt statt stillschweigend angeboten.
-        self::assertStringContainsString('nicht ausgeführt', $crawler->text());
-    }
-
     public function testAProfileOfAnotherPropertyIsNotThere(): void
     {
         $client = $this->administratorClient();
@@ -225,7 +213,6 @@ final class HeatingProfileControllerTest extends WebTestCase
     private function profile(Property $property): HeatingProfile
     {
         $profile = new HeatingProfile($property, 'Komfort', 21.0);
-        $profile->setWindow(WindowBehaviour::Pause);
         $this->profiles()->save($profile);
 
         return $profile;

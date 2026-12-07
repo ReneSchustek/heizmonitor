@@ -226,6 +226,10 @@ lesbar: Dort steht nur noch ihr Hash, so wie bei einem Kennwort.
 Jeder Code gilt einmal. Die Zahl der verbleibenden steht im Profil. **Neu erzeugen setzt
 alle bisherigen außer Kraft** — auch die, die Sie noch nicht verwendet haben.
 
+Neue Ersatzcodes erzeugen und den Zeitcode oder den E-Mail-Code abschalten geht nur mit dem
+aktuellen Kennwort. Eine offen stehende Sitzung allein reicht dafür nicht. Nach fünf falschen
+Eingaben ist eine Viertelstunde Pause.
+
 Bei der Anmeldung wird ein Ersatzcode in dasselbe Feld eingegeben wie der Zeitcode. Ob mit
 oder ohne Bindestrich, groß oder klein geschrieben, spielt keine Rolle.
 
@@ -322,7 +326,11 @@ php bin/console app:user:promote zweite@adresse.example admin
 php bin/console app:user:password zweite@adresse.example
 php bin/console app:user:disable zweite@adresse.example
 php bin/console app:user:disable zweite@adresse.example --enable
+php bin/console app:user:delete zweite@adresse.example
 ```
+
+`app:user:delete` löscht endgültig und fragt vorher nach. Im Änderungsprotokoll bleibt nur die
+Kennung des Kontos. Das letzte freigegebene Verwaltungskonto lässt sich nicht löschen.
 
 Es gibt zwei Rollen:
 

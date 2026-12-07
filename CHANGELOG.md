@@ -10,6 +10,7 @@ Versionsnummern folgen der semantischen Versionierung.
 
 ### Hinzugefügt
 
+- `app:user:delete` löscht ein Konto endgültig; das Änderungsprotokoll behält nur seine Kennung
 - Raumverlauf: Vergleich mit demselben Zeitraum ein Jahr zuvor, mit Außentemperatur und Heizgradtagen. Ersetzt die beiden Platzhalter am Fuß der Seite
 - Rang je Gerät für die Raumtemperatur: Raumfühler vor Heizkörperregler vor Sonstigem, einstellbar; eine Steckdose zieht den Raum nicht mehr nach unten
 - Vorheizen vor einem Schaltpunkt wird gelesen und zählt zur Heizdauer
@@ -47,6 +48,9 @@ Versionsnummern folgen der semantischen Versionierung.
 
 ### Geändert
 
+- Zweiten Faktor abschalten und neue Ersatzcodes erzeugen verlangt das aktuelle Kennwort
+- Eine abgeschlossene Abrechnungsperiode behält die Abschläge vom Zeitpunkt des Abschlusses
+- Heizprofile fragen nicht mehr nach Verhalten bei offenem Fenster und Abwesenheit; beides hatte keine Wirkung
 - Die README stellt das Projekt knapp mit aktuellen Aufnahmen vor; die ausführliche Beschreibung steht unter `docs/`
 - Kommentare im Quelltext durchgesehen und an den heutigen Stand angeglichen, jeder Typ trägt
   einen Kopf. Am Verhalten der Anwendung ändert das nichts.

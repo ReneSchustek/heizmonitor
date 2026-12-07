@@ -38,11 +38,12 @@ final readonly class PaymentSchedule
     }
 
     /**
-     * Die Summe über eine Abrechnungsperiode.
+     * Die Summe über eine Abrechnungsperiode — bei einer abgeschlossenen der Stand beim
+     * Abschluss.
      */
     public function forPeriod(BillingPeriod $period): PaymentSum
     {
-        return $this->between($period->getUnit(), $period->getStartsOn(), $period->getEndsOn(), $period->getProperty()->getCurrency());
+        return $period->getFrozenPayments() ?? $this->between($period->getUnit(), $period->getStartsOn(), $period->getEndsOn(), $period->getProperty()->getCurrency());
     }
 
     /**

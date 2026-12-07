@@ -7,6 +7,7 @@ namespace App\Entity;
 use App\Attribute\Auditable;
 use App\Enum\BillingPeriodState;
 use App\Repository\BillingPeriodRepository;
+use App\ValueObject\PaymentSum;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
 
@@ -61,6 +62,15 @@ class BillingPeriod
 
     #[ORM\Column(type: Types::TEXT, nullable: true)]
     private ?string $note = null;
+
+    /**
+     * Die Abschläge, wie sie beim Abschluss standen. Sie gehören zur Einheit und bleiben
+     * änderbar; ohne diese Abschrift verschöbe eine spätere Änderung den Saldo.
+     *
+     * @var array{total: string, water: string, heating: string, months: int, missing: list<string>}|null
+     */
+    #[ORM\Column(type: Types::JSON, nullable: true)]
+    private ?array $paymentSnapshot = null;
 
     public function __construct(Unit $unit, string $name, \DateTimeImmutable $startsOn, \DateTimeImmutable $endsOn)
     {
@@ -153,6 +163,19 @@ class BillingPeriod
     public function reopen(): void
     {
         $this->state = BillingPeriodState::Running;
+        $this->paymentSnapshot = null;
+    }
+
+    public function freezePayments(PaymentSum $payments): void
+    {
+        $this->paymentSnapshot = $payments->toSnapshot();
+    }
+
+    public function getFrozenPayments(): ?PaymentSum
+    {
+        return null === $this->paymentSnapshot
+            ? null
+            : PaymentSum::fromSnapshot($this->paymentSnapshot, $this->getProperty()->getCurrency());
     }
 
     /**

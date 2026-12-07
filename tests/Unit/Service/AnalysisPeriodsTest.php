@@ -9,8 +9,10 @@ use App\Entity\Property;
 use App\Entity\Unit;
 use App\Enum\PeriodPreset;
 use App\Repository\BillingPeriodRepository;
+use App\Repository\PaymentRepository;
 use App\Service\AnalysisPeriods;
 use App\Service\BillingPeriods;
+use App\Service\PaymentSchedule;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Clock\MockClock;
 
@@ -266,7 +268,7 @@ final class AnalysisPeriodsTest extends TestCase
         $periods = $this->createStub(BillingPeriodRepository::class);
         $periods->method('findForProperty')->willReturn([]);
 
-        return new AnalysisPeriods(new BillingPeriods($periods, $clock), $clock);
+        return new AnalysisPeriods(new BillingPeriods($periods, $clock, new PaymentSchedule($this->createStub(PaymentRepository::class), $clock)), $clock);
     }
 
     /**
@@ -280,7 +282,7 @@ final class AnalysisPeriodsTest extends TestCase
         $periods->method('findForProperty')->willReturn([$period]);
         $periods->method('findBefore')->willReturn(null);
 
-        return new AnalysisPeriods(new BillingPeriods($periods, $clock), $clock);
+        return new AnalysisPeriods(new BillingPeriods($periods, $clock, new PaymentSchedule($this->createStub(PaymentRepository::class), $clock)), $clock);
     }
 
     private function local(?\DateTimeImmutable $moment): ?string

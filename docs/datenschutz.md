@@ -84,8 +84,10 @@ Gelöschtes bleibt gelöscht — es wird nicht anonymisiert weitergeführt.
 | Alle Fachdaten samt Belegen und Ausgaben | `app:purge --confirm` |
 | Alles, auch Konten und Änderungsprotokoll | Datenbank und `var/` entfernen |
 
-**Ein einzelnes Konto wird gesperrt, nicht gelöscht** (`app:user:disable`), damit nachvollziehbar
-bleibt, wer was geändert hat. **Sicherungen** enthalten die Daten, bis sie selbst entfernt werden.
+**Ein einzelnes Konto** lässt sich sperren (`app:user:disable`) oder löschen (`app:user:delete`).
+Beim Löschen gehen Passkeys und Startseiten-Einstellungen mit; das Änderungsprotokoll behält nur
+die Kennung. Protokolldateien und ältere Sicherungen enthalten die Adresse, bis sie selbst entfallen.
+ **Sicherungen** enthalten die Daten, bis sie selbst entfernt werden.
 
 **Solange die Aufbewahrungsfrist läuft, werden Rohdaten nicht überschrieben und nicht
 gelöscht.** Das ist Absicht: Sie sind das Einzige, womit sich gegenüber einem

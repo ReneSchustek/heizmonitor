@@ -36,7 +36,12 @@
             <dt>{{ 'billing.column.payments'|trans }}</dt>
             <dd>
                 {{ balance.payments.total|money }}
-                <span class="hint">{{ 'billing.payment.months'|trans({'%count%': balance.payments.months}) }}</span>
+                <span class="hint">
+                    {{ 'billing.payment.months'|trans({'%count%': balance.payments.months}) }}
+                    {% if period.frozenPayments is not null %}
+                        · {{ 'billing.period.payments_frozen'|trans }}
+                    {% endif %}
+                </span>
             </dd>
 
             <dt>{{ 'billing.column.balance'|trans }}</dt>

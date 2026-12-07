@@ -6,8 +6,6 @@ namespace App\Service;
 
 use App\Entity\HeatingProfile;
 use App\Entity\Property;
-use App\Enum\AbsenceBehaviour;
-use App\Enum\WindowBehaviour;
 use App\ValueObject\ProfileSuggestion;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
@@ -35,10 +33,10 @@ final readonly class ProfileSuggestions
     public function all(): array
     {
         return [
-            new ProfileSuggestion('comfort', 21.0, WindowBehaviour::Pause, AbsenceBehaviour::Lower),
-            new ProfileSuggestion('eco', 19.0, WindowBehaviour::Lower, AbsenceBehaviour::Lower),
-            new ProfileSuggestion('night', 17.0, WindowBehaviour::Lower, AbsenceBehaviour::Ignore),
-            new ProfileSuggestion('away', 16.0, WindowBehaviour::Lower, AbsenceBehaviour::Ignore),
+            new ProfileSuggestion('comfort', 21.0),
+            new ProfileSuggestion('eco', 19.0),
+            new ProfileSuggestion('night', 17.0),
+            new ProfileSuggestion('away', 16.0),
         ];
     }
 
@@ -59,10 +57,6 @@ final readonly class ProfileSuggestions
      */
     public function toProfile(ProfileSuggestion $suggestion, Property $property): HeatingProfile
     {
-        $profile = new HeatingProfile($property, $this->translator->trans($suggestion->label()), $suggestion->celsius);
-        $profile->setWindow($suggestion->window);
-        $profile->setAbsence($suggestion->absence);
-
-        return $profile;
+        return new HeatingProfile($property, $this->translator->trans($suggestion->label()), $suggestion->celsius);
     }
 }

@@ -16,8 +16,8 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 /**
  * Sperrt ein Konto oder gibt es wieder frei.
  *
- * Gesperrt statt gelöscht. Ein gelöschtes Konto nähme seine Spur im Änderungsprotokoll
- * mit; ein gesperrtes kommt nicht mehr hinein und bleibt trotzdem als Urheber lesbar.
+ * Der Regelfall: Ein gesperrtes Konto kommt nicht mehr hinein und bleibt als Urheber
+ * lesbar. Endgültig entfernt es `app:user:delete`.
  */
 #[AsCommand(name: 'app:user:disable', description: 'Sperrt ein Konto oder gibt es wieder frei.')]
 final class UserDisableCommand

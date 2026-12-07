@@ -95,9 +95,9 @@ legal:
                 issued. After that only the aggregated daily and monthly values remain.
             deletion: >-
                 Properties, rooms, readings and statements including their documents can be
-                deleted completely. Accounts and the change log remain: an account is
-                disabled rather than deleted, so that it stays traceable who changed what.
-                Backups contain the data until they are removed themselves.
+                deleted completely. Accounts and the change log stay in place: an account can
+                be locked or deleted; after deletion the change log keeps only its number, no
+                longer its name. Backups contain the data until they are removed themselves.
         external:
             title: What leaves the server
             text: >-
@@ -553,13 +553,6 @@ profile:
             The second factor applies to your own account only. An administrator can switch
             it on for nobody else — and off for nobody else.
         manage: Manage the second factor
-    window:
-        ignore: Do nothing
-        lower: Lower to the setback value
-        pause: Suspend the schedule
-    absence:
-        ignore: Do nothing
-        lower: Lower to the setback value
     heating:
         title: Heating profiles
         lead: Named target values, optionally with a schedule.
@@ -571,14 +564,6 @@ profile:
             Without a schedule the profile is a target value that somebody applies by hand.
             With a schedule the plan switches by itself once it runs.
         no_schedule: Without a schedule
-        window: With an open window
-        window_help: >-
-            Recorded with the profile but not carried out. To react to airing, create an
-            automation with the trigger for an open window.
-        absence: While away
-        absence_help: >-
-            Recorded with the profile but not carried out. For absence there is the holiday
-            period.
         apply: Apply the profile
         apply_lead: 'Sets the target value %celsius% in the chosen rooms.'
         suggestions: Suggestions
@@ -613,6 +598,10 @@ two_factor:
     provider:
         totp: Time code
         email: Email
+    confirm:
+        label: Current password to confirm
+        wrong: The password is not correct. Nothing was changed.
+        throttled: Too many attempts. Please try again in a quarter of an hour.
     totp:
         section: Time code from an app
         active: The time code is switched on.
@@ -2423,6 +2412,7 @@ billing:
         reopen: Open again
         closed_at: 'closed on %moment%'
         was_closed_at: 'was already closed once on %moment%'
+        payments_frozen: as of closing
         locked: >-
             The period is closed. While it is, nothing about its items can be changed — a
             statement that can be changed unnoticed proves nothing.
@@ -4782,6 +4772,11 @@ console:
     user_disable:
         released: 'Account "%email%" is released again.'
         locked: 'Account "%email%" is locked.'
+    user_delete:
+        confirm: 'Delete account "%email%" permanently? This cannot be undone.'
+        aborted: Nothing was deleted.
+        last_admin: '"%email%" is the last active administrator account and stays. Create another one first.'
+        done: 'Account "%email%" is deleted. The change log keeps only its number.'
     user_password:
         ask: 'New password (input stays hidden)'
         repeat: Repeat the new password

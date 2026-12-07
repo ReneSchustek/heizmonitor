@@ -7,12 +7,9 @@ namespace App\Form;
 use App\Entity\HeatingProfile;
 use App\Entity\HeatingSchedule;
 use App\Entity\Property;
-use App\Enum\AbsenceBehaviour;
-use App\Enum\WindowBehaviour;
 use App\Repository\HeatingScheduleRepository;
 use Symfony\Bridge\Doctrine\Form\Type\EntityType;
 use Symfony\Component\Form\AbstractType;
-use Symfony\Component\Form\Extension\Core\Type\EnumType;
 use Symfony\Component\Form\Extension\Core\Type\NumberType;
 use Symfony\Component\Form\Extension\Core\Type\TextType;
 use Symfony\Component\Form\FormBuilderInterface;
@@ -61,18 +58,6 @@ final class HeatingProfileType extends AbstractType
                     ->andWhere('s.property = :property')
                     ->setParameter('property', $property)
                     ->orderBy('s.name', \SortDirection::Ascending),
-            ])
-            ->add('window', EnumType::class, [
-                'label' => 'profile.heating.window',
-                'help' => 'profile.heating.window_help',
-                'class' => WindowBehaviour::class,
-                'choice_label' => static fn (WindowBehaviour $behaviour): string => $behaviour->label(),
-            ])
-            ->add('absence', EnumType::class, [
-                'label' => 'profile.heating.absence',
-                'help' => 'profile.heating.absence_help',
-                'class' => AbsenceBehaviour::class,
-                'choice_label' => static fn (AbsenceBehaviour $behaviour): string => $behaviour->label(),
             ]);
     }
 

@@ -54,6 +54,7 @@
                     <p>{{ 'two_factor.totp.active'|trans }}</p>
                     <form method="post" action="{{ path('two_factor_disable') }}">
                         <input type="hidden" name="_token" value="{{ csrf_token('two_factor_disable') }}">
+                        {{ include('two_factor/_password.html.twig', {id: 'password-totp'}) }}
                         <button class="button button--secondary" type="submit">{{ 'two_factor.totp.disable'|trans }}</button>
                     </form>
                 {% else %}
@@ -75,6 +76,9 @@
                 <p class="hint">{{ 'two_factor.backup_codes.hint'|trans }}</p>
                 <form method="post" action="{{ path('two_factor_backup_codes') }}">
                     <input type="hidden" name="_token" value="{{ csrf_token('two_factor_backup_codes') }}">
+                    {% if subject.totpAuthenticationEnabled or subject.emailAuthEnabled %}
+                        {{ include('two_factor/_password.html.twig', {id: 'password-codes'}) }}
+                    {% endif %}
                     <button class="button button--secondary" type="submit">{{ 'two_factor.backup_codes.renew'|trans }}</button>
                 </form>
             </div>
@@ -145,6 +149,9 @@
                 <p class="hint">{{ 'two_factor.email.hint'|trans }}</p>
                 <form method="post" action="{{ path('two_factor_email') }}">
                     <input type="hidden" name="_token" value="{{ csrf_token('two_factor_email') }}">
+                    {% if subject.emailAuthEnabled %}
+                        {{ include('two_factor/_password.html.twig', {id: 'password-email'}) }}
+                    {% endif %}
                     <button class="button button--secondary" type="submit">
                         {{ (subject.emailAuthEnabled ? 'two_factor.email.disable' : 'two_factor.email.enable')|trans }}
                     </button>

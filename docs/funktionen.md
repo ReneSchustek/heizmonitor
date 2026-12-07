@@ -793,7 +793,8 @@ nach dem Abschluss unbemerkt etwas ändern lässt, belegt nichts.
 
 Gesperrt ist, was zur Periode selbst gehört: ihre Daten, Posten, Ablesungen, die Summen der
 Liegenschaft und die Übernahme aus Belegen. **Abschläge gehören zur Einheit** und bleiben
-änderbar; wer einen früheren Satz ändert, ändert auch den Saldo abgeschlossener Perioden.
+änderbar. Eine abgeschlossene Periode behält trotzdem die Summe, die beim Abschluss galt; erst
+wenn sie wieder geöffnet wird, zählt der heutige Stand.
 
 ### Kostenarten
 
@@ -1637,9 +1638,8 @@ wiederhaben.
 
 ### Heizprofile
 
-Ein Profil fasst einen Sollwert unter einem Namen zusammen, wahlweise mit Zeitplan und mit
-dem Verhalten bei offenem Fenster und bei Abwesenheit. Ein Profil anzuwenden ist eine
-gewöhnliche Steueraktion mit Vorschau, Bestätigung und Eintrag in der Historie.
+Ein Profil fasst einen Sollwert unter einem Namen zusammen, wahlweise mit Zeitplan. Ein Profil
+anzuwenden ist eine gewöhnliche Steueraktion mit Vorschau, Bestätigung und Eintrag in der Historie.
 
 Mitgeliefert werden Komfort, Eco, Nacht und Abwesend, **als Vorschläge, nicht als fest
 verdrahtete Werte**. Sie entstehen erst, wenn jemand sie anlegt, und lassen sich danach
@@ -1647,9 +1647,8 @@ verdrahtete Werte**. Sie entstehen erst, wenn jemand sie anlegt, und lassen sich
 jedem herum, der sie nie wollte, und ihre Werte behaupteten Behaglichkeit, die niemand
 geprüft hat.
 
-Das Verhalten bei offenem Fenster und bei Abwesenheit wird am Profil festgehalten, aber
-nicht ausgeführt. Auf ein offenes Fenster reagiert eine Automation mit dem passenden
-Auslöser, auf Abwesenheit der Urlaubszeitraum.
+Auf ein offenes Fenster reagiert nicht das Profil, sondern eine Automation mit dem passenden
+Auslöser; für Abwesenheit gibt es den Urlaubszeitraum.
 
 ## Urlaub und vorübergehende Änderungen
 

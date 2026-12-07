@@ -95,8 +95,8 @@ legal:
             deletion: >-
                 Objekte, Räume, Messwerte und Abrechnungen samt Belegen lassen sich
                 vollständig löschen. Konten und Änderungsprotokoll bleiben dabei bestehen:
-                Ein Konto wird gesperrt und nicht gelöscht, damit nachvollziehbar bleibt, wer
-                was geändert hat. Sicherungen enthalten die Daten, bis sie selbst entfernt
+                Ein Konto lässt sich sperren oder löschen; nach dem Löschen steht im
+                Änderungsprotokoll nur noch seine Kennung, nicht mehr sein Name. Sicherungen enthalten die Daten, bis sie selbst entfernt
                 werden.
         external:
             title: Was den Server verlässt
@@ -563,13 +563,6 @@ profile:
             Der zweite Faktor gilt nur für das eigene Konto. Ein Verwalter kann ihn für
             niemand anderen einschalten — und für niemand anderen abschalten.
         manage: Zweiten Faktor verwalten
-    window:
-        ignore: Nichts tun
-        lower: Auf den Sparwert absenken
-        pause: Zeitplan aussetzen
-    absence:
-        ignore: Nichts tun
-        lower: Auf den Sparwert absenken
     heating:
         title: Heizprofile
         lead: Benannte Sollwerte, wahlweise mit Zeitplan.
@@ -581,14 +574,6 @@ profile:
             Ohne Zeitplan ist das Profil ein Sollwert, den jemand von Hand anwendet. Mit
             Zeitplan schaltet der Plan von selbst, sobald er läuft.
         no_schedule: Ohne Zeitplan
-        window: Bei offenem Fenster
-        window_help: >-
-            Wird am Profil festgehalten, aber nicht ausgeführt. Soll beim Lüften geregelt
-            werden, legen Sie eine Automation mit dem Auslöser „Fenster offen" an.
-        absence: Bei Abwesenheit
-        absence_help: >-
-            Wird am Profil festgehalten, aber nicht ausgeführt. Für Abwesenheit gibt es den
-            Urlaubszeitraum.
         apply: Profil anwenden
         apply_lead: 'Setzt an den gewählten Zimmern den Sollwert %celsius%.'
         suggestions: Vorschläge
@@ -623,6 +608,10 @@ two_factor:
     provider:
         totp: Zeitcode
         email: E-Mail
+    confirm:
+        label: Aktuelles Kennwort zur Bestätigung
+        wrong: Das Kennwort stimmt nicht. Es wurde nichts geändert.
+        throttled: Zu viele Versuche. Bitte in einer Viertelstunde erneut versuchen.
     totp:
         section: Zeitcode aus einer App
         active: Der Zeitcode ist eingeschaltet.
@@ -2450,6 +2439,7 @@ billing:
         reopen: Wieder öffnen
         closed_at: 'abgeschlossen am %moment%'
         was_closed_at: 'war am %moment% schon einmal abgeschlossen'
+        payments_frozen: Stand beim Abschluss
         locked: >-
             Die Periode ist abgeschlossen. Solange sie das ist, lässt sich an ihren Posten
             nichts ändern — eine Abrechnung, an der sich unbemerkt etwas ändern lässt, belegt
@@ -4849,6 +4839,11 @@ console:
     user_disable:
         released: 'Konto „%email%" ist wieder freigegeben.'
         locked: 'Konto „%email%" ist gesperrt.'
+    user_delete:
+        confirm: 'Konto „%email%" endgültig löschen? Das lässt sich nicht zurücknehmen.'
+        aborted: Es wurde nichts gelöscht.
+        last_admin: '„%email%" ist das letzte freigegebene Verwaltungskonto und bleibt. Erst ein anderes anlegen.'
+        done: 'Konto „%email%" ist gelöscht. Im Änderungsprotokoll steht nur noch seine Kennung.'
     user_password:
         ask: 'Neues Kennwort (Eingabe bleibt unsichtbar)'
         repeat: Neues Kennwort wiederholen
