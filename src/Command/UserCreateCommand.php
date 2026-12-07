@@ -8,6 +8,7 @@ use App\Entity\User;
 use App\Enum\UserRole;
 use App\Form\ChangePasswordType;
 use App\Repository\UserRepository;
+use Psr\Log\LoggerInterface;
 use Symfony\Component\Clock\ClockInterface;
 use Symfony\Component\Console\Attribute\Argument;
 use Symfony\Component\Console\Attribute\AsCommand;
@@ -29,6 +30,9 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 #[AsCommand(name: 'app:user:create', description: 'Legt ein Benutzerkonto an.')]
 final class UserCreateCommand
 {
+    /** So viel trägt die Spalte. */
+    private const int MAXIMUM_NAME_LENGTH = 120;
+
     public function __construct(
         private readonly UserRepository $users,
         private readonly UserPasswordHasherInterface $hasher,
@@ -39,6 +43,7 @@ final class UserCreateCommand
         #[Autowire('%app.display_timezone%')]
         private readonly string $defaultTimezone,
         private readonly TranslatorInterface $translator,
+        private readonly LoggerInterface $logger,
     ) {
     }
 
@@ -62,6 +67,12 @@ final class UserCreateCommand
             return Command::INVALID;
         }
 
+        if ('' === trim($displayName) || mb_strlen($displayName) > self::MAXIMUM_NAME_LENGTH) {
+            $io->error($this->translator->trans('console.user_create.bad_name', ['%count%' => self::MAXIMUM_NAME_LENGTH]));
+
+            return Command::INVALID;
+        }
+
         if (!$this->isValidEmail($email)) {
             $io->error($this->translator->trans('console.user_create.bad_email', ['%email%' => $email]));
 
@@ -74,7 +85,7 @@ final class UserCreateCommand
             return Command::FAILURE;
         }
 
-        $password = $io->askHidden('Kennwort (Eingabe bleibt unsichtbar)');
+        $password = $io->askHidden($this->translator->trans('console.user_create.ask'));
 
         if (!\is_string($password) || mb_strlen($password) < ChangePasswordType::MINIMUM_LENGTH) {
             $io->error($this->translator->trans('console.user_create.password_short', [
@@ -89,6 +100,11 @@ final class UserCreateCommand
         $user->setPassword($this->hasher->hashPassword($user, $password));
 
         $this->users->save($user);
+
+        $this->logger->notice('Konto {account} mit Rolle {role} über die Konsole angelegt.', [
+            'account' => $user->getUserIdentifier(),
+            'role' => $chosenRole->value,
+        ]);
 
         $io->success($this->translator->trans('console.user_create.done', [
             '%email%' => $user->getEmail(),

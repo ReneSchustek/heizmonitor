@@ -27,6 +27,7 @@ schedule:
 
 override:
     bad_period: The end must lie after the start.
+    past_period: The end lies in the past. There would be nothing left to switch.
     overlaps: >-
         A holiday is already planned for this period. Two holidays over the same unit would
         be a contradiction: which previous state applied at the end could no longer be said.
@@ -38,7 +39,8 @@ billing:
     document:
         file_missing: Please choose a file.
         file_type: >-
-            Only PDF files can be read. The content is checked, not the extension.
+            PDF files and photographs (JPEG, PNG, TIFF) are read. The content is checked, not
+            the extension.
     amount_invalid: >-
         Please enter an amount with at most two decimal places, for example 128.50. A rounded
         value would not be the amount printed on the statement.

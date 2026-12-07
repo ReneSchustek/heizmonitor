@@ -9,6 +9,7 @@ use App\Repository\PropertyRepository;
 use Doctrine\DBAL\Connection;
 use Monolog\Attribute\WithMonologChannel;
 use Psr\Log\LoggerInterface;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
 /**
  * Entfernt den Demo-Bestand — und nur ihn.
@@ -63,10 +64,18 @@ final readonly class DemoRemoval
         'DELETE FROM app_property WHERE id = :property',
     ];
 
+    /** Die Dateien, die zu einem Objekt gehören: abgelegte Belegseiten und fertige Ausgaben. */
+    private const string DOCUMENT_FILES = 'SELECT p.stored_name FROM app_billing_document_page p JOIN app_billing_document d ON d.id = p.document_id JOIN app_unit u ON u.id = d.unit_id WHERE u.property_id = :property';
+    private const string EXPORT_FILES = 'SELECT file_name FROM app_export_job WHERE property_id = :property AND file_name IS NOT NULL';
+
     public function __construct(
         private Connection $database,
         private PropertyRepository $properties,
         private LoggerInterface $logger,
+        #[Autowire('%app.billing_document.directory%')]
+        private string $documentDirectory,
+        #[Autowire('%app.export.directory%')]
+        private string $exportDirectory,
     ) {
     }
 
@@ -103,7 +112,12 @@ final readonly class DemoRemoval
      */
     private function removeOne(int $property): int
     {
-        return (int) $this->database->transactional(function () use ($property): int {
+        $files = [
+            ...$this->filesOf(self::DOCUMENT_FILES, $this->documentDirectory, $property),
+            ...$this->filesOf(self::EXPORT_FILES, $this->exportDirectory, $property),
+        ];
+
+        $removed = (int) $this->database->transactional(function () use ($property): int {
             $removed = 0;
 
             foreach (self::STATEMENTS as $statement) {
@@ -112,6 +126,22 @@ final readonly class DemoRemoval
 
             return $removed;
         });
+
+        // Erst nach dem Abschluss: Ein zurückgenommener Lauf darf keine Datei kosten.
+        array_map(unlink(...), array_filter($files, is_file(...)));
+
+        return $removed;
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function filesOf(string $query, string $directory, int $property): array
+    {
+        return array_map(
+            static fn (mixed $name): string => $directory.'/'.$name,
+            $this->database->fetchFirstColumn($query, ['property' => $property]),
+        );
     }
 
     /**

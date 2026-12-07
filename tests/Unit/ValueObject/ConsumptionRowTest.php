@@ -12,6 +12,7 @@ use App\Entity\Room;
 use App\Entity\Unit;
 use App\Enum\ConsumptionTrend;
 use App\Enum\MeterKind;
+use App\Tests\Support\AssignsIds;
 use App\ValueObject\ConsumptionCell;
 use App\ValueObject\ConsumptionRow;
 use App\ValueObject\Quantity;
@@ -28,6 +29,8 @@ use PHPUnit\Framework\TestCase;
  */
 final class ConsumptionRowTest extends TestCase
 {
+    use AssignsIds;
+
     public function testTheCaseFromTheOriginalDescription(): void
     {
         // 313 → 643 ist eine Verdopplung und wird auch so ausgewiesen.
@@ -182,7 +185,7 @@ final class ConsumptionRowTest extends TestCase
             $start->modify('+1 year')->modify('-1 day'),
         );
 
-        (new \ReflectionProperty($period, 'id'))->setValue($period, $index + 1);
+        $this->assignId($period, $index + 1);
 
         return $period;
     }

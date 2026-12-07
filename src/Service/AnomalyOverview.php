@@ -47,7 +47,7 @@ final readonly class AnomalyOverview
         return new AnomalySummary(
             $this->sorted($found),
             $this->bySeverity($found),
-            $this->perDay($found, $filter, $now),
+            $this->perDay($found, $filter, $now->setTimezone(new \DateTimeZone($property->getTimezone()))),
             \count(array_filter($found, static fn (Anomaly $anomaly): bool => $anomaly->isOpen())),
         );
     }
@@ -108,7 +108,7 @@ final readonly class AnomalyOverview
         $counts = [];
 
         foreach ($anomalies as $anomaly) {
-            $key = $anomaly->getStartedAt()->format('Y-m-d');
+            $key = $anomaly->getStartedAt()->setTimezone($now->getTimezone())->format('Y-m-d');
             $counts[$key] = ($counts[$key] ?? 0) + 1;
         }
 

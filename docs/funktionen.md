@@ -576,9 +576,9 @@ Linie) und je Periode den Verbrauch, über einen Gerätewechsel hinweg summiert 
 Hinweis darauf. Was die Abrechnung ausweist, steht neben der eigenen Messung und wird nicht
 mit ihr verrechnet.
 
-Die Bereiche **Vorjahresvergleich** und **Wetter** stehen bereits da und erklären, was ihnen
-fehlt. Sie werden später gefüllt und nicht neu gebaut, und sie zeigen bis dahin keine
-erfundene Zahl.
+Der **Vorjahresvergleich** im Verlauf stellt denselben Zeitraum ein Jahr zuvor daneben:
+Temperatur, Sollwert, Heizdauer und Abdeckung, dazu Außentemperatur und Heizgradtage, wenn für
+beide Zeiträume Wetterwerte vorliegen. Ohne Messwerte aus dem Vorjahr steht dort der Grund.
 
 ## Auswertung: Zeiträume und Vergleiche
 
@@ -790,6 +790,10 @@ gehören dazu**: Der 30. November ist der letzte Tag der Abrechnung, nicht der e
 **Eine abgeschlossene Periode ist gegen Änderungen gesperrt.** Wer sie wieder öffnet, tut das
 absichtlich, und beide Wechsel stehen im Änderungsprotokoll. Eine Abrechnung, an der sich
 nach dem Abschluss unbemerkt etwas ändern lässt, belegt nichts.
+
+Gesperrt ist, was zur Periode selbst gehört: ihre Daten, Posten, Ablesungen, die Summen der
+Liegenschaft und die Übernahme aus Belegen. **Abschläge gehören zur Einheit** und bleiben
+änderbar; wer einen früheren Satz ändert, ändert auch den Saldo abgeschlossener Perioden.
 
 ### Kostenarten
 
@@ -1073,7 +1077,7 @@ der fertig gerenderten Seite und an der Tabelle.
 | Tagesmittel der Vorperioden | Zwischenstand plus Tagesmittel der Vergangenheit für die Resttage | Zwischenablesung und eine abgeschlossene Periode |
 | Wie die Vorperiode | Verbrauch der letzten abgeschlossenen Periode, auf diese Länge gerechnet | eine abgeschlossene Periode |
 | Nach Heizsaison verteilt | Zwischenstand, verteilt nach Heizgradtagen statt nach Kalendertagen | Zwischenablesung und Wetterdaten |
-| Vorperiode, witterungsbereinigt | Vorperiodenwert, korrigiert um das Verhältnis von gemessenem zu witterungsbedingt erwartetem Verbrauch | eine abgeschlossene Periode und Wetterdaten |
+| Vorperiode, witterungsbereinigt | Verbrauch der letzten gemessenen Periode, umgerechnet auf die Heizgradtage dieser; für die noch kommenden Tage gilt das Wetter ein Jahr zuvor | eine abgeschlossene Periode und Wetterdaten |
 
 **Ein Verfahren ohne Voraussetzungen liefert keinen Ersatzwert.** Es wird nicht angeboten
 und nennt daneben, was ihm fehlt. Wer es beschafft, bekommt beim nächsten Aufruf eine Zahl
@@ -1159,7 +1163,8 @@ Hauses verteilt hat, steht auf seiner Abrechnung und wird hier nicht nachgebaut.
 Unter „Kostenverlauf" stehen Kosten, Abschläge, Saldo und der **Preis je Verbrauchseinheit**
 über alle Perioden. Der Preis je Einheit ist die Zahl, an der ein steigender Preis sichtbar
 wird, unabhängig vom eigenen Verbrauch: Eine gestiegene Gesamtsumme kann am eigenen Verhalten
-liegen, ein gestiegener Preis je Einheit liegt es nicht.
+liegen, ein gestiegener Preis je Einheit liegt es nicht. Gerechnet wird er nur aus den
+Verbrauchskosten, ohne Grundkosten.
 
 Ohne Ablesung oder ohne erfasste Kosten bleibt die Zelle leer, mit der Erklärung daneben und
 ohne Null.
@@ -1453,7 +1458,7 @@ einmal angesprochen.
 |--------|-----------|
 | Um einen Betrag verstellen | **Bezogen auf den jeweiligen aktuellen Wert.** 21, 19 und 22 werden bei „+1" zu 22, 20 und 23 |
 | Gemeinsame Solltemperatur | Alle auf denselben Wert |
-| Komfort-, Absenktemperatur | Für Geräte, die das können |
+| Komfort-, Absenktemperatur | Für Geräte, die das können; die FRITZ!-Anbindung gehört nicht dazu |
 | Betriebsart | Automatik, Handbetrieb, … |
 
 ### Vorschau — Pflicht
@@ -1642,9 +1647,9 @@ verdrahtete Werte**. Sie entstehen erst, wenn jemand sie anlegt, und lassen sich
 jedem herum, der sie nie wollte, und ihre Werte behaupteten Behaglichkeit, die niemand
 geprüft hat.
 
-Das Fensterverhalten greift nur an Geräten, die ein offenes Fenster überhaupt melden.
-Welche das nicht können, steht in der Vorschau. Eine Einstellung, die an der Hälfte der
-Geräte wirkungslos bleibt, ohne dass es jemand erfährt, ist schlimmer als keine.
+Das Verhalten bei offenem Fenster und bei Abwesenheit wird am Profil festgehalten, aber
+nicht ausgeführt. Auf ein offenes Fenster reagiert eine Automation mit dem passenden
+Auslöser, auf Abwesenheit der Urlaubszeitraum.
 
 ## Urlaub und vorübergehende Änderungen
 
@@ -1799,7 +1804,8 @@ Schweregrade als Balken; darunter der Verlauf der letzten Wochen als Linie, mit 
 Befund als Null; eine Kurve, die nur die Tage mit Befund verbindet, sähe aus wie eine
 dauerhafte Störung. Erst danach kommen die einzelnen Hinweise, die schwersten zuerst.
 
-Eingegrenzt wird nach Zustand, Schweregrad, Raum und Zeitraum. Die Startseite zeigt nur
+Die Grade heißen hier **unauffällig**, **zur Kenntnis**, **Hinweis**, **auffällig** und
+**kritisch**. Eingegrenzt wird nach Zustand, Schweregrad, Raum und Zeitraum. Die Startseite zeigt nur
 offene ab „auffällig". Eine Startseite, auf der jeder Hinweis steht, wird nicht gelesen.
 
 ### Das Regelwerk
@@ -1867,7 +1873,7 @@ ausgefallenen Server erst, wenn er ihn braucht.
 ### Was in einer Nachricht steht
 
 Der Betreff nennt Raum und Sachverhalt: „Heizmonitor: Wohnzimmer — Gerät nicht erreichbar
-(widersprüchlich)". Der Text enthält Beobachtung, Zahlen, Zeitpunkt, das Objekt und die
+(kritisch)". Der Text enthält Beobachtung, Zahlen, Zeitpunkt, das Objekt und die
 möglichen Erklärungen; war die Datengrundlage lückenhaft, steht das dabei. Am Ende steht ein
 Verweis auf die Anwendung, sofern eine öffentliche Adresse eingestellt ist.
 
@@ -1925,7 +1931,7 @@ hört, das niemand meldet, löste nie aus; sie lässt sich deshalb gar nicht ers
 demselben Grund braucht ein Sonnenauslöser den Ort des Objekts: Ein geschätzter Sonnenaufgang
 läge im Dezember um anderthalb Stunden daneben.
 
-Der Kalender aus Punkt 68 fehlt mit Absicht: Er verlangte eine weitere Anbindung samt
+Ein Kalender als Auslöser fehlt mit Absicht: Er verlangte eine weitere Anbindung samt
 Zugangsdaten für einen selten gebrauchten Fall.
 
 ### Bedingungen
@@ -2108,8 +2114,8 @@ liefert die Vorschau samt Abdruck:
 
 Der zweite schickt denselben Körper zurück, ergänzt um `confirmation`. Passt der Abdruck
 nicht mehr zur Lage, wird abgewiesen: Der Aufrufer bekommt, was er gesehen und bestätigt hat,
-und nicht das Ergebnis einer zweiten Rechnung Sekunden später. Die Sicherung aus Punkt 20
-gilt auch über die Schnittstelle.
+und nicht das Ergebnis einer zweiten Rechnung Sekunden später. Die Bestätigung vor einer
+Steueraktion gilt auch über die Schnittstelle.
 
 ### Fehler
 
@@ -2237,8 +2243,8 @@ dort, wo der geheime Schlüssel mitgegeben werden kann.
 
 ### Alles löschen
 
-Die vollständige Löschung entfernt sämtliche Fachdaten und hinterlässt den Zustand einer
-Neuinstallation. Sie verlangt zwei Bestätigungen, und die zweite ist der **Name des
+Die vollständige Löschung entfernt sämtliche Fachdaten samt abgelegten Belegen und
+Ausgabedateien und hinterlässt den Zustand einer Neuinstallation; Sicherungen bleiben. Sie verlangt zwei Bestätigungen, und die zweite ist der **Name des
 Objekts**: Ein „ja" klickt man aus Versehen; einen Namen abzuschreiben, während daneben
 steht, was verloren geht, tut man nicht nebenbei. Konten und Änderungsprotokoll bleiben:
 Ohne Konto käme niemand mehr hinein, und gerade der Eintrag über diese Löschung muss
@@ -2313,7 +2319,7 @@ Unter **Betrieb** steht deshalb je Bestandteil eine Zahl und nicht nur eine Ampe
 
 Jede Zeile hat ihre eigene Warnschwelle in den Einstellungen: Was auf einem Kleinrechner im
 Keller normal ist, wäre auf einem Mietserver ein Befund. **Der schlechteste Einzelwert
-entscheidet über das Ganze**: Acht grüne Zeilen und eine rote ergeben keine grüne Anwendung.
+entscheidet über das Ganze**: Lauter grüne Zeilen und eine rote ergeben keine grüne Anwendung.
 
 ### Für eine Überwachung
 

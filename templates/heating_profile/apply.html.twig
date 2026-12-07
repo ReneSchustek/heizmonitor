@@ -6,7 +6,6 @@
 
     profile         HeatingProfile
     plan            ControlPlan oder null, solange nichts gewählt wurde
-    without_window  Geräte, an denen das Fensterverhalten nicht greifen kann
 #}
 {% extends 'layout/app.html.twig' %}
 
@@ -28,20 +27,6 @@
 
         <button class="button" type="submit">{{ 'control.preview'|trans }}</button>
     </form>
-
-    {% if without_window is not empty %}
-        {# Eine Einstellung, die an der Hälfte der Geräte wirkungslos bleibt, ohne dass es
-           jemand erfährt, ist schlimmer als keine. #}
-        <div class="card">
-            <p class="section-label">{{ 'profile.heating.window_gap'|trans }}</p>
-            <p class="hint">{{ 'profile.heating.window_gap_help'|trans }}</p>
-            <ul class="list">
-                {% for device in without_window %}
-                    <li>{{ device.name }}</li>
-                {% endfor %}
-            </ul>
-        </div>
-    {% endif %}
 
     {% if plan is not null %}
         {% if plan.isEmpty %}

@@ -42,7 +42,7 @@
                             <tr>
                                 <td>{{ run.ranAt|local_datetime }}</td>
                                 <td><span class="badge badge--{{ run.outcome.tone }}">{{ run.outcome.label|trans }}</span></td>
-                                <td>{{ run.observationKey|trans(run.observation) }}</td>
+                                <td>{{ run.observationKey|trans(run.observation|observation_values) }}</td>
                                 <td>
                                     {% if run.blockedBy %}
                                         {{ run.blockedBy|trans }}

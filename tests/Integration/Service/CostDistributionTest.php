@@ -187,6 +187,15 @@ final class CostDistributionTest extends KernelTestCase
         self::assertSame('0.00', $chamber->consumptionCosts->amount);
     }
 
+    public function testAnAllocatorWithoutARoomStopsTheDistribution(): void
+    {
+        $this->prepare();
+        $this->reading($this->device('HKV-lose', null), '250');
+        $this->cost('Verbrauchskosten', CostKind::Consumption, '600.00');
+
+        self::assertSame('cost.split_refused.unassigned_readings', $this->split()->refusal);
+    }
+
     public function testWaterIsNoBasisForTheHeatingDistribution(): void
     {
         // Kubikmeter und Verbrauchseinheiten sind zwei Größen.
@@ -248,7 +257,7 @@ final class CostDistributionTest extends KernelTestCase
         return $reading;
     }
 
-    private function device(string $number, Room $room, MeterKind $kind = MeterKind::HeatCostAllocator): MeterDevice
+    private function device(string $number, ?Room $room, MeterKind $kind = MeterKind::HeatCostAllocator): MeterDevice
     {
         $device = new MeterDevice($this->unitEntity, $number, $kind);
         $device->setRoom($room);
@@ -268,23 +277,5 @@ final class CostDistributionTest extends KernelTestCase
         $this->service(BillingPeriodRepository::class)->save($period);
 
         return $period;
-    }
-
-    /**
-     * @template T of object
-     *
-     * @param class-string<T> $id
-     *
-     * @return T
-     */
-    private function service(string $id): object
-    {
-        $service = static::getContainer()->get($id);
-
-        if (!$service instanceof $id) {
-            throw new \LogicException(\sprintf('Dienst "%s" fehlt im Testcontainer.', $id));
-        }
-
-        return $service;
     }
 }

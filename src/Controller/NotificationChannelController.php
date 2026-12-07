@@ -14,6 +14,7 @@ use App\Repository\NotificationRuleRepository;
 use App\Service\NotificationChannelSecrets;
 use App\Service\NotificationSender;
 use App\Service\PropertyContext;
+use App\Service\StructureDependencies;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -85,11 +86,13 @@ final class NotificationChannelController extends AbstractController
         NotificationChannel $channel,
         PropertyContext $context,
         NotificationRuleRepository $rules,
+        StructureDependencies $dependencies,
     ): Response {
         $this->assertProperty($channel->getProperty(), $context);
         $this->assertCsrfToken($request, 'notification_channel_remove');
 
-        if ($this->inUse($channel, $rules)) {
+        // Ein Automationsschritt verlöre sonst stillschweigend seinen Empfänger.
+        if ($this->inUse($channel, $rules) || isset($dependencies->of($channel)['automation_action'])) {
             $this->addFlash('error', 'notification.channel.removed_in_use');
 
             return $this->redirectToRoute('notification_channels');

@@ -78,6 +78,20 @@ final class CostCategoryControllerTest extends WebTestCase
         self::assertResponseRedirects('/abrechnung/kostenarten/'.$categories[0]->getId().'/bearbeiten');
     }
 
+    public function testTheSameSuggestionDoesNotCreateASecondCategory(): void
+    {
+        $client = $this->administratorClient();
+        $property = $this->createProperty('Haus');
+        $selector = 'form[action="/abrechnung/kostenarten/vorlage/water_warm"]';
+
+        $client->submit($client->request('GET', '/abrechnung/kostenarten')->filter($selector)->form());
+        $client->submit($client->request('GET', '/abrechnung/kostenarten')->filter($selector)->form());
+
+        $categories = $this->categories()->findFor($property);
+        self::assertCount(1, $categories);
+        self::assertResponseRedirects('/abrechnung/kostenarten/'.$categories[0]->getId().'/bearbeiten');
+    }
+
     public function testACategoryCanBeCreatedAndChanged(): void
     {
         $client = $this->administratorClient();

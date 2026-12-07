@@ -4,7 +4,7 @@
     Alle Arten mit ihrer Vorgabe, und daneben, wo eine Ausnahme davon abweicht.
     Eine Liste, die nur die Ausnahmen zeigt, verschweigt, was tatsächlich gilt.
 
-    kinds  list<{kind: AnomalyKind, threshold: float, exceptions: list<AnomalyRule>}>
+    kinds  list<{kind: AnomalyKind, threshold: ?float, exceptions: list<AnomalyRule>}>
 #}
 {% extends 'layout/app.html.twig' %}
 
@@ -31,10 +31,10 @@
 
             <dl class="detail-rows">
                 <dt>{{ 'anomaly.rule.default_threshold'|trans }}</dt>
-                <dd>{{ entry.threshold|decimal(2) }}</dd>
+                <dd>{{ entry.threshold is null ? 'anomaly.rule.from_operations'|trans : entry.kind.thresholdUnit|trans({'%value%': entry.threshold|decimal(1)}) }}</dd>
 
                 <dt>{{ 'anomaly.rule.default_severity'|trans }}</dt>
-                <dd><span class="badge badge--{{ entry.kind.defaultSeverity.tone }}">{{ entry.kind.defaultSeverity.label|trans }}</span></dd>
+                <dd><span class="badge badge--{{ entry.kind.defaultSeverity.tone }}">{{ entry.kind.defaultSeverity.anomalyLabel|trans }}</span></dd>
 
                 <dt>{{ 'anomaly.rule.scope'|trans }}</dt>
                 <dd>{{ entry.kind.scope.label|trans }}</dd>
@@ -77,14 +77,14 @@
                                             {# Leer ist nicht null: Ohne eigene Schwelle gilt die Einstellung. #}
                                             <span class="hint">{{ 'anomaly.rule.uses_default'|trans }}</span>
                                         {% else %}
-                                            {{ rule.threshold|decimal(2) }}
+                                            {{ rule.kind.thresholdUnit|trans({'%value%': rule.threshold|decimal(1)}) }}
                                         {% endif %}
                                     </td>
                                     <td>
                                         {% if rule.severity is null %}
                                             <span class="hint">{{ 'anomaly.rule.uses_default'|trans }}</span>
                                         {% else %}
-                                            <span class="badge badge--{{ rule.severity.tone }}">{{ rule.severity.label|trans }}</span>
+                                            <span class="badge badge--{{ rule.severity.tone }}">{{ rule.severity.anomalyLabel|trans }}</span>
                                         {% endif %}
                                     </td>
                                     <td>{{ rule.note ?? '' }}</td>

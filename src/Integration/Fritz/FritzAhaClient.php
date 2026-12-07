@@ -57,7 +57,7 @@ final readonly class FritzAhaClient
 
         // Ein zweiter Versuch, und nur wegen der abgelaufenen Sitzung. Eine Schleife an dieser
         // Stelle liefe endlos, wenn die Box den Aufruf auch mit frischer Sitzung abweist.
-        $this->sessions->forget($credentials->address);
+        $this->sessions->forget($credentials);
         $sid = $this->sessions->sessionId($credentials, $timeout);
 
         $content = $this->call($credentials, $timeout, $sid, $command, $parameters, $status);

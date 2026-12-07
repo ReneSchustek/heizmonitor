@@ -23,7 +23,7 @@ final readonly class ActionPlan
 {
     /**
      * @param list<ConfirmedChange> $changes  die Zielwerte, die diese Aktion setzen würde
-     * @param array<string, string> $values   die Zahlen des Beschreibungstexts
+     * @param array<string, string|float> $values   die Zahlen des Beschreibungstexts
      * @param ?string               $refusal  warum nichts geschieht — als Übersetzungsschlüssel
      */
     public function __construct(

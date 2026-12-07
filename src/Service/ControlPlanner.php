@@ -11,6 +11,7 @@ use App\Entity\SmartHomeDevice;
 use App\Enum\Capability;
 use App\Enum\ControlOperation;
 use App\Enum\DeviceState;
+use App\Enum\OperatingMode;
 use App\Repository\SmartHomeDeviceRepository;
 use App\ValueObject\ConfirmedChange;
 use App\ValueObject\ControlPlan;
@@ -128,6 +129,31 @@ final readonly class ControlPlanner
     }
 
     /**
+     * Die Vorschau einer Betriebsart — ohne Werte, aber mit denselben Ausschlüssen.
+     *
+     * @param list<SmartHomeDevice> $devices
+     */
+    public function mode(array $devices, OperatingMode $mode): ControlPlan
+    {
+        $switching = [];
+        $excluded = [];
+
+        foreach ($devices as $device) {
+            $refusal = $this->refusalFor($device, ControlOperation::SetMode);
+
+            if (null !== $refusal) {
+                $excluded[] = new ExcludedDevice($device, $refusal);
+
+                continue;
+            }
+
+            $switching[] = $device;
+        }
+
+        return new ControlPlan(excluded: $excluded, switching: $switching, mode: $mode);
+    }
+
+    /**
      * @param list<SmartHomeDevice> $devices
      */
     private function plan(Property $property, array $devices, ControlOperation $operation, ?float $delta, ?float $celsius): ControlPlan
@@ -187,7 +213,8 @@ final readonly class ControlPlanner
             !$device->isActive() => 'control.refused.inactive',
             DeviceState::Missing === $device->getState() => 'control.refused.offline',
             !$device->can($operation->requires()) => 'control.refused.capability',
-            !$device->can(Capability::TemperatureTarget) => 'control.refused.no_target',
+            // Eine Betriebsart braucht keinen Sollwert.
+            ControlOperation::SetMode !== $operation && !$device->can(Capability::TemperatureTarget) => 'control.refused.no_target',
             default => null,
         };
     }

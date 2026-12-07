@@ -20,7 +20,9 @@ use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
  * Der Grund bleibt im Protokoll der Anwendung. Er verschwindet nicht: Symfony
  * protokolliert die Ausnahme wie sonst auch, sie steht nur nicht in der Antwort.
  */
-#[AsEventListener(event: ExceptionEvent::class)]
+// Priorität -1: Die Antwort beendet die Behandlung, das Protokollieren (Priorität 0) muss
+// vorher gelaufen sein.
+#[AsEventListener(event: ExceptionEvent::class, priority: -1)]
 final readonly class ApiExceptionListener
 {
     public function __construct(

@@ -7,6 +7,7 @@ namespace App\MessageHandler;
 use App\Message\RunAutomations;
 use App\Repository\PropertyRepository;
 use App\Service\AutomationRunner;
+use Psr\Log\LoggerInterface;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 
 /**
@@ -21,13 +22,21 @@ final readonly class RunAutomationsHandler
     public function __construct(
         private PropertyRepository $properties,
         private AutomationRunner $runner,
+        private LoggerInterface $logger,
     ) {
     }
 
     public function __invoke(RunAutomations $message): void
     {
         foreach ($this->properties->findActive() as $property) {
-            $this->runner->run($property);
+            try {
+                $this->runner->run($property);
+            } catch (\Throwable $failure) {
+                $this->logger->error('Automationen für {property} abgebrochen.', [
+                    'property' => $property->getName(),
+                    'exception' => $failure,
+                ]);
+            }
         }
     }
 }

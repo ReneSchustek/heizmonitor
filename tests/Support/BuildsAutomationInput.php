@@ -31,6 +31,8 @@ use App\ValueObject\RoomTile;
  */
 trait BuildsAutomationInput
 {
+    use AssignsIds;
+
     /** Ein Montagnachmittag. */
     private const string MOMENT = '2026-02-09 14:00:00';
 
@@ -44,7 +46,7 @@ trait BuildsAutomationInput
     private function automationProperty(bool $located = true): Property
     {
         $property = new Property('Haus', 'Europe/Berlin', 'EUR', $this->automationMoment('-1 year'));
-        $this->withAutomationId($property, 1);
+        $this->assignId($property, 1);
 
         if ($located) {
             $property->setLatitude('52.520000');
@@ -57,10 +59,10 @@ trait BuildsAutomationInput
     private function automationRoom(string $name = 'Bad', int $id = 7): Room
     {
         $unit = new Unit($this->automationProperty(), 'Wohnung');
-        $this->withAutomationId($unit, 1);
+        $this->assignId($unit, 1);
 
         $room = new Room($unit, $name, 0);
-        $this->withAutomationId($room, $id);
+        $this->assignId($room, $id);
 
         return $room;
     }
@@ -75,10 +77,10 @@ trait BuildsAutomationInput
         ?\DateTimeImmutable $contact = null,
     ): SmartHomeDevice {
         $connection = new SmartHomeConnection($this->automationProperty(), 'Box', 'fake', 'http://box.invalid');
-        $this->withAutomationId($connection, 1);
+        $this->assignId($connection, 1);
 
         $device = new SmartHomeDevice($connection, 'ext-'.$id, 'Thermostat');
-        $this->withAutomationId($device, $id);
+        $this->assignId($device, $id);
         $device->setRoom($room);
 
         foreach ($capabilities as $capability) {
@@ -95,7 +97,7 @@ trait BuildsAutomationInput
     private function automation(AutomationTriggerKind $trigger, string $name = 'Probe'): Automation
     {
         $automation = new Automation($this->automationProperty(), $name, $trigger);
-        $this->withAutomationId($automation, 11);
+        $this->assignId($automation, 11);
 
         return $automation;
     }
@@ -154,11 +156,5 @@ trait BuildsAutomationInput
             $stale,
             1,
         );
-    }
-
-    private function withAutomationId(object $entity, int $id): void
-    {
-        $property = new \ReflectionProperty($entity, 'id');
-        $property->setValue($entity, $id);
     }
 }

@@ -36,10 +36,18 @@ final readonly class TwoFactorPersister implements PersisterInterface
 
     private function seal(User $user): void
     {
+        // Ohne Klartext bleibt der Geheimtext stehen: Er fehlt auch dann, wenn sich der
+        // Geheimtext nicht lesen ließ. Entfernt wird nur ausdrücklich, über das Konto.
         $totpSecret = $user->getTotpSecret();
-        $user->setEncryptedTotpSecret(null === $totpSecret ? null : $this->cipher->encrypt($totpSecret));
+
+        if (null !== $totpSecret) {
+            $user->setEncryptedTotpSecret($this->cipher->encrypt($totpSecret));
+        }
 
         $authCode = $user->getEmailAuthCode();
-        $user->setEncryptedEmailAuthCode(null === $authCode ? null : $this->cipher->encrypt($authCode));
+
+        if (null !== $authCode) {
+            $user->setEncryptedEmailAuthCode($this->cipher->encrypt($authCode));
+        }
     }
 }

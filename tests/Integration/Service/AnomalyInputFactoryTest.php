@@ -31,6 +31,7 @@ use App\Repository\SmartHomeConnectionRepository;
 use App\Repository\SmartHomeDeviceRepository;
 use App\Service\AnomalyInputFactory;
 use App\Tests\Support\CreatesStructure;
+use App\ValueObject\AnomalyBilling;
 use App\ValueObject\DetectedInterval;
 use App\ValueObject\Quantity;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
@@ -66,7 +67,7 @@ final class AnomalyInputFactoryTest extends KernelTestCase
 
         $input = $this->factory()->for($this->property, true);
 
-        self::assertNull($input->billing);
+        self::assertSame([], $input->billings);
         self::assertSame($this->property, $input->property);
     }
 
@@ -121,10 +122,30 @@ final class AnomalyInputFactoryTest extends KernelTestCase
 
         $input = $this->factory()->for($this->property);
 
-        self::assertNotNull($input->billing);
-        self::assertSame($period->getId(), $input->billing->period->getId());
-        self::assertArrayHasKey((int) $this->room->getId(), $input->billing->consumptionChange);
+        self::assertCount(1, $input->billings);
+        self::assertSame($period->getId(), $input->billings[0]->period->getId());
+        self::assertArrayHasKey((int) $this->room->getId(), $input->billings[0]->consumptionChange);
         self::assertSame($this->room->getId(), $input->roomOf((int) $this->room->getId())?->getId());
+    }
+
+    public function testEveryUnitIsLookedAtWithItsLatestPeriod(): void
+    {
+        $this->prepare();
+        $this->periodWithReadings();
+        $other = new BillingPeriod(
+            $this->createUnit($this->property, 'Dachwohnung'),
+            'Abrechnung 2022',
+            new \DateTimeImmutable('2022-01-01'),
+            new \DateTimeImmutable('2022-12-31'),
+        );
+        $this->service(BillingPeriodRepository::class)->save($other);
+
+        $input = $this->factory()->for($this->property);
+
+        self::assertSame(
+            ['Abrechnung 2024/2025', 'Abrechnung 2022'],
+            array_map(static fn (AnomalyBilling $billing): string => $billing->period->getName(), $input->billings),
+        );
     }
 
     public function testAMeterNumberWithoutADeviceIsNamed(): void
@@ -135,8 +156,8 @@ final class AnomalyInputFactoryTest extends KernelTestCase
 
         $input = $this->factory()->for($this->property);
 
-        self::assertNotNull($input->billing);
-        self::assertSame(['999999999'], $input->billing->unknownDevices);
+        self::assertCount(1, $input->billings);
+        self::assertSame(['999999999'], $input->billings[0]->unknownDevices);
     }
 
     public function testAKnownMeterNumberIsNotNamed(): void
@@ -147,8 +168,8 @@ final class AnomalyInputFactoryTest extends KernelTestCase
 
         $input = $this->factory()->for($this->property);
 
-        self::assertNotNull($input->billing);
-        self::assertSame([], $input->billing->unknownDevices);
+        self::assertCount(1, $input->billings);
+        self::assertSame([], $input->billings[0]->unknownDevices);
     }
 
     public function testALeadingZeroOfAMeterNumberSurvives(): void
@@ -161,8 +182,8 @@ final class AnomalyInputFactoryTest extends KernelTestCase
 
         $input = $this->factory()->for($this->property);
 
-        self::assertNotNull($input->billing);
-        self::assertSame(['0123456789'], $input->billing->unknownDevices);
+        self::assertCount(1, $input->billings);
+        self::assertSame(['0123456789'], $input->billings[0]->unknownDevices);
     }
 
     private function prepare(): void
@@ -271,23 +292,5 @@ final class AnomalyInputFactoryTest extends KernelTestCase
     private function factory(): AnomalyInputFactory
     {
         return $this->service(AnomalyInputFactory::class);
-    }
-
-    /**
-     * @template T of object
-     *
-     * @param class-string<T> $id
-     *
-     * @return T
-     */
-    private function service(string $id): object
-    {
-        $service = static::getContainer()->get($id);
-
-        if (!$service instanceof $id) {
-            throw new \LogicException(\sprintf('Dienst "%s" fehlt im Testcontainer.', $id));
-        }
-
-        return $service;
     }
 }

@@ -152,6 +152,18 @@ final class PropertyBillingControllerTest extends WebTestCase
         self::assertNull($this->service(PropertyBillingRepository::class)->findForPeriod($this->period));
     }
 
+    public function testTheTotalsOfAClosedPeriodAreLocked(): void
+    {
+        $client = $this->administratorClient();
+        $this->prepare();
+        $this->period->close(new \DateTimeImmutable('2025-12-15'));
+        $this->service(BillingPeriodRepository::class)->save($this->period);
+
+        $client->request('GET', '/abrechnung/liegenschaft/'.$this->period->getId());
+
+        self::assertResponseRedirects('/abrechnung/liegenschaft');
+    }
+
     public function testAnIncompleteFormCreatesNoHalfRecord(): void
     {
         // Ein halber Datensatz verdeckte nur die Meldung am Feld.

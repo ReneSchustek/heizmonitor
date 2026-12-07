@@ -19,6 +19,7 @@ use App\Service\DeviceDiscovery;
 use App\Service\HeatingControlService;
 use App\Tests\Support\CreatesStructure;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
+use Symfony\Component\Lock\LockFactory;
 
 /**
  * Die Ausführung eines Steuerbefehls.
@@ -81,6 +82,32 @@ final class ControlExecutorTest extends KernelTestCase
         $this->executor()->execute($command);
 
         self::assertSame($finishedAt, $command->getFinishedAt());
+    }
+
+    public function testAnAbandonedCommandIsFailedAndNotSentAgain(): void
+    {
+        $command = $this->plan($this->device(), 22.0);
+        // Ein Lauf, der mitten drin starb: begonnen, nie beendet.
+        $command->begin(new \DateTimeImmutable(), null);
+
+        self::assertTrue($this->executor()->execute($command));
+
+        self::assertSame(ControlCommandState::Failed, $command->getState());
+        self::assertSame('control.problem.interrupted', $command->getProblem());
+    }
+
+    public function testABusyDeviceLeavesTheCommandWaiting(): void
+    {
+        $command = $this->plan($this->device(), 22.0);
+        $lock = $this->service(LockFactory::class)
+            ->createLock(\sprintf('control-device-%d', (int) $command->getDevice()->getId()), 60);
+        self::assertTrue($lock->acquire());
+
+        $done = $this->executor()->execute($command);
+        $lock->release();
+
+        self::assertFalse($done);
+        self::assertTrue($command->isPending());
     }
 
     public function testAnUnreachableSystemEndsInAFailedCommand(): void
@@ -245,23 +272,5 @@ final class ControlExecutorTest extends KernelTestCase
         }
 
         return $this->service(DeviceDiscovery::class)->adopt($connection, [$externalId => null])[0];
-    }
-
-    /**
-     * @template T of object
-     *
-     * @param class-string<T> $id
-     *
-     * @return T
-     */
-    private function service(string $id): object
-    {
-        $service = static::getContainer()->get($id);
-
-        if (!$service instanceof $id) {
-            throw new \LogicException(\sprintf('Dienst "%s" fehlt im Testcontainer.', $id));
-        }
-
-        return $service;
     }
 }

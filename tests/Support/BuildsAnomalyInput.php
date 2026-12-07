@@ -33,6 +33,8 @@ use App\ValueObject\RoomTile;
  */
 trait BuildsAnomalyInput
 {
+    use AssignsIds;
+
     /** Der Zeitpunkt, gegen den alle Regeln der Tests prüfen. */
     private const string MOMENT = '2026-02-10 14:00:00';
 
@@ -78,7 +80,7 @@ trait BuildsAnomalyInput
             $windowOpen,
             $intervals,
             $meanMinutes,
-            $billing,
+            null === $billing ? [] : [$billing],
             new AnomalyPolicy($rules, self::THRESHOLDS),
         );
     }
@@ -93,7 +95,7 @@ trait BuildsAnomalyInput
     private function anomalyProperty(): Property
     {
         $property = new Property('Haus', 'Europe/Berlin', 'EUR', $this->anomalyMoment('-1 year'));
-        $this->withId($property, 1);
+        $this->assignId($property, 1);
 
         return $property;
     }
@@ -101,10 +103,10 @@ trait BuildsAnomalyInput
     private function anomalyRoom(string $name = 'Bad', int $id = 7): Room
     {
         $unit = new Unit($this->anomalyProperty(), 'Wohnung');
-        $this->withId($unit, 1);
+        $this->assignId($unit, 1);
 
         $room = new Room($unit, $name, 0);
-        $this->withId($room, $id);
+        $this->assignId($room, $id);
 
         return $room;
     }
@@ -144,10 +146,10 @@ trait BuildsAnomalyInput
         bool $active = true,
     ): SmartHomeDevice {
         $connection = new SmartHomeConnection($this->anomalyProperty(), 'Box', 'fake', 'http://box.invalid');
-        $this->withId($connection, 1);
+        $this->assignId($connection, 1);
 
         $device = new SmartHomeDevice($connection, 'ext-'.$id, $name);
-        $this->withId($device, $id);
+        $this->assignId($device, $id);
         $device->setRoom($room);
         $device->setBattery($battery);
         $device->setActive($active);
@@ -209,7 +211,7 @@ trait BuildsAnomalyInput
         array $unknownDevices = [],
     ): AnomalyBilling {
         $unit = new Unit($this->anomalyProperty(), 'Wohnung');
-        $this->withId($unit, 1);
+        $this->assignId($unit, 1);
 
         $period = new BillingPeriod(
             $unit,
@@ -217,19 +219,8 @@ trait BuildsAnomalyInput
             new \DateTimeImmutable('2024-12-01'),
             new \DateTimeImmutable('2025-11-30'),
         );
-        $this->withId($period, 4);
+        $this->assignId($period, 4);
 
         return new AnomalyBilling($period, $consumptionChange, $estimated, $deviceChange, $divergence, $unknownDevices);
-    }
-
-    /**
-     * Setzt die Kennung, die sonst die Datenbank vergibt.
-     *
-     * Die Regeln arbeiten mit Kennungen — ohne sie fände keine ihren Raum wieder.
-     */
-    private function withId(object $entity, int $id): void
-    {
-        $property = new \ReflectionProperty($entity, 'id');
-        $property->setValue($entity, $id);
     }
 }

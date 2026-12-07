@@ -6,6 +6,7 @@ namespace App\Command;
 
 use App\Enum\UserRole;
 use App\Repository\UserRepository;
+use Psr\Log\LoggerInterface;
 use Symfony\Component\Console\Attribute\Argument;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
@@ -25,6 +26,7 @@ final class UserPromoteCommand
     public function __construct(
         private readonly UserRepository $users,
         private readonly TranslatorInterface $translator,
+        private readonly LoggerInterface $logger,
     ) {
     }
 
@@ -58,6 +60,11 @@ final class UserPromoteCommand
         // still, und welche gilt, wüsste niemand mehr.
         $user->setRoles([$chosenRole->role()]);
         $this->users->save($user);
+
+        $this->logger->notice('Rolle von Konto {account} über die Konsole auf {role} gesetzt.', [
+            'account' => $user->getUserIdentifier(),
+            'role' => $chosenRole->value,
+        ]);
 
         $io->success($this->translator->trans('console.user_promote.done', [
             '%email%' => $user->getEmail(),

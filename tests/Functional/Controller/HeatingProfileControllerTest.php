@@ -9,7 +9,6 @@ use App\Entity\Property;
 use App\Entity\Room;
 use App\Entity\SmartHomeConnection;
 use App\Entity\SmartHomeDevice;
-use App\Enum\Capability;
 use App\Enum\UserRole;
 use App\Enum\WindowBehaviour;
 use App\Integration\Fake\FakeSmartHomeProvider;
@@ -189,23 +188,15 @@ final class HeatingProfileControllerTest extends WebTestCase
         self::assertSame([], $this->service(ControlCommandRepository::class)->findAll());
     }
 
-    public function testADeviceWithoutWindowSenseIsNamed(): void
+    public function testTheFormSaysThatTheWindowBehaviourIsNotCarriedOut(): void
     {
         $client = $this->administratorClient();
-        $property = $this->createProperty('Haus');
-        $room = $this->createRoom($this->createUnit($property, 'Wohnung'), 'Wohnzimmer');
-        $device = $this->device($property, $room);
-        $profile = $this->profile($property);
+        $profile = $this->profile($this->createProperty('Haus'));
 
-        // Ein Gerät, das kein offenes Fenster meldet.
-        $device->removeCapability(Capability::WindowRead);
-        $this->service(SmartHomeDeviceRepository::class)->save($device);
+        $crawler = $client->request('GET', '/heizprofile/'.$profile->getId().'/bearbeiten');
 
-        $crawler = $client->request('GET', '/heizprofile/'.$profile->getId().'/anwenden');
-        $crawler = $client->submit($crawler->filter('form')->form(), ['zimmer' => [(string) $room->getId()]]);
-
-        // Eine Einstellung, die dort wirkungslos bleibt, wird genannt statt verschwiegen.
-        self::assertStringContainsString('Fensterverhalten ohne Wirkung', $crawler->text());
+        // Eine Einstellung ohne Wirkung wird als solche benannt statt stillschweigend angeboten.
+        self::assertStringContainsString('nicht ausgeführt', $crawler->text());
     }
 
     public function testAProfileOfAnotherPropertyIsNotThere(): void

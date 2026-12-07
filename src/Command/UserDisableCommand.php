@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Command;
 
 use App\Repository\UserRepository;
+use Psr\Log\LoggerInterface;
 use Symfony\Component\Console\Attribute\Argument;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Attribute\Option;
@@ -24,6 +25,7 @@ final class UserDisableCommand
     public function __construct(
         private readonly UserRepository $users,
         private readonly TranslatorInterface $translator,
+        private readonly LoggerInterface $logger,
     ) {
     }
 
@@ -44,6 +46,11 @@ final class UserDisableCommand
 
         $user->setActive($enable);
         $this->users->save($user);
+
+        $this->logger->notice('Konto {account} über die Konsole {change}.', [
+            'account' => $user->getUserIdentifier(),
+            'change' => $enable ? 'freigegeben' : 'gesperrt',
+        ]);
 
         $io->success($this->translator->trans(
             $enable ? 'console.user_disable.released' : 'console.user_disable.locked',

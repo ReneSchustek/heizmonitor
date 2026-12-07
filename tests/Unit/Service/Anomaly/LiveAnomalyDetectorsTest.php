@@ -55,7 +55,7 @@ final class LiveAnomalyDetectorsTest extends TestCase
 
         self::assertCount(1, $found);
         self::assertSame(AnomalyKind::TemperatureOutOfRange, $found[0]->kind);
-        self::assertSame('6,0', $found[0]->values['%deviation%']);
+        self::assertSame(6.0, $found[0]->values['%deviation%']);
         self::assertSame($room, $found[0]->room);
     }
 
@@ -291,7 +291,7 @@ final class LiveAnomalyDetectorsTest extends TestCase
 
         self::assertCount(1, $found);
 
-        return $found[0]->values['%minutes%'];
+        return (string) $found[0]->values['%minutes%'];
     }
 
     public function testHeatingDuringTheDayIsNotReportedAsNightHeating(): void
@@ -378,7 +378,7 @@ final class LiveAnomalyDetectorsTest extends TestCase
 
         self::assertCount(1, $found);
         self::assertSame(WindowOpenWhileHeatingDetector::FALLING, $found[0]->variant);
-        self::assertSame('2,5', $found[0]->values['%drop%']);
+        self::assertSame(2.5, $found[0]->values['%drop%']);
         self::assertArrayNotHasKey('%window%', $found[0]->values);
     }
 

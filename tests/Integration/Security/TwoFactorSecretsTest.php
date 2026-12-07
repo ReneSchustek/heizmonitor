@@ -50,6 +50,25 @@ final class TwoFactorSecretsTest extends KernelTestCase
         self::assertNotNull($reloaded->getTotpAuthenticationConfiguration());
     }
 
+    public function testAnUnreadableSecretSurvivesALaterSave(): void
+    {
+        // Nach einem Wechsel des Anwendungsgeheimnisses darf kein Speichern den Geheimtext
+        // verwerfen: Mit dem alten Schlüssel ließe er sich sonst nie mehr lesen.
+        self::bootKernel();
+        $user = $this->createUser('unlesbar@example.org');
+        $this->enableTotp($user);
+        $id = $user->getId();
+        $connection = $this->service(Connection::class);
+        $connection->executeStatement('UPDATE app_user SET totp_secret = ? WHERE id = ?', ['00000000:fremd', $id]);
+
+        $this->service(EntityManagerInterface::class)->clear();
+        $reloaded = $this->service(UserRepository::class)->find($id);
+        self::assertNotNull($reloaded);
+        $this->service(TwoFactorPersister::class)->persist($reloaded);
+
+        self::assertSame('00000000:fremd', $connection->fetchOne('SELECT totp_secret FROM app_user WHERE id = ?', [$id]));
+    }
+
     public function testTurningTheTimeCodeOffLeavesNothingBehind(): void
     {
         self::bootKernel();

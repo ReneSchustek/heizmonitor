@@ -62,10 +62,10 @@ final readonly class DashboardOverview
 
         $comparisons = $this->analysis->compare($property, $period);
         $heating = $this->activity->perDay($property, $period->from, $period->until);
-        $weather = $this->byDay($this->weather->findBetween($property, $period->from, $period->until), $zone);
+        $weather = $this->byDay($this->weather->findBetween($property, $period->from, $period->until));
         $before = null === $period->previous
             ? []
-            : $this->byDay($this->weather->findBetween($property, $period->previous->from, $period->previous->until), $zone);
+            : $this->byDay($this->weather->findBetween($property, $period->previous->from, $period->previous->until));
 
         $courses = $this->courses->of($property, $period, $comparisons, $heating, $metrics, $weather);
 
@@ -369,16 +369,19 @@ final readonly class DashboardOverview
     }
 
     /**
+     * Der Wettertag ist ein Kalenderdatum: In eine Zeitzone gerechnet rutschte er westlich
+     * von Greenwich auf den Vortag.
+     *
      * @param list<WeatherMeasurement> $days
      *
      * @return array<string, WeatherMeasurement>
      */
-    private function byDay(array $days, \DateTimeZone $zone): array
+    private function byDay(array $days): array
     {
         $byDay = [];
 
         foreach ($days as $day) {
-            $byDay[$day->getDay()->setTimezone($zone)->format('Y-m-d')] = $day;
+            $byDay[$day->getDay()->format('Y-m-d')] = $day;
         }
 
         return $byDay;

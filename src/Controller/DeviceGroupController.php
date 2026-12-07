@@ -8,11 +8,13 @@ use App\Entity\DeviceGroup;
 use App\Form\DeviceGroupType;
 use App\Repository\DeviceGroupRepository;
 use App\Service\PropertyContext;
+use App\Service\StructureDependencies;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * Die eigenen Gerätegruppen.
@@ -27,6 +29,7 @@ final class DeviceGroupController extends AbstractController
 {
     use ChecksFormToken;
     use ChecksProperty;
+    use ReportsStructureUse;
 
     public function __construct(
         private readonly DeviceGroupRepository $groups,
@@ -69,13 +72,25 @@ final class DeviceGroupController extends AbstractController
     }
 
     #[Route('/{id}/entfernen', name: 'device_group_remove', requirements: ['id' => '\d+'], methods: ['POST'])]
-    public function remove(Request $request, DeviceGroup $group, PropertyContext $context): Response
-    {
+    public function remove(
+        Request $request,
+        DeviceGroup $group,
+        PropertyContext $context,
+        StructureDependencies $dependencies,
+        TranslatorInterface $translator,
+    ): Response {
         $this->assertProperty($group->getProperty(), $context);
 
         $this->assertCsrfToken($request, 'device_group_remove');
 
-        // Eine Gruppe fasst nur zusammen; an ihr hängen keine Daten. Sie darf weg.
+        $hanging = $dependencies->of($group);
+
+        if ([] !== $hanging) {
+            $this->reportInUse($hanging, $translator);
+
+            return $this->redirectToRoute('device_groups');
+        }
+
         $this->groups->remove($group);
         $this->addFlash('success', 'device_group.removed');
 

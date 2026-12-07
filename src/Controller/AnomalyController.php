@@ -52,6 +52,9 @@ final class AnomalyController extends AbstractController
      */
     private const array RANGES = [7, 30, 90, 365, 0];
 
+    /** Eine Notiz ist ein Satz zum Hinweis, kein Dokument. */
+    private const int MAXIMUM_NOTE_LENGTH = 500;
+
     public function __construct(
         private readonly AnomalyRepository $anomalies,
         private readonly ClockInterface $clock,
@@ -167,7 +170,7 @@ final class AnomalyController extends AbstractController
             $anomaly,
             $this->clock->now(),
             $user instanceof User ? $user : null,
-            $request->request->getString('note'),
+            mb_substr($request->request->getString('note'), 0, self::MAXIMUM_NOTE_LENGTH),
         );
         $this->anomalies->save($anomaly);
         $this->addFlash('success', 'anomaly.state_saved');

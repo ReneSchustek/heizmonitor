@@ -58,14 +58,14 @@
                             <td>
                                 {% if share.units %}
                                     {{ share.units|quantity }}
-                                    <span class="hint">{{ 'divergence.percent'|trans({'%value%': share.unitsPercent|number_format(1, ',', '.')}) }}</span>
+                                    <span class="hint">{{ 'divergence.percent'|trans({'%value%': share.unitsPercent|decimal(1)}) }}</span>
                                 {% else %}
                                     <span class="hint">{{ 'cost.no_units'|trans }}</span>
                                 {% endif %}
                             </td>
                             <td>
                                 {{ share.area|area }}
-                                <span class="hint">{{ 'divergence.percent'|trans({'%value%': share.areaPercent|number_format(1, ',', '.')}) }}</span>
+                                <span class="hint">{{ 'divergence.percent'|trans({'%value%': share.areaPercent|decimal(1)}) }}</span>
                             </td>
                             <td>{{ share.consumptionCosts|money }}</td>
                             <td>{{ share.baseCosts|money }}</td>

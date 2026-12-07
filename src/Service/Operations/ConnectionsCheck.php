@@ -81,14 +81,14 @@ final readonly class ConnectionsCheck implements OperationCheck
     /**
      * @param list<SmartHomeConnection> $connections
      */
-    private function lastSuccess(array $connections): string
+    private function lastSuccess(array $connections): \DateTimeImmutable|string
     {
         $moments = array_values(array_filter(array_map(
             static fn (SmartHomeConnection $connection): ?\DateTimeImmutable => $connection->getLastSuccessAt(),
             $connections,
         )));
 
-        return [] === $moments ? '—' : max($moments)->format('d.m.Y H:i');
+        return [] === $moments ? '—' : max($moments);
     }
 
     /**

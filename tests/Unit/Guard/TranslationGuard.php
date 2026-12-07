@@ -75,13 +75,13 @@ final class TranslationGuard
         $keys = [];
 
         // 'key.of.a.text'|trans, auch mit Parametern dahinter.
-        if (preg_match_all('/([\'"])([a-z][a-z0-9_]*(?:\.[a-z0-9_]+)+)\1\s*\|\s*trans\b/i', $template, $treffer)) {
-            $keys = [...$keys, ...$treffer[2]];
+        if (preg_match_all('/([\'"])([a-z][a-z0-9_]*(?:\.[a-z0-9_]+)+)\1\s*\|\s*trans\b/i', $template, $matches)) {
+            $keys = [...$keys, ...$matches[2]];
         }
 
         // trans('key.of.a.text') als Funktionsaufruf.
-        if (preg_match_all('/\btrans\(\s*([\'"])([a-z][a-z0-9_]*(?:\.[a-z0-9_]+)+)\1/i', $template, $treffer)) {
-            $keys = [...$keys, ...$treffer[2]];
+        if (preg_match_all('/\btrans\(\s*([\'"])([a-z][a-z0-9_]*(?:\.[a-z0-9_]+)+)\1/i', $template, $matches)) {
+            $keys = [...$keys, ...$matches[2]];
         }
 
         return array_values(array_unique($keys));

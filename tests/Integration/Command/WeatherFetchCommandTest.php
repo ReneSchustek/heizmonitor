@@ -110,14 +110,19 @@ final class WeatherFetchCommandTest extends KernelTestCase
         $provider->failWith(null);
     }
 
-    public function testTheNightlyRunFetchesYesterday(): void
+    public function testTheNightlyRunClosesTheGapsOfTheLastWeek(): void
     {
         self::bootKernel();
         $this->located();
 
         $this->service(FetchWeatherHandler::class)(new FetchWeather());
 
-        self::assertSame(1, $this->measurements()->count([]));
+        // Ohne Vorgeschichte die ganze Woche, danach bleibt es bei denselben Tagen.
+        self::assertSame(7, $this->measurements()->count([]));
+
+        $this->service(FetchWeatherHandler::class)(new FetchWeather());
+
+        self::assertSame(7, $this->measurements()->count([]));
     }
 
     public function testTheNightlyRunSkipsPropertiesWithoutALocation(): void
@@ -159,23 +164,5 @@ final class WeatherFetchCommandTest extends KernelTestCase
     private function measurements(): WeatherMeasurementRepository
     {
         return $this->service(WeatherMeasurementRepository::class);
-    }
-
-    /**
-     * @template T of object
-     *
-     * @param class-string<T> $id
-     *
-     * @return T
-     */
-    private function service(string $id): object
-    {
-        $service = static::getContainer()->get($id);
-
-        if (!$service instanceof $id) {
-            throw new \LogicException(\sprintf('Dienst "%s" fehlt im Testcontainer.', $id));
-        }
-
-        return $service;
     }
 }

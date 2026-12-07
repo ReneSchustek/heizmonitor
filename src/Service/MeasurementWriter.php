@@ -114,7 +114,7 @@ final readonly class MeasurementWriter
     private static function numberOf(MeasurementMetric $metric, float|int|bool|string $value): ?float
     {
         if (\is_bool($value)) {
-            return \in_array($metric, [MeasurementMetric::Window, MeasurementMetric::Preheat], true) ? (float) $value : null;
+            return \in_array($metric, [MeasurementMetric::Window, MeasurementMetric::Preheat, MeasurementMetric::Heating], true) ? (float) $value : null;
         }
 
         if (\is_string($value)) {

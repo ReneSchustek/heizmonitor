@@ -49,6 +49,8 @@ final readonly class ReviewInput
         /** Der abgerechnete Gesamtverbrauch der Vorperiode. */
         public ?Quantity $previousConsumption,
         public ReviewThresholds $thresholds,
+        /** Wie viele Tage die Vorperiode umfasst; ohne Angabe so viele wie diese. */
+        public ?int $previousDays = null,
     ) {
     }
 

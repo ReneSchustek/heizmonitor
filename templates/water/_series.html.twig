@@ -43,7 +43,7 @@
                            eine behauptete. #}
                         <span class="hint">{{ 'water.no_previous'|trans }}</span>
                     {% else %}
-                        {{ 'divergence.percent'|trans({'%value%': change.percent|number_format(1, ',', '.')}) }}
+                        {{ 'divergence.percent'|trans({'%value%': change.percent|decimal(1)}) }}
                         <span class="hint">{{ 'water.change_help'|trans({'%period%': previous.period.name}) }}</span>
                     {% endif %}
                 </dd>

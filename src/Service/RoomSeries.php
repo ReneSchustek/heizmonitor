@@ -72,7 +72,7 @@ final readonly class RoomSeries
             $highest,
             // Die Steueraktionen des Zeitraums: Sie erklären einen Sprung in der Kurve,
             // ohne dass jemand im Verlauf nachschlagen muss.
-            $this->actions->findBetween($room->getProperty(), $period->from, $period->until),
+            $this->actions->findForRoomBetween($room, $period->from, $period->until),
         );
     }
 
@@ -82,7 +82,7 @@ final readonly class RoomSeries
      * Ohne Wetterdaten bleibt sie leer. Kein Ersatzwert und keine Herleitung aus den
      * Innentemperaturen: Die messen die Wirkung des Heizens und nicht das Wetter draußen.
      *
-     * @return list<array{name: string, metric: string, moment: \DateTimeImmutable, value: float}>
+     * @return list<array{name: string, metric: string, moment: \DateTimeImmutable, value: float, device?: string}>
      */
     private function outside(Room $room, AnalysisPeriod $period): array
     {
@@ -101,7 +101,7 @@ final readonly class RoomSeries
     }
 
     /**
-     * @param list<array{name: string, metric: string, moment: \DateTimeImmutable, value: float}> $rows
+     * @param list<array{name: string, metric: string, moment: \DateTimeImmutable, value: float, device?: string}> $rows
      *
      * @return array{?float, ?float}
      */
@@ -117,7 +117,7 @@ final readonly class RoomSeries
     }
 
     /**
-     * @param list<array{name: string, metric: string, moment: \DateTimeImmutable, value: float}> $rows
+     * @param list<array{name: string, metric: string, moment: \DateTimeImmutable, value: float, device?: string}> $rows
      *
      * @return list<ChartSeries>
      */
@@ -126,14 +126,15 @@ final readonly class RoomSeries
         $grouped = [];
 
         foreach ($rows as $row) {
-            $grouped[$row['metric'].'|'.$row['name']][] = $row;
+            // Nach der Gerätekennung: Zwei gleichnamige Geräte sind zwei Linien, kein Mittel.
+            $grouped[$row['metric'].'|'.($row['device'] ?? '').'|'.$row['name']][] = $row;
         }
 
         $series = [];
         $number = 0;
 
         foreach ($grouped as $key => $entries) {
-            [$metric, $name] = explode('|', $key, 2);
+            [$metric, , $name] = explode('|', $key, 3);
             $threshold = $resolution->gapSecondsFor(array_map(
                 static fn (array $entry): int => $entry['moment']->getTimestamp(),
                 $entries,
@@ -155,7 +156,7 @@ final readonly class RoomSeries
     /**
      * Zerlegt eine Reihe in zusammenhängende Abschnitte — getrennt an jeder Datenlücke.
      *
-     * @param list<array{name: string, metric: string, moment: \DateTimeImmutable, value: float}> $entries
+     * @param list<array{name: string, metric: string, moment: \DateTimeImmutable, value: float, device?: string}> $entries
      *
      * @return list<list<ChartPoint>>
      */
@@ -210,7 +211,7 @@ final readonly class RoomSeries
     /**
      * Messpunkte oder stündliche Mittel — je Gerät eine Reihe.
      *
-     * @return list<array{name: string, metric: string, moment: \DateTimeImmutable, value: float}>
+     * @return list<array{name: string, metric: string, moment: \DateTimeImmutable, value: float, device?: string}>
      */
     private function measured(Room $room, AnalysisPeriod $period, ChartResolution $resolution): array
     {
@@ -220,7 +221,7 @@ final readonly class RoomSeries
 
         $rows = $this->database->fetchAllAssociative(
             \sprintf(
-                'SELECT d.name AS name, m.metric AS metric, %1$s AS moment, AVG(m.value) AS value
+                'SELECT d.id AS device, d.name AS name, m.metric AS metric, %1$s AS moment, AVG(m.value) AS value
                  FROM app_measurement m
                  JOIN app_smart_home_device d ON d.id = m.device_id
                  JOIN app_device_room_assignment a
@@ -231,8 +232,8 @@ final readonly class RoomSeries
                    AND m.metric IN (:metrics)
                    AND m.measured_at >= CAST(:from AS timestamptz)
                    AND m.measured_at < CAST(:until AS timestamptz)
-                 GROUP BY d.name, m.metric, %1$s
-                 ORDER BY m.metric, d.name, moment',
+                 GROUP BY d.id, d.name, m.metric, %1$s
+                 ORDER BY m.metric, d.name, d.id, moment',
                 $moment,
             ),
             [
@@ -254,7 +255,7 @@ final readonly class RoomSeries
      * des Raums gemeldet haben. Bei einem langen Zeitraum ist das die richtige Auskunft —
      * und die einzige, die nach dem Ablauf der Rohdatenfrist noch da ist.
      *
-     * @return list<array{name: string, metric: string, moment: \DateTimeImmutable, value: float}>
+     * @return list<array{name: string, metric: string, moment: \DateTimeImmutable, value: float, device?: string}>
      */
     private function daily(Room $room, AnalysisPeriod $period): array
     {
@@ -274,7 +275,8 @@ final readonly class RoomSeries
         $series = [];
 
         foreach ($rows as $row) {
-            $moment = DatabaseMoment::orNull($row['moment']);
+            // Mittags, wie die Außentemperatur: Der Tageswert gehört in die Mitte seines Tages.
+            $moment = DatabaseMoment::orNull($row['moment'])?->setTime(12, 0);
 
             if (null === $moment) {
                 continue;
@@ -301,7 +303,7 @@ final readonly class RoomSeries
     /**
      * @param list<array<string, mixed>> $rows
      *
-     * @return list<array{name: string, metric: string, moment: \DateTimeImmutable, value: float}>
+     * @return list<array{name: string, metric: string, moment: \DateTimeImmutable, value: float, device?: string}>
      */
     private function rows(array $rows): array
     {
@@ -312,6 +314,7 @@ final readonly class RoomSeries
 
             if (null !== $moment) {
                 $series[] = [
+                    'device' => (string) $row['device'],
                     'name' => (string) $row['name'],
                     'metric' => (string) $row['metric'],
                     'moment' => $moment,

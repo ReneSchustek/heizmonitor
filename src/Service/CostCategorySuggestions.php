@@ -17,7 +17,7 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  * eine Abrechnung mit anderen Positionen hat, fängt mit einer leeren Liste an. Sechs
  * ungefragt angelegte Kostenarten stünden bei jedem herum, der sie nie wollte.
  *
- * Der Verteilerschlüssel ist ein Vorschlag im Wortlaut, kein Rechenweg. Was tatsächlich
+ * Der Verteilerschlüssel ist ein Vorschlag im Wortlaut der gewählten Sprache, kein Rechenweg. Was tatsächlich
  * auf der Abrechnung steht, trägt der Benutzer ein.
  */
 final readonly class CostCategorySuggestions
@@ -33,12 +33,12 @@ final readonly class CostCategorySuggestions
     public function all(): array
     {
         return [
-            new CostCategorySuggestion('district_heating_base', CostKind::Base, '100 % nach Wohnfläche'),
-            new CostCategorySuggestion('district_heating_use', CostKind::Consumption, '70 % nach Verbrauch, 30 % nach Wohnfläche'),
-            new CostCategorySuggestion('heating_service', CostKind::Base, '100 % nach Wohnfläche'),
-            new CostCategorySuggestion('meter_rent', CostKind::Base, '100 % nach Gerätezahl'),
-            new CostCategorySuggestion('water_cold', CostKind::Consumption, '100 % nach Verbrauch'),
-            new CostCategorySuggestion('water_warm', CostKind::Consumption, '70 % nach Verbrauch, 30 % nach Wohnfläche'),
+            new CostCategorySuggestion('district_heating_base', CostKind::Base, 'billing.cost_category_key.by_area'),
+            new CostCategorySuggestion('district_heating_use', CostKind::Consumption, 'billing.cost_category_key.mixed'),
+            new CostCategorySuggestion('heating_service', CostKind::Base, 'billing.cost_category_key.by_area'),
+            new CostCategorySuggestion('meter_rent', CostKind::Base, 'billing.cost_category_key.by_devices'),
+            new CostCategorySuggestion('water_cold', CostKind::Consumption, 'billing.cost_category_key.by_use'),
+            new CostCategorySuggestion('water_warm', CostKind::Consumption, 'billing.cost_category_key.mixed'),
         ];
     }
 
@@ -60,7 +60,7 @@ final readonly class CostCategorySuggestions
     public function toCostCategory(CostCategorySuggestion $suggestion, Property $property): CostCategory
     {
         $type = new CostCategory($property, $this->translator->trans($suggestion->label()), $suggestion->kind);
-        $type->setDistributionKey($suggestion->distributionKey);
+        $type->setDistributionKey(null === $suggestion->distributionKey ? null : $this->translator->trans($suggestion->distributionKey));
 
         return $type;
     }

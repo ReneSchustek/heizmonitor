@@ -9,6 +9,7 @@ use App\Service\Backup\BackupService;
 use App\Service\SettingService;
 use App\ValueObject\OperationReading;
 use Symfony\Component\Clock\ClockInterface;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * Wann zuletzt gesichert wurde.
@@ -31,6 +32,7 @@ final readonly class BackupCheck implements OperationCheck
         private BackupService $backups,
         private SettingService $settings,
         private ClockInterface $clock,
+        private TranslatorInterface $translator,
     ) {
     }
 
@@ -59,10 +61,10 @@ final readonly class BackupCheck implements OperationCheck
         return new OperationReading(
             $this->key(),
             $days > $allowed ? FindingSeverity::Remarkable : FindingSeverity::Normal,
-            \sprintf('%d Tage', $days),
+            $this->translator->trans('operations.days', ['%count%' => $days]),
             [
                 'operations.backup.file' => (string) $latest,
-                'operations.backup.created' => $moment->format('d.m.Y H:i'),
+                'operations.backup.created' => $moment,
             ],
             $days > $allowed ? 'operations.backup.old' : null,
         );

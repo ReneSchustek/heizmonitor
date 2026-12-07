@@ -112,6 +112,29 @@ final class BackupSealTest extends TestCase
         $seal->open($sealed, $key, $this->path('opened.zip'));
     }
 
+    public function testAMissingLastSectionIsNoticed(): void
+    {
+        $key = $this->path('key');
+        $seal = new BackupSeal((new BackupSeal())->createKeyPair($key));
+        $plain = $this->path('plain');
+        file_put_contents($plain, random_bytes(self::LARGE));
+        $sealed = $seal->seal($plain);
+
+        // Abgeschnitten genau an einer Abschnittsgrenze: Jeder verbliebene Abschnitt ist echt.
+        $content = (string) file_get_contents($sealed);
+        $head = \strlen("HEIZMONITOR-SEAL-1\n")
+            + \SODIUM_CRYPTO_SECRETSTREAM_XCHACHA20POLY1305_KEYBYTES + \SODIUM_CRYPTO_BOX_SEALBYTES
+            + \SODIUM_CRYPTO_SECRETSTREAM_XCHACHA20POLY1305_HEADERBYTES;
+        /** @var array{1: int} $first */
+        $first = unpack('N', substr($content, $head, 4));
+        file_put_contents($sealed, substr($content, 0, $head + 4 + $first[1]));
+
+        $this->expectException(\RuntimeException::class);
+        $this->expectExceptionMessage('unvollständig');
+
+        $seal->open($sealed, $key, $this->path('opened'));
+    }
+
     public function testAChangedArchiveIsNoticed(): void
     {
         $key = $this->path('key');

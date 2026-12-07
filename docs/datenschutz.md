@@ -52,16 +52,14 @@ Im Regelbetrieb: **nichts**.
   meldet ihren Besucher dort an — auch wenn sie nur eine Schrift holt.
 - Keine Übermittlung an Dritte.
 
-**Zwei Wege nach außen sind einschaltbar**, beide abschaltbar:
+**Nach außen geht nur, was eingerichtet wird**, und alles davon lässt sich abschalten:
 
 | Weg | Was übermittelt wird |
 |-----|----------------------|
 | **Wetterabruf** | Koordinaten des Orts und der Zeitraum. Sonst nichts. |
 | **Benachrichtigungen** | Der Text des Hinweises an den eingerichteten Weg — E-Mail oder einen Dienst, den der Betreiber selbst wählt. **Keine Zugangsdaten, keine Koordinaten, keine internen Pfade.** |
-
-Dazu kommt die **Schnittstelle**: Wer ein Token ausstellt, öffnet einen Weg zu den Daten. Das
-ist eine bewusste Entscheidung des Betreibers, jedes Token hat einen Umfang, und es lässt
-sich widerrufen.
+| **Ereignisziele** | Bei den ausgewählten Ereignissen eine Nachricht an die eingetragene Adresse, auf Wunsch signiert. |
+| **Schnittstelle** | Wer ein Token ausstellt, öffnet einen Weg zu den Daten, im Umfang des Tokens. Es lässt sich widerrufen. |
 
 ## Daten anderer Haushalte
 
@@ -77,15 +75,17 @@ jederzeit verwerfen.
 
 ## Löschen
 
-Alles lässt sich löschen, und Gelöschtes bleibt gelöscht — es wird nicht anonymisiert
-weitergeführt.
+Gelöschtes bleibt gelöscht — es wird nicht anonymisiert weitergeführt.
 
 | Was | Wie |
 |-----|-----|
-| Einzelne Räume, Geräte, Dokumente, Perioden | in der Oberfläche |
+| Einzelne Räume, Geräte, Perioden, solange nichts daran hängt | in der Oberfläche |
 | Abgelaufene Rohdaten | `app:measurements:prune`, läuft täglich von selbst |
-| Alle Fachdaten, Konten bleiben | `app:purge --confirm` |
-| Alles | Datenbank und `var/` entfernen |
+| Alle Fachdaten samt Belegen und Ausgaben | `app:purge --confirm` |
+| Alles, auch Konten und Änderungsprotokoll | Datenbank und `var/` entfernen |
+
+**Ein einzelnes Konto wird gesperrt, nicht gelöscht** (`app:user:disable`), damit nachvollziehbar
+bleibt, wer was geändert hat. **Sicherungen** enthalten die Daten, bis sie selbst entfernt werden.
 
 **Solange die Aufbewahrungsfrist läuft, werden Rohdaten nicht überschrieben und nicht
 gelöscht.** Das ist Absicht: Sie sind das Einzige, womit sich gegenüber einem

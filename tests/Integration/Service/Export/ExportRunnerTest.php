@@ -123,6 +123,19 @@ final class ExportRunnerTest extends KernelTestCase
         }
     }
 
+    public function testAMovedDeviceKeepsItsEarlierValuesInTheOldRoom(): void
+    {
+        $this->prepare();
+        $other = $this->createRoom($this->room->getUnit(), 'Abstellkammer');
+        $this->service(DeviceRooms::class)->place($this->device, $other, $this->now()->modify('+1 minute'));
+
+        $before = $this->execute(ExportSubject::Measurements, ExportFormat::Csv, ['room' => $this->room->getId()]);
+        $after = $this->execute(ExportSubject::Measurements, ExportFormat::Csv, ['room' => $other->getId()]);
+
+        self::assertSame(2, $before->getRows());
+        self::assertSame(0, $after->getRows());
+    }
+
     public function testAFilterNarrowsTheRows(): void
     {
         $this->prepare();
@@ -273,7 +286,8 @@ final class ExportRunnerTest extends KernelTestCase
         $this->service(SmartHomeConnectionRepository::class)->save($connection);
 
         $this->device = $this->service(DeviceDiscovery::class)->adopt($connection, ['fake-1' => null])[0];
-        $this->service(DeviceRooms::class)->place($this->device, $this->room);
+        // Vor den Messwerten eingehängt: Der Raum einer Zeile ist der, der damals galt.
+        $this->service(DeviceRooms::class)->place($this->device, $this->room, $this->now()->modify('-1 day'));
 
         $manager = $this->service(EntityManagerInterface::class);
         $moment = $this->now();
@@ -303,23 +317,5 @@ final class ExportRunnerTest extends KernelTestCase
     private function jobs(): ExportJobRepository
     {
         return $this->service(ExportJobRepository::class);
-    }
-
-    /**
-     * @template T of object
-     *
-     * @param class-string<T> $id
-     *
-     * @return T
-     */
-    private function service(string $id): object
-    {
-        $service = static::getContainer()->get($id);
-
-        if (!$service instanceof $id) {
-            throw new \LogicException(\sprintf('Dienst "%s" fehlt im Testcontainer.', $id));
-        }
-
-        return $service;
     }
 }

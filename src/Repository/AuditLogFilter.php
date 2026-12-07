@@ -26,13 +26,14 @@ final readonly class AuditLogFilter
     /**
      * Liest die Einschränkung aus der Adresse. Was nicht als Datum lesbar ist, gilt als
      * nicht gesetzt — ein Filter ist kein Formular, und eine Fehlermeldung über eine
-     * verunglückte Adresszeile hilft niemandem weiter.
+     * verunglückte Adresszeile hilft niemandem weiter. Ein Tag ist der Tag in der Zeitzone, in
+     * der die Einträge auch angezeigt werden.
      */
-    public static function fromRequest(Request $request): self
+    public static function fromRequest(Request $request, \DateTimeZone $zone): self
     {
         return new self(
-            self::date($request->query->getString('von')),
-            self::endOfDay(self::date($request->query->getString('bis'))),
+            self::date($request->query->getString('von'), $zone),
+            self::endOfDay(self::date($request->query->getString('bis'), $zone)),
             self::text($request->query->getString('konto')),
             self::text($request->query->getString('art')),
         );
@@ -56,13 +57,13 @@ final readonly class AuditLogFilter
         return [] === $this->toQuery();
     }
 
-    private static function date(string $value): ?\DateTimeImmutable
+    private static function date(string $value, \DateTimeZone $zone): ?\DateTimeImmutable
     {
         if ('' === $value) {
             return null;
         }
 
-        $date = \DateTimeImmutable::createFromFormat('!Y-m-d', $value);
+        $date = \DateTimeImmutable::createFromFormat('!Y-m-d', $value, $zone);
 
         return false === $date ? null : $date;
     }

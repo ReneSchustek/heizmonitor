@@ -57,7 +57,7 @@ final readonly class ExportRunner
             $this->write($job);
         } catch (\Throwable $failure) {
             // Ohne den Pfad: Er gehört nicht in eine Meldung, die jemand am Bildschirm liest.
-            $job->failed($failure->getMessage(), $this->clock->now());
+            $job->failed(str_replace($this->directory.'/', '', $failure->getMessage()), $this->clock->now());
             $this->jobs->save($job);
 
             $this->logger->error('Ausgabelauf {job} fehlgeschlagen: {reason}', [
@@ -108,7 +108,17 @@ final readonly class ExportRunner
         // Die Kennung im Namen: Zwei Läufe derselben Sekunde überschrieben sich sonst.
         $name = $job->getId().'-'.$request->fileName($moment);
         $path = $this->directory.'/'.$name;
-        $rows = $writer->write($path, $this->source->header($request->subject), $this->source->rows($request));
+
+        $rows = null;
+
+        try {
+            $rows = $writer->write($path, $this->source->header($request->subject), $this->source->rows($request));
+        } finally {
+            // Eine halbe Datei gehört zu keinem Lauf und bliebe sonst für immer liegen.
+            if (null === $rows && is_file($path)) {
+                unlink($path);
+            }
+        }
 
         $job->ready($name, $rows, (int) filesize($path), $this->clock->now());
         $this->jobs->save($job);

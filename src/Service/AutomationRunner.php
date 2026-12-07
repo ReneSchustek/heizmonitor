@@ -16,6 +16,7 @@ use App\Repository\AutomationRunRepository;
 use App\Repository\NotificationRepository;
 use App\ValueObject\AutomationInput;
 use App\ValueObject\AutomationVerdict;
+use App\ValueObject\ObservationValues;
 use Monolog\Attribute\WithMonologChannel;
 use Psr\Log\LoggerInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
@@ -161,7 +162,7 @@ final readonly class AutomationRunner
             $automation->getProperty(),
             $channel,
             $this->translator->trans('automation.message.subject', ['%automation%' => $automation->getName()]),
-            $this->translator->trans($verdict->match->key, $verdict->match->values),
+            $this->translator->trans($verdict->match->key, ObservationValues::localized($verdict->match->values, $this->translator->getLocale())),
             hash('sha256', \sprintf('automation|%d|%s', (int) $automation->getId(), $moment->format('Y-m-d H:i'))),
             $moment,
         );

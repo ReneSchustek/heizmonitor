@@ -56,6 +56,7 @@ final readonly class DeviceSynchronisation
             $changed = [...$changed, ...$this->applyCapabilities($device, $candidate)];
 
             $device->setFirmware($candidate->firmware);
+            $device->setTargetRange($candidate->targetRange);
             $device->setUnknownCapabilities($candidate->unknown);
             $device->reportedAt($this->clock->now());
         }

@@ -21,6 +21,8 @@ use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
  */
 trait CreatesUsers
 {
+    use UsesServices;
+
     /** Lang genug für die Mindestlänge des Kennwortwechsels. */
     private const string TEST_PASSWORD = 'ein-langes-kennwort';
 
@@ -66,23 +68,5 @@ trait CreatesUsers
     private function totpCodeAt(\DateTimeImmutable $moment): string
     {
         return TOTP::create(self::TEST_TOTP_SECRET, self::TOTP_PERIOD, 'sha1', 6)->at(max(0, $moment->getTimestamp()));
-    }
-
-    /**
-     * @template T of object
-     *
-     * @param class-string<T> $id
-     *
-     * @return T
-     */
-    private function service(string $id): object
-    {
-        $service = static::getContainer()->get($id);
-
-        if (!$service instanceof $id) {
-            throw new \LogicException(\sprintf('Dienst "%s" fehlt im Testcontainer.', $id));
-        }
-
-        return $service;
     }
 }

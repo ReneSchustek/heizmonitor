@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Service\Export;
 
 use App\Enum\ExportFormat;
+use OpenSpout\Common\Entity\Cell;
+use OpenSpout\Common\Entity\Cell\StringCell;
 use OpenSpout\Common\Entity\Row;
 use OpenSpout\Writer\XLSX\Writer;
 
@@ -39,7 +41,7 @@ final readonly class XlsxExportWriter implements ExportWriter
         $written = 0;
 
         foreach ($rows as $row) {
-            $writer->addRow(Row::fromValues($this->values(array_keys($header), $row)));
+            $writer->addRow(new Row(array_map($this->cell(...), $this->values(array_keys($header), $row))));
             ++$written;
         }
 
@@ -65,6 +67,21 @@ final readonly class XlsxExportWriter implements ExportWriter
         }
 
         return $values;
+    }
+
+    /**
+     * Raum- und Gerätenamen vergibt der Benutzer frei. Von selbst machte die Bibliothek aus
+     * einem Text mit führendem `=` eine Formel; hier bleibt er Text.
+     */
+    private function cell(mixed $value): Cell
+    {
+        if (\is_string($value) && str_starts_with($value, '=')) {
+            return new StringCell($value);
+        }
+
+        \assert(null === $value || \is_scalar($value));
+
+        return Cell::fromValue($value);
     }
 
     private function value(string $column, mixed $value): mixed

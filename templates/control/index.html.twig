@@ -46,8 +46,8 @@
 
             <label for="control-mode">{{ 'control.mode'|trans }}</label>
             <select id="control-mode" name="modus">
-                {% for mode in modes %}
-                    <option value="{{ mode.value }}">{{ mode.label|trans }}</option>
+                {% for choice in modes %}
+                    <option value="{{ choice.value }}"{{ mode == choice ? ' selected' : '' }}>{{ choice.label|trans }}</option>
                 {% endfor %}
             </select>
 

@@ -13,7 +13,7 @@ namespace App\ValueObject;
 final readonly class TriggerMatch
 {
     /**
-     * @param array<string, string> $values die Zahlen des Beobachtungstexts
+     * @param array<string, string|float> $values die Zahlen des Beobachtungstexts
      */
     private function __construct(
         public bool $matched,
@@ -23,7 +23,7 @@ final readonly class TriggerMatch
     }
 
     /**
-     * @param array<string, string> $values
+     * @param array<string, string|float> $values
      */
     public static function matched(string $key, array $values = []): self
     {
@@ -31,7 +31,7 @@ final readonly class TriggerMatch
     }
 
     /**
-     * @param array<string, string> $values
+     * @param array<string, string|float> $values
      */
     public static function missed(string $key, array $values = []): self
     {

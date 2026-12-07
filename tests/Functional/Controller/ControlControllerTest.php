@@ -96,7 +96,7 @@ final class ControlControllerTest extends WebTestCase
         $text = $crawler->text();
 
         self::assertStringContainsString('Nicht ausgeführt', $text);
-        self::assertStringContainsString('Fähigkeit', $text);
+        self::assertStringContainsString('unterstützt diese Aktion nicht', $text);
         // Ohne ausführbares Gerät bleibt die Schaltfläche aus und sagt warum.
         self::assertCount(1, $crawler->filter('button[disabled]'));
         self::assertStringContainsString('Nichts auszuführen', $text);
@@ -154,6 +154,31 @@ final class ControlControllerTest extends WebTestCase
         self::assertSame(ControlGroupState::PartiallyFailed, $group->getState());
         self::assertStringContainsString('Teilweise gescheitert', $text);
         self::assertStringContainsString('1 erfolgreich, 1 fehlgeschlagen', $text);
+    }
+
+    public function testTheOperatingModeIsPreviewedAndThenSent(): void
+    {
+        $client = $this->administratorClient();
+        $property = $this->propertyWithRooms();
+
+        $crawler = $client->request('POST', '/steuerung', [
+            'zimmer' => $this->roomIds($property),
+            'aktion' => 'mode',
+            'modus' => 'manual',
+        ]);
+
+        self::assertStringContainsString('Handbetrieb', $crawler->filter('table')->text());
+        self::assertSame([], $this->service(ControlCommandRepository::class)->findAll());
+
+        $client->submit($crawler->filter('form[action="/steuerung/senden"]')->form());
+
+        $commands = $this->service(ControlCommandRepository::class)->findAll();
+
+        // Die in der Vorschau bestätigte Betriebsart, nicht die Vorgabe.
+        self::assertSame(
+            ['manual', 'manual'],
+            array_map(static fn ($command): string => (string) $command->getParameters()['mode'], $commands),
+        );
     }
 
     public function testAnActionWithoutAFormTokenIsRefused(): void

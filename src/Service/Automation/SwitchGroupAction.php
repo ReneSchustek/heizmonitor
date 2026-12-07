@@ -5,10 +5,7 @@ declare(strict_types=1);
 namespace App\Service\Automation;
 
 use App\Entity\AutomationAction;
-use App\Entity\SmartHomeDevice;
 use App\Enum\AutomationActionKind;
-use App\Enum\Capability;
-use App\Enum\DeviceState;
 use App\Service\ControlPlanner;
 use App\ValueObject\ActionPlan;
 use App\ValueObject\AutomationInput;
@@ -44,7 +41,7 @@ final readonly class SwitchGroupAction implements AutomationActionRunner
         $changes = [];
 
         foreach ($this->planner->devicesOf([], [], [$group]) as $device) {
-            if ($this->accepts($device, $celsius)) {
+            if ($device->acceptsTarget($celsius)) {
                 $changes[] = new ConfirmedChange($device, $celsius);
             }
         }
@@ -54,21 +51,10 @@ final readonly class SwitchGroupAction implements AutomationActionRunner
             'automation.planned.switch_group',
             [
                 '%group%' => $group->getName(),
-                '%celsius%' => number_format($celsius, 1, ',', '.'),
+                '%celsius%' => round($celsius, 1),
                 '%devices%' => (string) \count($changes),
             ],
             $changes,
         );
-    }
-
-    private function accepts(SmartHomeDevice $device, float $celsius): bool
-    {
-        $range = $device->getTargetRange();
-
-        return $device->isActive()
-            && DeviceState::Missing !== $device->getState()
-            && $device->can(Capability::TemperatureWrite)
-            && null !== $range
-            && $range->accepts($celsius);
     }
 }

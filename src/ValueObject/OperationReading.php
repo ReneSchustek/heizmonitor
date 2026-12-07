@@ -20,10 +20,11 @@ use App\Enum\FindingSeverity;
 final readonly class OperationReading
 {
     /**
-     * @param string                $key      Übersetzungsschlüssel-Stamm des Bereichs
-     * @param string                $headline die Zahl, um die es geht — schon lesbar
-     * @param array<string, string> $details  weitere Zahlen: Übersetzungsschlüssel => Wert
-     * @param ?string               $note     Übersetzungsschlüssel des Hinweises, wenn es einen gibt
+     * @param string                                   $key      Übersetzungsschlüssel-Stamm des Bereichs
+     * @param string                                   $headline die Zahl, um die es geht — schon lesbar
+     * @param array<string, string|\DateTimeImmutable> $details  Übersetzungsschlüssel => Wert; Zeitpunkte
+     *                                                           formatiert erst die Ausgabe
+     * @param ?string                                  $note     Übersetzungsschlüssel des Hinweises
      */
     public function __construct(
         public string $key,
@@ -58,7 +59,10 @@ final readonly class OperationReading
             'key' => $this->key,
             'severity' => $this->severity->value,
             'value' => $this->headline,
-            'details' => $this->details,
+            'details' => array_map(
+                static fn (string|\DateTimeImmutable $value): string => \is_string($value) ? $value : $value->format(\DATE_ATOM),
+                $this->details,
+            ),
             'note' => $this->note,
         ];
     }

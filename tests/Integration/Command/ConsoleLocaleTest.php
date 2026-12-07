@@ -8,6 +8,7 @@ use App\EventListener\ConsoleLocaleListener;
 use App\Repository\SettingRepository;
 use App\Service\SettingCatalog;
 use App\Service\SettingService;
+use App\Tests\Support\UsesServices;
 use PHPUnit\Framework\Attributes\TestWith;
 use Symfony\Bundle\FrameworkBundle\Console\Application;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
@@ -28,6 +29,8 @@ use Symfony\Component\Translation\LocaleSwitcher;
  */
 final class ConsoleLocaleTest extends KernelTestCase
 {
+    use UsesServices;
+
     /** Die Sprache der Oberfläche für neue Konten — und für die Konsole. */
     private const string LOCALE = 'general.locale';
 
@@ -116,23 +119,5 @@ final class ConsoleLocaleTest extends KernelTestCase
         $tester->run(['command' => 'app:demo:remove']);
 
         return $tester->getDisplay();
-    }
-
-    /**
-     * @template T of object
-     *
-     * @param class-string<T> $id
-     *
-     * @return T
-     */
-    private function service(string $id): object
-    {
-        $service = self::getContainer()->get($id);
-
-        if (!$service instanceof $id) {
-            throw new \LogicException(\sprintf('Dienst "%s" fehlt im Testcontainer.', $id));
-        }
-
-        return $service;
     }
 }

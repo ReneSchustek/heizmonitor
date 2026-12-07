@@ -7,6 +7,7 @@ namespace App\Tests\Unit\Security;
 use App\Entity\Passkey;
 use App\Entity\User;
 use App\Security\Voter\PasskeyVoter;
+use App\Tests\Support\AssignsIds;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Security\Core\Authentication\Token\NullToken;
@@ -23,6 +24,8 @@ use Symfony\Component\Security\Core\Authorization\Voter\VoterInterface;
 #[CoversClass(PasskeyVoter::class)]
 final class PasskeyVoterTest extends TestCase
 {
+    use AssignsIds;
+
     public function testTheOwnerMayManageHisPasskey(): void
     {
         $owner = $this->user(7);
@@ -83,8 +86,7 @@ final class PasskeyVoterTest extends TestCase
     {
         $user = new User(\sprintf('konto-%d@example.org', $id), 'Konto', 'de', 'Europe/Berlin', $this->moment());
 
-        $identifier = new \ReflectionProperty(User::class, 'id');
-        $identifier->setValue($user, $id);
+        $this->assignId($user, $id);
 
         return $user;
     }

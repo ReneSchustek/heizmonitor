@@ -49,14 +49,6 @@ final class DesignLineTest extends TestCase
         );
     }
 
-    /**
-     * Ohne ausdrückliche Wahl bleibt die Seite hell.
-     *
-     * Sie folgt nicht dem Betriebssystem: Eine Messwarte, die beim ersten Aufruf dunkel
-     * steht, weil irgendwo ein Schalter steht, überrascht mehr, als sie nützt. Ein
-     * versehentlich wieder eingefügter `prefers-color-scheme`-Block kehrte das um, ohne
-     * dass es jemandem auffiele — außer dem, der die Anwendung zum ersten Mal öffnet.
-     */
     public function testThePageColumnCannotOutgrowTheScreen(): void
     {
         // `1fr` allein wächst mit dem Inhalt. Eine breite Tabelle schöbe dann die ganze Seite aus
@@ -73,6 +65,24 @@ final class DesignLineTest extends TestCase
         self::assertStringNotContainsString('*/', (string) $code);
     }
 
+    public function testTheLineWidthIsNeverUsedAsAColor(): void
+    {
+        // `--hairline` ist eine Breite. An der Stelle einer Farbe verwirft der Browser die ganze
+        // Angabe, und der Rahmen fehlt ohne jede Meldung.
+        self::assertDoesNotMatchRegularExpression(
+            '/(solid|stroke:|fill:|color:)\s+var\(--hairline\)/',
+            self::read('assets/styles/app.css'),
+        );
+    }
+
+    /**
+     * Ohne ausdrückliche Wahl bleibt die Seite hell.
+     *
+     * Sie folgt nicht dem Betriebssystem: Eine Messwarte, die beim ersten Aufruf dunkel
+     * steht, weil irgendwo ein Schalter steht, überrascht mehr, als sie nützt. Ein
+     * versehentlich wieder eingefügter `prefers-color-scheme`-Block kehrte das um, ohne
+     * dass es jemandem auffiele — außer dem, der die Anwendung zum ersten Mal öffnet.
+     */
     public function testTheSystemSettingDoesNotDecideTheAppearance(): void
     {
         self::assertStringNotContainsString('prefers-color-scheme', self::read('assets/styles/app.css'));

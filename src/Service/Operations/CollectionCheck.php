@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace App\Service\Operations;
 
+use App\Entity\SmartHomeConnection;
 use App\Enum\FindingSeverity;
+use App\Repository\SmartHomeConnectionRepository;
 use App\Service\SettingService;
 use App\ValueObject\Duration;
 use App\ValueObject\OperationReading;
@@ -34,6 +36,7 @@ final readonly class CollectionCheck implements OperationCheck
         private Connection $database,
         private SettingService $settings,
         private ClockInterface $clock,
+        private SmartHomeConnectionRepository $connections,
     ) {
     }
 
@@ -50,7 +53,7 @@ final readonly class CollectionCheck implements OperationCheck
     public function inspect(): OperationReading
     {
         $latest = $this->latest();
-        $interval = Duration::seconds($this->settings->getDuration(self::INTERVAL));
+        $interval = $this->shortestInterval();
         $allowed = $interval * max(1, $this->settings->getInt(self::MISSED));
 
         if (!$latest instanceof \DateTimeImmutable) {
@@ -71,14 +74,28 @@ final readonly class CollectionCheck implements OperationCheck
     }
 
     /**
-     * @return array<string, string>
+     * @return array<string, string|\DateTimeImmutable>
      */
     private function details(int $interval, ?\DateTimeImmutable $latest): array
     {
         return [
             'operations.collection.expected' => $this->minutes($interval),
-            'operations.collection.latest' => $latest?->format('d.m.Y H:i') ?? '—',
+            'operations.collection.latest' => $latest ?? '—',
         ];
+    }
+
+    /**
+     * Der jüngste Messwert stammt von der Verbindung mit dem kürzesten Takt.
+     */
+    private function shortestInterval(): int
+    {
+        $fallback = $this->settings->getDuration(self::INTERVAL);
+        $intervals = array_map(
+            static fn (SmartHomeConnection $connection): int => Duration::seconds($connection->intervalOr($fallback)),
+            array_filter($this->connections->findAll(), static fn (SmartHomeConnection $connection): bool => $connection->shouldBePolled()),
+        );
+
+        return [] === $intervals ? Duration::seconds($fallback) : min($intervals);
     }
 
     /**

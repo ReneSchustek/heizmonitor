@@ -22,6 +22,8 @@ use Symfony\Component\Clock\ClockInterface;
  */
 trait CreatesStructure
 {
+    use UsesServices;
+
     private function createProperty(string $name, bool $active = true): Property
     {
         $properties = $this->service(PropertyRepository::class);

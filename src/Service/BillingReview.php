@@ -88,7 +88,7 @@ final readonly class BillingReview
         $unit = $period->getUnit();
         $devices = $this->devices->findForUnit($unit);
         $document = $this->documents->findForPeriod($period);
-        [$consumption, $previous] = $this->consumptionOf($period);
+        [$consumption, $previous, $previousDays] = $this->consumptionOf($period);
 
         return new ReviewInput(
             $period,
@@ -103,6 +103,7 @@ final readonly class BillingReview
             $consumption,
             $previous,
             $this->thresholdsFor($period),
+            $previousDays,
         );
     }
 
@@ -112,7 +113,7 @@ final readonly class BillingReview
      * Aus derselben Summenbildung wie überall sonst; eine eigene Rechnung hier ergäbe
      * irgendwann eine zweite Zahl.
      *
-     * @return array{0: ?Quantity, 1: ?Quantity}
+     * @return array{0: ?Quantity, 1: ?Quantity, 2: ?int}
      */
     private function consumptionOf(BillingPeriod $period): array
     {
@@ -122,6 +123,7 @@ final readonly class BillingReview
 
         $current = null;
         $previous = null;
+        $previousDays = null;
 
         foreach ($cells as $cell) {
             if ($cell->period->getId() === $period->getId()) {
@@ -130,10 +132,13 @@ final readonly class BillingReview
                 break;
             }
 
-            $previous = $cell->total ?? $previous;
+            if ($cell->isMeasured()) {
+                $previous = $cell->total;
+                $previousDays = $cell->days();
+            }
         }
 
-        return [$current, $previous];
+        return [$current, $previous, $previousDays];
     }
 
     /**

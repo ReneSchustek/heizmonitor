@@ -6,12 +6,14 @@ namespace App\Tests\Functional\Controller;
 
 use App\Entity\Property;
 use App\Entity\SmartHomeConnection;
+use App\Entity\SmartHomeDevice;
 use App\Enum\ConnectionState;
 use App\Enum\UserRole;
 use App\Integration\Fake\FakeSmartHomeProvider;
 use App\Integration\Fritz\FritzSmartHomeProvider;
 use App\Port\Exception\AuthenticationFailedException;
 use App\Repository\SmartHomeConnectionRepository;
+use App\Repository\SmartHomeDeviceRepository;
 use App\Service\ConnectionSecrets;
 use App\Tests\Support\CreatesStructure;
 use App\Tests\Support\CreatesUsers;
@@ -125,6 +127,18 @@ final class ConnectionControllerTest extends WebTestCase
         self::assertSame(Response::HTTP_UNPROCESSABLE_ENTITY, $client->getResponse()->getStatusCode());
     }
 
+    public function testAPollIntervalOfNothingIsRejected(): void
+    {
+        // Null hieße: bei jedem Lauf abfragen.
+        $client = $this->administratorClient();
+        $this->createProperty('Haus');
+
+        $crawler = $client->request('GET', '/verbindungen/neu');
+        $client->submit($crawler->filter('form')->form(), [...$this->fields(), 'smart_home_connection[pollInterval]' => 'PT0S']);
+
+        self::assertSame(Response::HTTP_UNPROCESSABLE_ENTITY, $client->getResponse()->getStatusCode());
+    }
+
     public function testTheTestReportsSuccessWithoutReloadingThePage(): void
     {
         $client = $this->administratorClient();
@@ -222,6 +236,23 @@ final class ConnectionControllerTest extends WebTestCase
 
         self::assertResponseRedirects('/verbindungen');
         self::assertSame([], $this->service(SmartHomeConnectionRepository::class)->findFor($property));
+    }
+
+    public function testAConnectionWithDevicesStaysAndSaysWhy(): void
+    {
+        $client = $this->administratorClient();
+        $property = $this->createProperty('Haus');
+        $connection = $this->connection($property);
+        $this->service(SmartHomeDeviceRepository::class)->save(new SmartHomeDevice($connection, 'ext-1', 'Thermostat'));
+
+        $client->request('POST', '/verbindungen/'.$connection->getId().'/entfernen', [
+            '_token' => $this->token($client, $connection, 'entfernen'),
+        ]);
+
+        self::assertResponseRedirects('/verbindungen');
+        $crawler = $client->followRedirect();
+        self::assertStringContainsString('1 Gerät', $crawler->filter('body')->text());
+        self::assertCount(1, $this->service(SmartHomeConnectionRepository::class)->findFor($property));
     }
 
     public function testTheListShowsWhatHappenedLast(): void

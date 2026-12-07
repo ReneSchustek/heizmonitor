@@ -33,6 +33,8 @@ use App\ValueObject\ReviewThresholds;
  */
 trait BuildsReviewInput
 {
+    use AssignsIds;
+
     /**
      * @param array<string, string> $fields   erkannte Werte je Feldschlüssel
      * @param list<Cost>            $costs
@@ -129,8 +131,7 @@ trait BuildsReviewInput
     private function reviewRoom(string $name, int $id): Room
     {
         $room = new Room($this->reviewUnit(), $name, 0);
-        $property = new \ReflectionProperty($room, 'id');
-        $property->setValue($room, $id);
+        $this->assignId($room, $id);
 
         return $room;
     }

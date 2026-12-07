@@ -199,6 +199,16 @@ final class ExportControllerTest extends WebTestCase
         self::assertStringContainsString('21,5', $crawler->text());
     }
 
+    public function testAnUnknownSubjectIsNotFoundInsteadOfFailing(): void
+    {
+        $client = $this->administratorClient();
+        $this->propertyWithRoom();
+
+        $client->request('GET', '/export/druck?subject=gibtesnicht');
+
+        self::assertResponseStatusCodeSame(Response::HTTP_NOT_FOUND);
+    }
+
     public function testWithoutAPropertyThePrintPageLeadsBack(): void
     {
         $client = $this->administratorClient();
@@ -244,23 +254,5 @@ final class ExportControllerTest extends WebTestCase
         $client->loginUser($this->createUser('export-verwalter@example.org', UserRole::Admin));
 
         return $client;
-    }
-
-    /**
-     * @template T of object
-     *
-     * @param class-string<T> $id
-     *
-     * @return T
-     */
-    private function service(string $id): object
-    {
-        $service = static::getContainer()->get($id);
-
-        if (!$service instanceof $id) {
-            throw new \LogicException(\sprintf('Dienst "%s" fehlt im Testcontainer.', $id));
-        }
-
-        return $service;
     }
 }

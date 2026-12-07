@@ -10,10 +10,10 @@
 
     <form class="card" method="get" action="{{ path('audit_log') }}">
         <label for="audit-from">{{ 'audit.filter.from'|trans }}</label>
-        <input type="date" id="audit-from" name="von" value="{{ filter.from ? filter.from|date('Y-m-d') : '' }}">
+        <input type="date" id="audit-from" name="von" value="{{ filter.toQuery.von|default('') }}">
 
         <label for="audit-until">{{ 'audit.filter.until'|trans }}</label>
-        <input type="date" id="audit-until" name="bis" value="{{ filter.until ? filter.until|date('Y-m-d') : '' }}">
+        <input type="date" id="audit-until" name="bis" value="{{ filter.toQuery.bis|default('') }}">
 
         <label for="audit-actor">{{ 'audit.filter.actor'|trans }}</label>
         <select id="audit-actor" name="konto">

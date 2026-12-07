@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Controller;
 
 use App\Entity\DeviceGroup;
+use App\Entity\Property;
 use App\Entity\Room;
 use App\Entity\SmartHomeDevice;
 use App\Repository\DeviceGroupRepository;
@@ -31,14 +32,19 @@ trait ChoosesDevices
      */
     private function selectionOf(
         Request $request,
+        Property $property,
         RoomRepository $rooms,
         SmartHomeDeviceRepository $devices,
         DeviceGroupRepository $groups,
     ): array {
+        // Eine Kennung aus einem anderen Objekt zählt nicht: Sonst stellte ein veränderter
+        // Aufruf Geräte, die zur gezeigten Auswahl nicht gehören.
+        $own = static fn (Room|SmartHomeDevice|DeviceGroup $entity): bool => $entity->getProperty()->getId() === $property->getId();
+
         return [
-            'rooms' => $this->entitiesOf($request, 'zimmer', $rooms),
-            'devices' => $this->entitiesOf($request, 'technik', $devices),
-            'groups' => $this->entitiesOf($request, 'gruppen', $groups),
+            'rooms' => array_values(array_filter($this->entitiesOf($request, 'zimmer', $rooms), $own)),
+            'devices' => array_values(array_filter($this->entitiesOf($request, 'technik', $devices), $own)),
+            'groups' => array_values(array_filter($this->entitiesOf($request, 'gruppen', $groups), $own)),
         ];
     }
 

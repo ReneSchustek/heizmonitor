@@ -7,6 +7,7 @@ namespace App\Tests\Unit\Integration;
 use App\Integration\Notification\MailNotificationProvider;
 use App\Port\Dto\Notification;
 use App\Port\Exception\NotReachableException;
+use App\Port\Exception\UnexpectedResponseException;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Mailer\Envelope;
@@ -80,6 +81,15 @@ final class MailNotificationProviderTest extends TestCase
                 json_encode($failure->context(), \JSON_THROW_ON_ERROR),
             );
         }
+    }
+
+    public function testAnUnusableAddressIsReportedAsAFailureOfThisChannel(): void
+    {
+        $provider = new MailNotificationProvider($this->keepingMailer(), 'heizmonitor@example.org');
+
+        $this->expectException(UnexpectedResponseException::class);
+
+        $provider->send(new Notification('mail', 'keine Adresse', 'Betreff', 'Der Text.'));
     }
 
     /**

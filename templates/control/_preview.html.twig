@@ -22,6 +22,9 @@
         <input type="hidden" name="_token" value="{{ csrf_token('control_execute') }}">
         <input type="hidden" name="aktion" value="{{ chosen }}">
         <input type="hidden" name="betrag" value="{{ amount }}">
+        {% if plan.mode %}
+            <input type="hidden" name="modus" value="{{ plan.mode.value }}">
+        {% endif %}
 
         {% for room in selection.rooms %}
             <input type="hidden" name="zimmer[]" value="{{ room.id }}">

@@ -59,7 +59,7 @@ final class FritzSessionManagerTest extends TestCase
         $manager = new FritzSessionManager($this->twoLogins(), new MockClock());
 
         $manager->sessionId($this->credentials(), 10);
-        $manager->forget('http://anlage.example');
+        $manager->forget($this->credentials());
         $manager->sessionId($this->credentials(), 10);
 
         self::assertSame(4, $this->calls);

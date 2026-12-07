@@ -8,9 +8,13 @@ use App\Entity\Property;
 use App\Entity\Room;
 use App\Entity\Unit;
 use App\Enum\ChartResolution;
+use App\Enum\OutlierKind;
 use App\Enum\PeriodPreset;
+use App\Tests\Support\AssignsIds;
 use App\ValueObject\AnalysisPeriod;
+use App\ValueObject\Change;
 use App\ValueObject\DashboardSummary;
+use App\ValueObject\Outlier;
 use App\ValueObject\RoomCourse;
 use PHPUnit\Framework\TestCase;
 
@@ -25,17 +29,23 @@ use PHPUnit\Framework\TestCase;
  */
 final class DashboardSummaryTest extends TestCase
 {
+    use AssignsIds;
+
     public function testWithoutAChosenOrderTheConspicuousRoomComesFirst(): void
     {
         $rooms = $this->rooms(['Wohnzimmer', 'Bad', 'Küche']);
+        $this->giveIds($rooms, [1, 2, 3]);
+
         $summary = new DashboardSummary(
             $this->period(),
+            outliers: [new Outlier($rooms[2], OutlierKind::Temperature, 12.0, 21.0, 6.0, new Change(null, 12.0))],
             courses: $this->courses($rooms),
         );
 
-        // Ohne Kennungen greift die Ausreißerordnung nicht; geprüft wird, dass die
-        // Reihenfolge überhaupt steht und keinen Raum verliert.
-        self::assertCount(3, $summary->orderedCourses());
+        self::assertSame(
+            ['Küche', 'Wohnzimmer', 'Bad'],
+            array_map(static fn (RoomCourse $course): string => $course->room->getName(), $summary->orderedCourses()),
+        );
     }
 
     public function testAChosenOrderDecides(): void
@@ -127,8 +137,7 @@ final class DashboardSummaryTest extends TestCase
     private function giveIds(array $rooms, array $ids): void
     {
         foreach ($rooms as $index => $room) {
-            $reflection = new \ReflectionProperty($room, 'id');
-            $reflection->setValue($room, $ids[$index]);
+            $this->assignId($room, $ids[$index]);
         }
     }
 

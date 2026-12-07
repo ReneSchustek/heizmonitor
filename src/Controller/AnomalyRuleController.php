@@ -54,7 +54,7 @@ final class AnomalyRuleController extends AbstractController
         foreach (AnomalyKind::cases() as $kind) {
             $kinds[] = [
                 'kind' => $kind,
-                'threshold' => $settings->getDecimal($kind->thresholdSetting()),
+                'threshold' => null === $kind->thresholdSetting() ? null : $settings->getDecimal($kind->thresholdSetting()),
                 'exceptions' => array_values(array_filter(
                     $rules,
                     static fn (AnomalyRule $rule): bool => $rule->getKind() === $kind,

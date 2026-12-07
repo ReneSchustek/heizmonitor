@@ -50,8 +50,8 @@
                     label: 'anomaly.chart_severity'|trans,
                     bars: severities|map(severity => {
                         value: summary.countOf(severity),
-                        label: severity.label|trans,
-                        title: (severity.label|trans) ~ ': ' ~ summary.countOf(severity),
+                        label: severity.anomalyLabel|trans,
+                        title: (severity.anomalyLabel|trans) ~ ': ' ~ summary.countOf(severity),
                         tone: severity.tone,
                     }),
                 }) }}
@@ -67,7 +67,7 @@
                         <tbody>
                             {% for severity in severities %}
                                 <tr>
-                                    <td><span class="badge badge--{{ severity.tone }}">{{ severity.label|trans }}</span></td>
+                                    <td><span class="badge badge--{{ severity.tone }}">{{ severity.anomalyLabel|trans }}</span></td>
                                     <td>{{ summary.countOf(severity) }}</td>
                                 </tr>
                             {% endfor %}
@@ -124,7 +124,7 @@
                         <option value="">{{ 'anomaly.filter_any'|trans }}</option>
                         {% for severity in severities %}
                             <option value="{{ severity.value }}"{{ filter.severity == severity ? ' selected' : '' }}>
-                                {{ severity.label|trans }}
+                                {{ severity.anomalyLabel|trans }}
                             </option>
                         {% endfor %}
                     </select>

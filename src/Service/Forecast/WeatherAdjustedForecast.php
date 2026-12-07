@@ -17,14 +17,12 @@ use App\ValueObject\Quantity;
  * in einem strengen zu wenig — und hält den Unterschied hinterher für eine Verhaltens- oder
  * Abrechnungsfrage.
  *
- * Das Verfahren nimmt deshalb den Vorjahresverbrauch und skaliert ihn mit dem Verhältnis der
- * Heizgradtage: Sind bis zum Stichtag 60 % der Heizgradtage angefallen und war das Vorjahr
- * insgesamt ähnlich kalt, ergibt der bisher gemessene Verbrauch die Erwartung. Anders als
- * das saisonale Verfahren stützt es sich auf den Vorjahreswert und nicht auf den
- * Zwischenstand — es sagt etwas, wo noch keine Zwischenablesung vorliegt.
+ * Das Verfahren rechnet den Vorjahresverbrauch mit dem Verhältnis der Heizgradtage um. Anders
+ * als das saisonale stützt es sich nicht auf den Zwischenstand und sagt deshalb auch ohne
+ * Zwischenablesung etwas.
  *
- * Ohne Wetterquelle wird es nicht angeboten. Ein geschätzter Gradtaganteil
- * wäre eine erfundene Grundlage.
+ * Ohne Wetterquelle wird es nicht angeboten. Ein geschätztes Verhältnis wäre eine erfundene
+ * Grundlage.
  */
 final readonly class WeatherAdjustedForecast implements ForecastMethod
 {
@@ -35,9 +33,9 @@ final readonly class WeatherAdjustedForecast implements ForecastMethod
 
     public function supports(ForecastInput $input): bool
     {
-        $share = $input->degreeDayShare;
+        $ratio = $input->weatherRatio;
 
-        return null !== $share && $share > 0.0 && [] !== $input->measuredHistory();
+        return null !== $ratio && $ratio > 0.0 && [] !== $input->measuredHistory();
     }
 
     public function refusal(): string
@@ -51,38 +49,17 @@ final readonly class WeatherAdjustedForecast implements ForecastMethod
         $previous = $history[\count($history) - 1];
         \assert($previous->total instanceof Quantity);
 
-        $expected = $previous->total->scaledTo(max($previous->days(), 1), $input->totalDays());
-        $soFar = $input->soFar;
-        $share = (float) $input->degreeDayShare;
+        // Auf Tausendstel gerechnet: `scaledTo` nimmt ganze Zahlen. Die Länge der Perioden
+        // steckt bereits in ihren Gradtagsummen.
+        $factor = max((int) round((float) $input->weatherRatio * 1000), 1);
 
-        // Ohne Zwischenstand bleibt es bei der Erwartung aus dem Vorjahr; mit ihm wird sie
-        // um das Verhältnis zwischen gemessenem und witterungsbedingt erwartetem Verbrauch
-        // korrigiert.
-        if (!$soFar instanceof Quantity || $expected->isZero()) {
-            return $this->result($expected, \count($history), ForecastConfidence::Weak);
-        }
-
-        $expectedSoFar = $expected->scaledTo(1000, max((int) round($share * 1000), 1));
-
-        if ($expectedSoFar->isZero()) {
-            return $this->result($expected, \count($history), ForecastConfidence::Weak);
-        }
-
-        // Das Verhältnis wird auf Tausendstel gerechnet und nicht als Gleitkommazahl
-        // geführt: Ein Faktor über `float` brächte genau die Drift zurück, gegen die
-        // `Quantity` antritt.
-        $factor = (int) bcdiv(bcmul($soFar->amount, '1000', Quantity::SCALE), $expectedSoFar->amount, 0);
-        // Ab der Hälfte gilt sie als sicher. Gewählter Richtwert, nicht gemessen.
-        $confidence = $share >= 0.5 ? ForecastConfidence::Solid : ForecastConfidence::Fair;
-
-        // Nichts verbraucht heißt nichts erwartet — und nicht der Vorjahreswert.
-        return $factor < 1
-            ? $this->result(Quantity::zero($expected->unit), \count($history), $confidence)
-            : $this->result($expected->scaledTo(1000, $factor), \count($history), $confidence);
-    }
-
-    private function result(Quantity $value, int $points, ForecastConfidence $confidence): Forecast
-    {
-        return new Forecast($this->key(), $value, $confidence, $points, 'forecast.basis.weather_adjusted');
+        return new Forecast(
+            $this->key(),
+            $previous->total->scaledTo(1000, $factor),
+            // Ab drei Vorperioden gilt sie als mittel. Gewählter Richtwert, nicht gemessen.
+            \count($history) > 2 ? ForecastConfidence::Fair : ForecastConfidence::Weak,
+            \count($history),
+            'forecast.basis.weather_adjusted',
+        );
     }
 }

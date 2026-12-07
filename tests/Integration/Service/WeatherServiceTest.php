@@ -134,6 +134,34 @@ final class WeatherServiceTest extends KernelTestCase
         self::assertLessThan(1.0, $share);
     }
 
+    public function testARunningPeriodTakesTheCourseOfThePreviousYear(): void
+    {
+        $this->prepare();
+        $period = $this->period('2026-01-01', '2026-01-31');
+        $weather = $this->weather('2026-01-11');
+        $weather->fetch($this->property, $this->day('2025-01-01'), $this->day('2025-01-31'));
+
+        $share = $weather->degreeDayShare($period, $this->day('2026-01-10'));
+
+        self::assertNotNull($share);
+        self::assertLessThan(1.0, $share);
+    }
+
+    public function testTheRatioJoinsMeasuredDaysAndThePreviousYear(): void
+    {
+        $this->prepare();
+        $period = $this->period('2026-01-01', '2026-01-31');
+        $before = $this->period('2025-01-01', '2025-01-31');
+        $weather = $this->weather('2026-01-11');
+        $weather->fetch($this->property, $this->day('2025-01-01'), $this->day('2025-01-31'));
+
+        self::assertNull($weather->weatherRatio($period, $before));
+
+        $weather->fetch($this->property, $this->day('2026-01-01'), $this->day('2026-01-10'));
+
+        self::assertGreaterThan(0.0, $weather->weatherRatio($period, $before));
+    }
+
     public function testWithoutAKeyDayThereIsNoShare(): void
     {
         $this->prepare();
@@ -188,23 +216,5 @@ final class WeatherServiceTest extends KernelTestCase
     private function day(string $date): \DateTimeImmutable
     {
         return new \DateTimeImmutable($date);
-    }
-
-    /**
-     * @template T of object
-     *
-     * @param class-string<T> $id
-     *
-     * @return T
-     */
-    private function service(string $id): object
-    {
-        $service = static::getContainer()->get($id);
-
-        if (!$service instanceof $id) {
-            throw new \LogicException(\sprintf('Dienst "%s" fehlt im Testcontainer.', $id));
-        }
-
-        return $service;
     }
 }

@@ -67,6 +67,10 @@ final class PropertyBillingController extends AbstractController
     {
         $this->assertProperty($period->getProperty(), $context);
 
+        if ($period->isClosed()) {
+            return $this->locked();
+        }
+
         $form = $this->formFor($period);
         $form->handleRequest($request);
 
@@ -92,12 +96,23 @@ final class PropertyBillingController extends AbstractController
         $this->assertProperty($period->getProperty(), $context);
         $this->assertCsrfToken($request, 'property_billing_remove');
 
+        if ($period->isClosed()) {
+            return $this->locked();
+        }
+
         $totals = $this->totals->findForPeriod($period);
 
         if ($totals instanceof PropertyBilling) {
             $this->totals->remove($totals);
             $this->addFlash('success', 'property_billing.removed');
         }
+
+        return $this->redirectToRoute('property_billing');
+    }
+
+    private function locked(): Response
+    {
+        $this->addFlash('error', 'billing.period.locked');
 
         return $this->redirectToRoute('property_billing');
     }

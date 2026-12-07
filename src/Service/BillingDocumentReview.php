@@ -28,6 +28,9 @@ use Symfony\Component\Clock\ClockInterface;
  */
 final readonly class BillingDocumentReview
 {
+    /** Nach der Übernahme tragen die Werte die Posten; sie ändern sich nicht mehr. */
+    private const string LOCKED = 'billing.document.refused.adopted';
+
     public function __construct(
         private BillingDocumentRepository $documents,
         private BillingDocumentValueRepository $values,
@@ -37,10 +40,19 @@ final readonly class BillingDocumentReview
     ) {
     }
 
-    public function confirm(BillingDocumentValue $value): void
+    /**
+     * @return ?string Übersetzungsschlüssel des Grundes, oder `null`, wenn er bestätigt ist
+     */
+    public function confirm(BillingDocumentValue $value): ?string
     {
+        if ($value->getDocument()->isAdopted()) {
+            return self::LOCKED;
+        }
+
         $value->confirm();
         $this->values->save($value);
+
+        return null;
     }
 
     /**
@@ -50,6 +62,10 @@ final readonly class BillingDocumentReview
      */
     public function correct(BillingDocumentValue $value, string $input, ?User $user): ?string
     {
+        if ($value->getDocument()->isAdopted()) {
+            return self::LOCKED;
+        }
+
         $interpreted = $this->notation->interpret($input, $value->getField()->kind());
 
         if (null === $interpreted) {
@@ -62,10 +78,19 @@ final readonly class BillingDocumentReview
         return null;
     }
 
-    public function discard(BillingDocumentValue $value): void
+    /**
+     * @return ?string Übersetzungsschlüssel des Grundes, oder `null`, wenn er verworfen ist
+     */
+    public function discard(BillingDocumentValue $value): ?string
     {
+        if ($value->getDocument()->isAdopted()) {
+            return self::LOCKED;
+        }
+
         $value->discard();
         $this->values->save($value);
+
+        return null;
     }
 
     /**
@@ -75,6 +100,10 @@ final readonly class BillingDocumentReview
      */
     public function add(BillingDocument $document, BillingField $field, string $input, ?User $user): ?string
     {
+        if ($document->isAdopted()) {
+            return self::LOCKED;
+        }
+
         $interpreted = $this->notation->interpret($input, $field->kind());
 
         if (null === $interpreted) {

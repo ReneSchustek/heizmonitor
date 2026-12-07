@@ -52,16 +52,17 @@ final readonly class ForecastService
     /**
      * Die Hochrechnung der Wohnung und ihrer Räume — aus einer Abfragerunde.
      *
-     * Der Gradtaganteil kommt aus den Wetterdaten, sofern es welche gibt. Er lässt sich
-     * für die Prüfstrecke ausdrücklich setzen; im Betrieb gibt es keinen geschätzten Anteil,
-     * und ohne Wetterquelle werden die beiden witterungsabhängigen Verfahren nicht angeboten.
+     * Gradtaganteil und Witterungsverhältnis kommen aus den Wetterdaten, sofern es welche
+     * gibt. Beide lassen sich für die Prüfstrecke ausdrücklich setzen; ohne Wetterquelle
+     * werden die beiden witterungsabhängigen Verfahren nicht angeboten.
      */
-    public function forPeriod(BillingPeriod $period, ?float $degreeDayShare = null): ForecastOverview
+    public function forPeriod(BillingPeriod $period, ?float $degreeDayShare = null, ?float $weatherRatio = null): ForecastOverview
     {
         $table = $this->comparison->forUnit($period->getUnit(), ConsumptionSort::byColumn(ConsumptionColumn::Room));
         $interim = $this->interimByRoom($period);
         $degreeDayShare ??= $this->shareFrom($period, $interim);
         $rooms = [];
+        $ratios = [];
 
         foreach ($table->rows as $row) {
             $reading = $interim[(int) $row->room?->getId()] ?? null;
@@ -73,12 +74,15 @@ final readonly class ForecastService
                 $reading?->getRecordedOn(),
                 $this->closedPeriods($row->cells, $period),
                 $degreeDayShare,
+                $weatherRatio ?? $this->ratioFor($period, $this->closedPeriods($row->cells, $period), $ratios),
             ), $row->room);
         }
 
-        $unit = $this->collect($this->unitInput($period, $table->total->cells, $interim, $degreeDayShare), null);
+        $ratio = $weatherRatio ?? $this->ratioFor($period, $this->closedPeriods($table->total->cells, $period), $ratios);
+        $unit = $this->collect($this->unitInput($period, $table->total->cells, $interim, $degreeDayShare, $ratio), null);
+        $hasWeather = null !== $degreeDayShare || null !== $ratio;
 
-        return new ForecastOverview($period, $unit, $rooms, null !== $degreeDayShare, $this->costs->forPeriod($period, $unit, $table));
+        return new ForecastOverview($period, $unit, $rooms, $hasWeather, $this->costs->forPeriod($period, $unit, $table));
     }
 
     /**
@@ -138,13 +142,38 @@ final readonly class ForecastService
     }
 
     /**
+     * Das Witterungsverhältnis zur letzten gemessenen Periode — je Vergleichsperiode einmal.
+     *
+     * @param list<ConsumptionCell> $history
+     * @param array<int, ?float>    $known
+     */
+    private function ratioFor(BillingPeriod $period, array $history, array &$known): ?float
+    {
+        $reference = null;
+
+        foreach ($history as $cell) {
+            $reference = $cell->total instanceof Quantity ? $cell->period : $reference;
+        }
+
+        if (!$reference instanceof BillingPeriod) {
+            return null;
+        }
+
+        $key = (int) $reference->getId();
+
+        return \array_key_exists($key, $known)
+            ? $known[$key]
+            : $known[$key] = $this->weather->weatherRatio($period, $reference);
+    }
+
+    /**
      * Die Eingaben für die Wohnung: die Summe der Zwischenstände gegen die Summe der
      * abgeschlossenen Perioden.
      *
      * @param list<ConsumptionCell>    $totals
      * @param array<int, MeterReading> $interim
      */
-    private function unitInput(BillingPeriod $period, array $totals, array $interim, ?float $degreeDayShare): ForecastInput
+    private function unitInput(BillingPeriod $period, array $totals, array $interim, ?float $degreeDayShare, ?float $weatherRatio): ForecastInput
     {
         $soFar = null;
         $recorded = null;
@@ -156,7 +185,7 @@ final readonly class ForecastService
             $recorded = null === $recorded ? $day : min($recorded, $day);
         }
 
-        return new ForecastInput($period, null, $soFar, $recorded, $this->closedPeriods($totals, $period), $degreeDayShare);
+        return new ForecastInput($period, null, $soFar, $recorded, $this->closedPeriods($totals, $period), $degreeDayShare, $weatherRatio);
     }
 
     /**

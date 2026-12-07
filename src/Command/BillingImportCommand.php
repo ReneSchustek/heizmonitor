@@ -98,9 +98,9 @@ final class BillingImportCommand
 
         $summary = $this->review->summaryOf($document);
         $io->definitionList(
-            ['Datei' => $document->getOriginalName()],
-            ['Erkannt' => (string) $summary->total()],
-            ['Fehlend' => (string) \count($summary->missing)],
+            [$this->translator->trans('console.billing_import.file') => $document->getOriginalName()],
+            [$this->translator->trans('console.billing_import.found') => (string) $summary->total()],
+            [$this->translator->trans('console.billing_import.missing') => (string) \count($summary->missing)],
         );
 
         return $adopt ? $this->adopt($io, $document) : Command::SUCCESS;

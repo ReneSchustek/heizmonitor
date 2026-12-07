@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Service\Anomaly;
 
 use App\Enum\AnomalyKind;
+use App\ValueObject\AnomalyBilling;
 use App\ValueObject\AnomalyInput;
 use App\ValueObject\AnomalyObservation;
 
@@ -27,19 +28,28 @@ final readonly class UnknownMeterDeviceDetector implements AnomalyDetector
 
     public function detect(AnomalyInput $input): array
     {
-        $billing = $input->billing;
+        // Eine Meldung je Objekt: Zwei nebeneinander wären für den Prüflauf dieselbe.
+        $affected = array_values(array_filter(
+            $input->billings,
+            static fn (AnomalyBilling $billing): bool => [] !== $billing->unknownDevices,
+        ));
 
-        if (null === $billing || [] === $billing->unknownDevices || !$input->policy->allows($this->kind())) {
+        if ([] === $affected || !$input->policy->allows($this->kind())) {
             return [];
         }
 
+        $devices = array_values(array_unique(array_merge(
+            ...array_map(static fn (AnomalyBilling $billing): array => $billing->unknownDevices, $affected),
+        )));
+        $periods = array_unique(array_map(static fn (AnomalyBilling $billing): string => $billing->period->getName(), $affected));
+
         return [new AnomalyObservation(
             $this->kind(),
-            $billing->period->getStartsOn(),
+            $affected[0]->period->getStartsOn(),
             [
-                '%count%' => (string) \count($billing->unknownDevices),
-                '%devices%' => implode(', ', $billing->unknownDevices),
-                '%period%' => $billing->period->getName(),
+                '%count%' => (string) \count($devices),
+                '%devices%' => implode(', ', $devices),
+                '%period%' => implode(', ', $periods),
             ],
         )];
     }

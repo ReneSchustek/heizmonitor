@@ -9,6 +9,7 @@ use App\Entity\Property;
 use App\Entity\Room;
 use App\Entity\Unit;
 use App\Enum\ConsumptionColumn;
+use App\Tests\Support\AssignsIds;
 use App\ValueObject\ConsumptionCell;
 use App\ValueObject\ConsumptionRow;
 use App\ValueObject\ConsumptionSort;
@@ -25,6 +26,8 @@ use PHPUnit\Framework\TestCase;
  */
 final class ConsumptionSortTest extends TestCase
 {
+    use AssignsIds;
+
     public function testAColumnIsReadFromTheQuery(): void
     {
         $sort = ConsumptionSort::fromQuery('prozent');
@@ -155,7 +158,7 @@ final class ConsumptionSortTest extends TestCase
         $start = (new \DateTimeImmutable('2023-12-01'))->modify(\sprintf('+%d years', $index));
         $period = new BillingPeriod($this->unit(), 'Abrechnung', $start, $start->modify('+1 year')->modify('-1 day'));
 
-        (new \ReflectionProperty($period, 'id'))->setValue($period, $index + 1);
+        $this->assignId($period, $index + 1);
 
         return $period;
     }

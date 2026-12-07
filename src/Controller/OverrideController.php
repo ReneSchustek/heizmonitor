@@ -175,8 +175,11 @@ final class OverrideController extends AbstractController
         $this->assertProperty($override->getProperty(), $context);
         $this->assertCsrfToken($request, 'override_stop');
 
-        $this->runner->stop($override, $this->clock->now());
-        $this->addFlash('success', 'override.stopped');
+        if ($this->runner->stop($override, $this->clock->now())) {
+            $this->addFlash('success', 'override.stopped');
+        } else {
+            $this->addFlash('warn', 'override.stop_pending');
+        }
 
         return $this->redirectToRoute('override_show', ['id' => $override->getId()]);
     }
@@ -249,6 +252,12 @@ final class OverrideController extends AbstractController
     {
         if ($override->getEndsAt() <= $override->getStartsAt()) {
             $form->get('endsAt')->addError(new FormError($this->message('override.bad_period')));
+
+            return false;
+        }
+
+        if ($override->getEndsAt() <= $this->clock->now()) {
+            $form->get('endsAt')->addError(new FormError($this->message('override.past_period')));
 
             return false;
         }

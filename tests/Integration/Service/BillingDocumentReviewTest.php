@@ -225,6 +225,25 @@ final class BillingDocumentReviewTest extends KernelTestCase
         self::assertSame('billing.document.refused.adopted', $this->review()->reject($document));
     }
 
+    public function testTheValuesOfAnAdoptedDocumentNoLongerChange(): void
+    {
+        self::bootKernel();
+        $document = $this->document();
+        $value = $this->valueOf($document, BillingField::TotalCosts);
+        $document->adopt($this->service(ClockInterface::class)->now(), null);
+        $count = \count($document->getValues());
+
+        $review = $this->review();
+        $locked = 'billing.document.refused.adopted';
+
+        self::assertSame($locked, $review->confirm($value));
+        self::assertSame($locked, $review->correct($value, '1,00', null));
+        self::assertSame($locked, $review->discard($value));
+        self::assertSame($locked, $review->add($document, BillingField::TotalCosts, '1,00', null));
+        self::assertSame(BillingValueState::Detected, $value->getState());
+        self::assertCount($count, $document->getValues());
+    }
+
     private function valueOf(BillingDocument $document, BillingField $field): BillingDocumentValue
     {
         $values = $this->valuesOf($document, $field);
@@ -278,23 +297,5 @@ final class BillingDocumentReviewTest extends KernelTestCase
     private function import(): BillingImportService
     {
         return $this->service(BillingImportService::class);
-    }
-
-    /**
-     * @template T of object
-     *
-     * @param class-string<T> $id
-     *
-     * @return T
-     */
-    private function service(string $id): object
-    {
-        $service = static::getContainer()->get($id);
-
-        if (!$service instanceof $id) {
-            throw new \LogicException(\sprintf('Dienst "%s" fehlt im Testcontainer.', $id));
-        }
-
-        return $service;
     }
 }

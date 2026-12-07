@@ -200,6 +200,10 @@ final class DashboardControllerTest extends WebTestCase
         $device = $this->deviceInRoom('Wohnzimmer');
         $device->setBattery(7);
         $this->service(SmartHomeDeviceRepository::class)->save($device);
+        // Ohne Störung: Die Warnung darf nicht an einer stehenden Abfrage hängen.
+        $connection = $device->getConnection();
+        $connection->succeeded(new \DateTimeImmutable());
+        $this->service(SmartHomeConnectionRepository::class)->save($connection);
 
         $text = $client->request('GET', '/')->text();
 

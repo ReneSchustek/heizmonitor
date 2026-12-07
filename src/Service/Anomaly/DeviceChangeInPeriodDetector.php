@@ -28,27 +28,23 @@ final readonly class DeviceChangeInPeriodDetector implements AnomalyDetector
 
     public function detect(AnomalyInput $input): array
     {
-        $billing = $input->billing;
-
-        if (null === $billing) {
-            return [];
-        }
-
         $found = [];
 
-        foreach ($billing->deviceChange as $roomId => $changed) {
-            $room = $input->roomOf($roomId);
+        foreach ($input->billings as $billing) {
+            foreach ($billing->deviceChange as $roomId => $changed) {
+                $room = $input->roomOf($roomId);
 
-            if (!$changed || !$room instanceof Room || !$input->policy->allows($this->kind(), $room)) {
-                continue;
+                if (!$changed || !$room instanceof Room || !$input->policy->allows($this->kind(), $room)) {
+                    continue;
+                }
+
+                $found[] = new AnomalyObservation(
+                    $this->kind(),
+                    $billing->period->getStartsOn(),
+                    ['%room%' => $room->getName(), '%period%' => $billing->period->getName()],
+                    $room,
+                );
             }
-
-            $found[] = new AnomalyObservation(
-                $this->kind(),
-                $billing->period->getStartsOn(),
-                ['%room%' => $room->getName(), '%period%' => $billing->period->getName()],
-                $room,
-            );
         }
 
         return $found;

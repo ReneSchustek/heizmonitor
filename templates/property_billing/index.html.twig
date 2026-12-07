@@ -39,7 +39,7 @@
                         value: share.unitShare,
                         title: share.period.name ~ ': ' ~ (share.unitShare is null
                             ? 'property_billing.no_share'|trans
-                            : 'divergence.percent'|trans({'%value%': share.unitShare|number_format(1, ',', '.')})),
+                            : 'divergence.percent'|trans({'%value%': share.unitShare|decimal(1)})),
                     }),
                 }) }}
 
@@ -68,7 +68,7 @@
                                         {% if share.costShare is null %}
                                             <span class="hint">{{ 'property_billing.no_share'|trans }}</span>
                                         {% else %}
-                                            {{ 'divergence.percent'|trans({'%value%': share.costShare|number_format(1, ',', '.')}) }}
+                                            {{ 'divergence.percent'|trans({'%value%': share.costShare|decimal(1)}) }}
                                             <span class="hint">{{ share.ownCosts|money }}</span>
                                         {% endif %}
                                     </td>
@@ -78,7 +78,7 @@
                                                es keinen Anteil. #}
                                             <span class="hint">{{ 'property_billing.no_share'|trans }}</span>
                                         {% else %}
-                                            {{ 'divergence.percent'|trans({'%value%': share.unitShare|number_format(1, ',', '.')}) }}
+                                            {{ 'divergence.percent'|trans({'%value%': share.unitShare|decimal(1)}) }}
                                             <span class="hint">{{ share.ownUnits|quantity }}</span>
                                         {% endif %}
                                     </td>
@@ -94,6 +94,13 @@
             <div class="structure-actions">
                 <a class="button button--secondary" href="{{ path('billing') }}">{{ 'property_billing.choose_period'|trans }}</a>
             </div>
+        </div>
+    {% else %}
+        <div class="card">
+            {{ include('components/empty-state.html.twig', {
+                title: 'property_billing.no_unit.title'|trans,
+                text: 'property_billing.no_unit.text'|trans,
+            }) }}
         </div>
     {% endfor %}
 {% endblock %}

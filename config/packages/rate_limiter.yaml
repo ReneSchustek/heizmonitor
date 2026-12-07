@@ -14,6 +14,13 @@ framework:
             limit: 25
             interval: '15 minutes'
 
+        # Der zweite Faktor: fünf Codes je Konto in einer Viertelstunde. Eine neue Eingabe des
+        # Kennworts leert diesen Zähler nicht.
+        second_factor_per_account:
+            policy: sliding_window
+            limit: 5
+            interval: '15 minutes'
+
         # Die Schnittstelle: 600 Aufrufe je Token und Minute. Das reicht für ein Dashboard,
         # das jede Sekunde nachfragt, und bremst einen Abzug der ganzen Messreihe.
         api_per_token:

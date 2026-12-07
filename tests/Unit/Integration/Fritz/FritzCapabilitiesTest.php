@@ -21,7 +21,22 @@ final class FritzCapabilitiesTest extends TestCase
         $capabilities = (new FritzCapabilities())->capabilitiesOf(64);
 
         self::assertContains(Capability::TemperatureWrite, $capabilities);
-        self::assertContains(Capability::ValveRead, $capabilities);
+        self::assertContains(Capability::TemperatureTarget, $capabilities);
+    }
+
+    public function testNothingIsOfferedThatTheConnectionCannotCarryOut(): void
+    {
+        $capabilities = (new FritzCapabilities())->capabilitiesOf(64 | 128 | 256 | 512);
+        $writing = array_values(array_filter(
+            $capabilities,
+            static fn (Capability $capability): bool => str_ends_with($capability->value, '.write'),
+        ));
+
+        self::assertEqualsCanonicalizing(
+            [Capability::TemperatureWrite, Capability::VacationWrite, Capability::SwitchWrite],
+            $writing,
+        );
+        self::assertNotContains(Capability::ValveRead, $capabilities);
     }
 
     public function testADeviceWithoutKnownBitsCanNothing(): void

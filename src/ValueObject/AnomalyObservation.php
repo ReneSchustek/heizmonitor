@@ -27,7 +27,7 @@ use App\Enum\AnomalyKind;
 final readonly class AnomalyObservation
 {
     /**
-     * @param array<string, string> $values   Messwert, Schwelle, Dauer — die Zahlen des Texts
+     * @param array<string, string|float> $values   Messwert, Schwelle, Dauer — die Zahlen des Texts
      * @param float                 $coverage Anteil vorhandener Daten im Zeitraum, in Prozent
      * @param ?string               $variant  die Formulierung, wenn die Art mehr als eine hat
      */

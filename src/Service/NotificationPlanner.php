@@ -107,11 +107,11 @@ final readonly class NotificationPlanner
 
         // Der Abdruck trägt den Tag: So entsteht die Tageszusammenfassung genau einmal,
         // gleich wie oft der Lauf an diesem Tag anschlägt.
-        $fingerprint = $this->hash('digest', (string) $rule->getId(), $moment->format('Y-m-d'));
+        $fingerprint = $this->hash('digest', (string) $rule->getId(), $this->localTime($property, $moment)->format('Y-m-d'));
         $written = 0;
 
         foreach ($this->channelsOf($rule) as $channel) {
-            if ($this->notifications->existsSince($channel, $fingerprint, $moment->modify('-1 day'))) {
+            if ($this->notifications->existsSince($channel, $fingerprint, $moment->modify('-2 days'))) {
                 continue;
             }
 
@@ -125,7 +125,7 @@ final readonly class NotificationPlanner
                 $body,
                 $fingerprint,
                 $moment,
-                $this->digestTime($rule, $moment),
+                $this->digestTime($rule, $property, $moment),
             );
             $notification->setRule($rule);
             $this->notifications->save($notification);
@@ -159,11 +159,17 @@ final readonly class NotificationPlanner
         $collecting = $this->collecting($rule, $channel, $anomaly, $moment);
 
         if ($collecting instanceof Notification) {
+            // Ohne Sperrfrist kommt derselbe Anlass bei jedem Lauf; er steht nur einmal darin.
+            if ($collecting->carries($fingerprint)) {
+                return false;
+            }
+
             // Der Betreff wird zum Sammelbetreff, der Befund kommt als Zeile darunter: Fünf
             // einzelne Nachrichten in fünf Minuten liest niemand fünfmal.
             $collecting->absorb(
                 $this->composer->digestSubject($property, $collecting->getFindings() + 1, $locale),
                 $collecting->getBody()."\n".$this->composer->lineOf($anomaly, $locale),
+                $fingerprint,
             );
             $this->notifications->save($collecting);
 
@@ -186,10 +192,7 @@ final readonly class NotificationPlanner
     }
 
     /**
-     * Ob dieselbe Meldung innerhalb der Sperrfrist schon hinausging.
-     *
-     * Kritisches kennt keine Sperrfrist: Dieselbe kritische Meldung zweimal ist besser als
-     * keine.
+     * Ob dieselbe Meldung innerhalb der Sperrfrist schon entstand.
      */
     private function silenced(
         NotificationRule $rule,
@@ -255,29 +258,34 @@ final readonly class NotificationPlanner
             ? $moment->modify(\sprintf('+%d minutes', $rule->getDigestMinutes()))
             : $moment;
 
-        if (!$rule->hasQuietHours()) {
-            return $cursor;
-        }
+        // Ruhezeiten meinen die Uhr am Objekt, nicht die des Servers.
+        $local = $this->localTime($anomaly->getProperty(), $cursor);
 
-        if (!$rule->isQuietAt((int) $cursor->format('G'))) {
+        if (!$rule->hasQuietHours() || !$rule->isQuietAt((int) $local->format('G'))) {
             return $cursor;
         }
 
         // Zum Ende der Ruhezeit — heute, sonst morgen. Eine Ruhezeit kann nie den ganzen Tag
         // umfassen: Sind Anfang und Ende gleich, gilt sie nie.
-        $end = $cursor->setTime((int) $rule->getQuietUntilHour(), 0);
+        $end = $local->setTime((int) $rule->getQuietUntilHour(), 0);
 
-        return $end > $cursor ? $end : $end->modify('+1 day');
+        return ($end > $local ? $end : $end->modify('+1 day'))->setTimezone($cursor->getTimezone());
     }
 
     /**
      * Der Zeitpunkt der Tageszusammenfassung — heute, sonst morgen.
      */
-    private function digestTime(NotificationRule $rule, \DateTimeImmutable $moment): \DateTimeImmutable
+    private function digestTime(NotificationRule $rule, Property $property, \DateTimeImmutable $moment): \DateTimeImmutable
     {
-        $today = $moment->setTime($rule->getDailyDigestHour(), 0);
+        $local = $this->localTime($property, $moment);
+        $today = $local->setTime($rule->getDailyDigestHour(), 0);
 
-        return $today >= $moment ? $today : $today->modify('+1 day');
+        return ($today >= $local ? $today : $today->modify('+1 day'))->setTimezone($moment->getTimezone());
+    }
+
+    private function localTime(Property $property, \DateTimeImmutable $moment): \DateTimeImmutable
+    {
+        return $moment->setTimezone(new \DateTimeZone($property->getTimezone()));
     }
 
     /**

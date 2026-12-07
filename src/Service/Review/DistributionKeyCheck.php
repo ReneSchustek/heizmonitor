@@ -60,8 +60,8 @@ final readonly class DistributionKeyCheck implements BillingCheck
     }
 
     /**
-     * Der Verbrauchsanteil in Prozent — die erste von zwei Zahlen, die sich auf hundert
-     * summieren.
+     * Der Verbrauchsanteil in Prozent — die Zahl, die beim Wort „Verbrauch" steht, sonst die
+     * erste von zwei Zahlen, die sich auf hundert summieren.
      *
      * @return ?positive-int
      */
@@ -74,6 +74,22 @@ final readonly class DistributionKeyCheck implements BillingCheck
         $first = (int) $matches[1];
         $second = (int) $matches[2];
 
-        return $first > 0 && self::FULL === $first + $second ? $first : null;
+        if (self::FULL !== $first + $second) {
+            return null;
+        }
+
+        // „30 % Grundkosten, 70 % Verbrauch" nennt den Verbrauch an zweiter Stelle.
+        $named = $this->namedShare($key);
+        $share = $named === $second ? $second : $first;
+
+        return $share > 0 ? $share : null;
+    }
+
+    private function namedShare(string $key): ?int
+    {
+        $found = preg_match('/(\d{1,3})\s*%?\s*(?:nach\s+)?Verbrauch/iu', $key, $matches)
+            || preg_match('/Verbrauch\p{L}*\W{0,5}(\d{1,3})/iu', $key, $matches);
+
+        return $found ? (int) $matches[1] : null;
     }
 }

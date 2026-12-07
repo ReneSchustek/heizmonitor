@@ -27,6 +27,7 @@ schedule:
 
 override:
     bad_period: Das Ende muss nach dem Beginn liegen.
+    past_period: Das Ende liegt in der Vergangenheit. Es gäbe nichts mehr zu schalten.
     overlaps: >-
         In diesem Zeitraum ist bereits ein Urlaub geplant. Zwei Urlaube über dieselbe
         Wohnung wären ein Widerspruch: Welcher Vorzustand am Ende gälte, wäre nicht mehr zu
@@ -39,8 +40,8 @@ billing:
     document:
         file_missing: Bitte eine Datei auswählen.
         file_type: >-
-            Nur PDF-Dateien lassen sich auswerten. Geprüft wird der Inhalt und nicht die
-            Endung.
+            Gelesen werden PDF-Dateien und Aufnahmen (JPEG, PNG, TIFF). Geprüft wird der
+            Inhalt und nicht die Endung.
     amount_invalid: >-
         Bitte einen Betrag mit höchstens zwei Nachkommastellen eintragen, zum Beispiel
         128,50. Ein gerundeter Wert wäre nicht der Betrag, der auf der Abrechnung steht.

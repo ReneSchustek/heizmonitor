@@ -6,6 +6,7 @@ namespace App\EventListener;
 
 use App\Entity\User;
 use App\Repository\UserRepository;
+use Scheb\TwoFactorBundle\Security\Authentication\Token\TwoFactorTokenInterface;
 use Symfony\Component\Clock\ClockInterface;
 use Symfony\Component\EventDispatcher\Attribute\AsEventListener;
 use Symfony\Component\Security\Http\Event\LoginSuccessEvent;
@@ -29,7 +30,9 @@ final readonly class LoginSuccessListener
     {
         $user = $event->getUser();
 
-        if (!$user instanceof User) {
+        // Nach dem Kennwort allein ist noch niemand angemeldet; vermerkt wird erst nach dem
+        // zweiten Faktor.
+        if (!$user instanceof User || $event->getAuthenticatedToken() instanceof TwoFactorTokenInterface) {
             return;
         }
 

@@ -6,6 +6,7 @@ namespace App\Command;
 
 use App\Repository\UserRepository;
 use App\Security\TwoFactor\TwoFactorPersister;
+use Psr\Log\LoggerInterface;
 use Symfony\Component\Console\Attribute\Argument;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
@@ -26,6 +27,7 @@ final class UserTwoFactorDisableCommand
         private readonly UserRepository $users,
         private readonly TwoFactorPersister $persister,
         private readonly TranslatorInterface $translator,
+        private readonly LoggerInterface $logger,
     ) {
     }
 
@@ -46,6 +48,10 @@ final class UserTwoFactorDisableCommand
         $user->setEmailAuthEnabled(false);
         $user->setBackupCodes([]);
         $this->persister->persist($user);
+
+        $this->logger->notice('Zweiter Faktor von Konto {account} über die Konsole abgeschaltet.', [
+            'account' => $user->getUserIdentifier(),
+        ]);
 
         $io->success($this->translator->trans('console.user_2fa.done', ['%email%' => $user->getEmail()]));
         $io->note($this->translator->trans('console.user_2fa.note'));

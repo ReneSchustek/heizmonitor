@@ -14,7 +14,7 @@
     chart        RoomChart
     metrics      RoomComparison oder nichts
     intervals    die Heizintervalle im Zeitraum
-    yearsNeeded  Tage, ab denen der Vorjahresvergleich möglich wird
+    yearComparison, before, outside, outsideBefore  siehe _year-comparison
     now          Zeitpunkt der Anzeige
 #}
 {% extends 'layout/app.html.twig' %}
@@ -49,20 +49,15 @@
         {{ include('room/_metrics.html.twig', {metrics: metrics, period: period}) }}
     {% endif %}
 
+    {% if yearComparison %}
+        {{ include('room/_year-comparison.html.twig', {
+            comparison: yearComparison,
+            before: before,
+            outside: outside,
+            outsideBefore: outsideBefore,
+            timezone: room.property.timezone,
+        }) }}
+    {% endif %}
+
     {{ include('room/_intervals.html.twig', {intervals: intervals}) }}
-
-    <p class="section-label">{{ 'room_detail.coming'|trans }}</p>
-
-    {# Platzhalter für Vorjahresvergleich und Wetter: Sie nennen, was fehlt, und zeigen
-       keine erfundene Zahl. #}
-
-    {{ include('components/empty-state.html.twig', {
-        title: 'room_detail.last_year.title'|trans,
-        text: 'room_detail.last_year.text'|trans({'%days%': yearsNeeded}),
-    }) }}
-
-    {{ include('components/empty-state.html.twig', {
-        title: 'room_detail.weather.title'|trans,
-        text: 'room_detail.weather.text'|trans,
-    }) }}
 {% endblock %}

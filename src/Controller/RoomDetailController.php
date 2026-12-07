@@ -17,7 +17,9 @@ use App\Service\RoomDetail;
 use App\Service\RoomOverview;
 use App\Service\RoomSeries;
 use App\Service\ScheduleForecast;
+use App\Service\WeatherService;
 use App\ValueObject\RoomComparison;
+use App\ValueObject\RoomMetrics;
 use App\ValueObject\RoomTile;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\Clock\ClockInterface;
@@ -41,15 +43,12 @@ use Symfony\Component\Routing\Attribute\Route;
  * Verbrauchseinheiten ausweist, steht neben der eigenen Messung und wird nicht mit ihr
  * verrechnet — es gibt keinen belastbaren Faktor zwischen beidem.
  *
- * Vorjahresvergleich und Wetter stehen auf der Verlaufsseite als leere Bereiche da. Solange
- * sie keine Werte tragen, steht dort eine Erklärung und keine erfundene Zahl.
+ * Der Vorjahresvergleich stellt neben den Raum auch das Wetter beider Zeiträume: Ohne es
+ * bliebe offen, ob länger geheizt wurde oder nur der Winter kälter war.
  */
 final class RoomDetailController extends AbstractController
 {
     use ChecksProperty;
-
-    /** Ab so vielen Tagen mit Werten lohnt der Blick auf das Vorjahr. */
-    private const int YEAR_IN_DAYS = 365;
 
     #[Route('/raum/{id}', name: 'room_detail', requirements: ['id' => '\d+'], methods: ['GET'])]
     public function index(
@@ -93,6 +92,7 @@ final class RoomDetailController extends AbstractController
         HeatingIntervalRepository $intervals,
         ClockInterface $clock,
         PropertyContext $context,
+        WeatherService $weather,
     ): Response {
         $this->assertProperty($room->getProperty(), $context);
 
@@ -104,6 +104,8 @@ final class RoomDetailController extends AbstractController
         // Eine Schaltfläche ohne Zeitraum dahinter verspräche etwas, was es nicht gibt.
         $hasBillingYear = $periods->hasBillingYear($property);
         $period = $periods->fromQuery($property, $query, $hasBillingYear);
+        $before = $period->yearBefore();
+        $metrics = $this->metricsOf($analysis->compare($property, $period), $room);
 
         return $this->render('room/history.html.twig', [
             'room' => $room,
@@ -111,11 +113,12 @@ final class RoomDetailController extends AbstractController
             'presets' => PeriodPreset::selectable($hasBillingYear),
             'chart' => $series->of($room, $period),
             'now' => $clock->now(),
-            'metrics' => $this->metricsOf($analysis->compare($property, $period), $room),
+            'metrics' => $metrics,
+            'yearComparison' => null === $metrics ? null : new RoomComparison($metrics->current, $this->ownMetrics($analysis->of($property, $before), $room)),
+            'before' => $before,
+            'outside' => $weather->between($property, $period->from, $period->lastDay()),
+            'outsideBefore' => $weather->between($property, $before->from, $before->lastDay()),
             'intervals' => $intervals->findForRoomBetween($room, $period->from, $period->until),
-            // Der Vorjahresvergleich braucht ein Jahr Daten. Bis dahin steht dort, ab wann er
-            // möglich ist, und keine Zahl aus zwei Wochen.
-            'yearsNeeded' => self::YEAR_IN_DAYS,
         ]);
     }
 
@@ -138,6 +141,20 @@ final class RoomDetailController extends AbstractController
         foreach ($tiles as $tile) {
             if ($tile->room->getId() === $room->getId()) {
                 return $tile;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * @param list<RoomMetrics> $metrics
+     */
+    private function ownMetrics(array $metrics, Room $room): ?RoomMetrics
+    {
+        foreach ($metrics as $entry) {
+            if ($entry->room->getId() === $room->getId()) {
+                return $entry;
             }
         }
 

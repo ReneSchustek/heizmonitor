@@ -15,6 +15,7 @@ use App\Repository\RoomRepository;
 use App\ValueObject\CostSplit;
 use App\ValueObject\Money;
 use App\ValueObject\Quantity;
+use App\ValueObject\RoomConsumption;
 use App\ValueObject\RoomCostShare;
 
 /**
@@ -57,7 +58,14 @@ final readonly class CostDistribution
         $consumption = $this->sumOf($costs, CostKind::Consumption, $currency);
 
         $rooms = $this->rooms->findForUnit($period->getUnit());
-        $units = $this->unitsByRoom($period);
+        $totals = $this->heatingTotals($period);
+
+        // Sonst trügen die übrigen Räume still die Kosten der nicht zugeordneten Geräte.
+        if (!$consumption->isZero() && $this->hasUnassignedUse($totals)) {
+            return CostSplit::refused('cost.split_refused.unassigned_readings');
+        }
+
+        $units = $this->unitsByRoom($totals);
         $totalUnits = $this->sumOfUnits($units);
         $totalArea = $this->sumOfAreas($rooms);
 
@@ -210,18 +218,42 @@ final readonly class CostDistribution
      * Nur Heizkostenverteiler. Wasser hat seine eigene Abrechnung und seinen eigenen
      * Preis; es in dieselbe Verteilung zu ziehen mischte zwei Größen.
      *
-     * @return array<int, Quantity>
+     * @return list<RoomConsumption>
      */
-    private function unitsByRoom(BillingPeriod $period): array
+    private function heatingTotals(BillingPeriod $period): array
     {
         $readings = array_values(array_filter(
             $this->readings->findForPeriod($period),
             static fn ($reading): bool => MeterKind::HeatCostAllocator === $reading->getDevice()->getKind(),
         ));
 
+        return $this->totals->perRoom($readings);
+    }
+
+    /**
+     * @param list<RoomConsumption> $totals
+     */
+    private function hasUnassignedUse(array $totals): bool
+    {
+        foreach ($totals as $total) {
+            if ($total->isUnassigned() && !$total->total->isZero()) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * @param list<RoomConsumption> $totals
+     *
+     * @return array<int, Quantity>
+     */
+    private function unitsByRoom(array $totals): array
+    {
         $units = [];
 
-        foreach ($this->totals->perRoom($readings) as $total) {
+        foreach ($totals as $total) {
             if ($total->room instanceof Room) {
                 $units[(int) $total->room->getId()] = $total->total;
             }

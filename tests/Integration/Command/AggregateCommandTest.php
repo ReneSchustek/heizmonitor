@@ -91,6 +91,15 @@ final class AggregateCommandTest extends KernelTestCase
         $this->aggregate(['--from' => '10.03.2026']);
     }
 
+    public function testAnImpossibleDayIsRefusedInsteadOfBecomingAnotherOne(): void
+    {
+        self::bootKernel();
+
+        $this->expectException(\InvalidArgumentException::class);
+
+        $this->aggregate(['--from' => '2026-02-31']);
+    }
+
     public function testWithoutAnObjectThereIsNothingToAggregate(): void
     {
         self::bootKernel();
@@ -160,23 +169,5 @@ final class AggregateCommandTest extends KernelTestCase
         $this->service(SmartHomeConnectionRepository::class)->save($connection);
 
         return $this->service(DeviceDiscovery::class)->adopt($connection, ['fake-1' => null])[0];
-    }
-
-    /**
-     * @template T of object
-     *
-     * @param class-string<T> $id
-     *
-     * @return T
-     */
-    private function service(string $id): object
-    {
-        $service = static::getContainer()->get($id);
-
-        if (!$service instanceof $id) {
-            throw new \LogicException(\sprintf('Dienst "%s" fehlt im Testcontainer.', $id));
-        }
-
-        return $service;
     }
 }

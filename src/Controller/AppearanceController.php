@@ -61,7 +61,7 @@ final class AppearanceController extends AbstractController
         $referer = (string) $request->headers->get('referer', '');
         $path = parse_url($referer, \PHP_URL_PATH);
 
-        if (!\is_string($path) || !str_starts_with($path, '/') || str_starts_with($path, '//')) {
+        if (!\is_string($path) || !str_starts_with($path, '/') || str_starts_with($path, '//') || str_contains($path, '\\')) {
             return $this->generateUrl('dashboard');
         }
 

@@ -38,7 +38,9 @@ final readonly class ConsumptionJumpCheck implements BillingCheck
         }
 
         // Der Nullfall des Vorwerts ist oben ausgeschlossen; damit gibt es einen Prozentsatz.
-        $percent = (float) (new Change($before->asNumber(), $now->asNumber()))->percent();
+        $days = max($input->period->days(), 1);
+        $perDayBefore = $before->asNumber() / max($input->previousDays ?? $days, 1);
+        $percent = (float) (new Change($perDayBefore, $now->asNumber() / $days))->percent();
         $params = ['%percent%' => (string) (int) round($percent)];
         $exceeded = abs($percent) >= $input->thresholds->consumptionJump;
 

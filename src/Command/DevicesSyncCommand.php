@@ -52,8 +52,7 @@ final class DevicesSyncCommand
 
     private function perform(
         SymfonyStyle $io,
-        #[Argument(description: 'Kennung einer einzelnen Verbindung; ohne Angabe alle aktiven')]
-        ?int $connection = null,
+        ?int $connection,
     ): int {
         $connections = $this->chosen($connection);
 

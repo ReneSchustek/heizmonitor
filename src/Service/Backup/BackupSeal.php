@@ -176,12 +176,14 @@ final readonly class BackupSeal
      */
     private function unseal(string $state, $source, $sink): void
     {
+        $final = false;
+
         while (!feof($source)) {
             $length = fread($source, 4);
 
             // Das Ende der Datei fällt genau auf eine Abschnittsgrenze.
             if (false === $length || '' === $length) {
-                return;
+                break;
             }
 
             /** @var array{1: int} $unpacked */
@@ -193,6 +195,12 @@ final readonly class BackupSeal
             }
 
             fwrite($sink, $opened[0]);
+            $final = \SODIUM_CRYPTO_SECRETSTREAM_XCHACHA20POLY1305_TAG_FINAL === $opened[1];
+        }
+
+        // Jeder Abschnitt ist für sich beglaubigt; ob welche fehlen, sagt nur die Schlussmarke.
+        if (!$final) {
+            throw new \RuntimeException('Die verschlossene Sicherung ist unvollständig.');
         }
     }
 

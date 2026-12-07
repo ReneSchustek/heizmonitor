@@ -7,6 +7,7 @@ namespace App\Tests\Unit\Security;
 use App\Entity\User;
 use App\Message\SendTwoFactorAuthCode;
 use App\Security\TwoFactor\QueuedAuthCodeMailer;
+use App\Tests\Support\AssignsIds;
 use App\Tests\Support\RecordingBus;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
@@ -18,6 +19,8 @@ use Scheb\TwoFactorBundle\Model\Email\TwoFactorInterface;
 #[CoversClass(QueuedAuthCodeMailer::class)]
 final class QueuedAuthCodeMailerTest extends TestCase
 {
+    use AssignsIds;
+
     public function testGivesTheAccountNumberToTheQueue(): void
     {
         $bus = new RecordingBus();
@@ -53,8 +56,7 @@ final class QueuedAuthCodeMailerTest extends TestCase
     {
         $user = new User('post@example.org', 'Konto', 'de', 'Europe/Berlin', $this->moment());
 
-        $identifier = new \ReflectionProperty(User::class, 'id');
-        $identifier->setValue($user, $id);
+        $this->assignId($user, $id);
 
         return $user;
     }

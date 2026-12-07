@@ -7,6 +7,7 @@ namespace App\Tests\Integration\Service;
 use App\Repository\SettingRepository;
 use App\Service\SettingCatalog;
 use App\Service\SettingService;
+use App\Tests\Support\UsesServices;
 use Doctrine\DBAL\Connection;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Clock\ClockInterface;
@@ -20,6 +21,8 @@ use Symfony\Component\Clock\ClockInterface;
  */
 final class SettingServiceTest extends KernelTestCase
 {
+    use UsesServices;
+
     public function testAnUntouchedSettingCarriesItsDefault(): void
     {
         self::bootKernel();
@@ -166,23 +169,5 @@ final class SettingServiceTest extends KernelTestCase
     private function settings(): SettingService
     {
         return $this->service(SettingService::class);
-    }
-
-    /**
-     * @template T of object
-     *
-     * @param class-string<T> $id
-     *
-     * @return T
-     */
-    private function service(string $id): object
-    {
-        $service = static::getContainer()->get($id);
-
-        if (!$service instanceof $id) {
-            throw new \LogicException(\sprintf('Dienst "%s" fehlt im Testcontainer.', $id));
-        }
-
-        return $service;
     }
 }

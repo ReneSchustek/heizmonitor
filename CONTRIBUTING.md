@@ -56,7 +56,7 @@ php bin/console doctrine:database:create --env=test
 php bin/console doctrine:migrations:migrate --no-interaction --env=test
 ```
 
-Zum Ausprobieren gibt es einen vollständigen Demo-Bestand mit einem Jahr Messdaten:
+Zum Ausprobieren gibt es einen vollständigen Demo-Bestand mit zwei Jahren Messdaten:
 
 ```bash
 php bin/console app:demo:install

@@ -212,6 +212,19 @@ final class BackupCommandsTest extends KernelTestCase
         self::assertStringContainsString('öffnet die Sicherung nicht', $tester->getDisplay());
     }
 
+    public function testAFailedOpeningLeavesNoUnsealedCopyBehind(): void
+    {
+        self::bootKernel();
+        $sealed = $this->sealed();
+        $stranger = $this->keyFile();
+        (new BackupSeal())->createKeyPair($stranger);
+        $before = glob(sys_get_temp_dir().'/heizmonitor-*');
+
+        $this->console('app:restore', ['file' => $sealed, '--key' => $stranger]);
+
+        self::assertSame($before, glob(sys_get_temp_dir().'/heizmonitor-*'));
+    }
+
     public function testTheWebPageDoesNotOpenASealedBackup(): void
     {
         self::bootKernel();
@@ -258,23 +271,5 @@ final class BackupCommandsTest extends KernelTestCase
     private function backups(): BackupService
     {
         return $this->service(BackupService::class);
-    }
-
-    /**
-     * @template T of object
-     *
-     * @param class-string<T> $id
-     *
-     * @return T
-     */
-    private function service(string $id): object
-    {
-        $service = static::getContainer()->get($id);
-
-        if (!$service instanceof $id) {
-            throw new \LogicException(\sprintf('Dienst "%s" fehlt im Testcontainer.', $id));
-        }
-
-        return $service;
     }
 }

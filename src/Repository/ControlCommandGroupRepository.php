@@ -6,6 +6,7 @@ namespace App\Repository;
 
 use App\Entity\ControlCommandGroup;
 use App\Entity\Property;
+use App\Entity\Room;
 use App\Enum\ControlGroupState;
 use App\ValueObject\AnalysisPeriod;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
@@ -19,6 +20,11 @@ use Doctrine\Persistence\ManagerRegistry;
  */
 class ControlCommandGroupRepository extends ServiceEntityRepository
 {
+    /** Die Aktion betraf ein Gerät, das damals in diesem Raum hing. */
+    private const string TOUCHED_ROOM = 'EXISTS (SELECT touched.id FROM App\Entity\ControlCommand touched, App\Entity\DeviceRoomAssignment a
+        WHERE touched.group = g AND a.device = touched.device AND a.room = :room
+            AND a.validFrom <= g.createdAt AND (a.validUntil IS NULL OR a.validUntil > g.createdAt))';
+
     public function __construct(ManagerRegistry $registry)
     {
         parent::__construct($registry, ControlCommandGroup::class);
@@ -73,16 +79,12 @@ class ControlCommandGroupRepository extends ServiceEntityRepository
             $query->andWhere('g.actor = :actor')->setParameter('actor', $filter['actor']);
         }
 
-        if (null !== ($filter['device'] ?? null) || null !== ($filter['room'] ?? null)) {
-            $query->join('g.commands', 'c')->join('c.device', 'd');
-        }
-
         if (null !== ($filter['device'] ?? null)) {
-            $query->andWhere('d.id = :device')->setParameter('device', $filter['device']);
+            $query->join('g.commands', 'c')->andWhere('c.device = :device')->setParameter('device', $filter['device']);
         }
 
         if (null !== ($filter['room'] ?? null)) {
-            $query->andWhere('d.room = :room')->setParameter('room', $filter['room']);
+            $query->andWhere(self::TOUCHED_ROOM)->setParameter('room', $filter['room']);
         }
 
         /** @var list<ControlCommandGroup> $groups */
@@ -92,18 +94,19 @@ class ControlCommandGroupRepository extends ServiceEntityRepository
     }
 
     /**
-     * Die Aktionen, die einen Zeitraum berühren — für die Markierungen im Verlauf.
+     * Die Aktionen eines Zeitraums, die ein Gerät dieses Raums betrafen — nach der damals
+     * gültigen Zuordnung.
      *
      * @return list<ControlCommandGroup>
      */
-    public function findBetween(Property $property, \DateTimeImmutable $from, \DateTimeImmutable $until): array
+    public function findForRoomBetween(Room $room, \DateTimeImmutable $from, \DateTimeImmutable $until): array
     {
         /** @var list<ControlCommandGroup> $groups */
         $groups = $this->createQueryBuilder('g')
-            ->andWhere('g.property = :property')
             ->andWhere('g.createdAt >= :from')
             ->andWhere('g.createdAt < :until')
-            ->setParameter('property', $property)
+            ->andWhere(self::TOUCHED_ROOM)
+            ->setParameter('room', $room)
             ->setParameter('from', $from, Types::DATETIMETZ_IMMUTABLE)
             ->setParameter('until', $until, Types::DATETIMETZ_IMMUTABLE)
             ->orderBy('g.createdAt', \SortDirection::Ascending)

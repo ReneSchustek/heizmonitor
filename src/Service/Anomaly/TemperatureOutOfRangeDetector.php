@@ -69,10 +69,10 @@ final readonly class TemperatureOutOfRangeDetector implements AnomalyDetector
             $tile->measuredAt ?? $input->moment,
             [
                 '%room%' => $tile->room->getName(),
-                '%measured%' => number_format($measured, 1, ',', '.'),
-                '%target%' => number_format($target, 1, ',', '.'),
-                '%deviation%' => number_format($deviation, 1, ',', '.'),
-                '%threshold%' => number_format($threshold, 1, ',', '.'),
+                '%measured%' => round($measured, 1),
+                '%target%' => round($target, 1),
+                '%deviation%' => round($deviation, 1),
+                '%threshold%' => round($threshold, 1),
             ],
             $tile->room,
         );

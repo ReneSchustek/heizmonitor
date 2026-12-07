@@ -78,6 +78,18 @@ final class AuditLogControllerTest extends WebTestCase
         self::assertCount(0, $crawler->filter('tbody tr'));
     }
 
+    public function testTheChosenDaysStayInTheFields(): void
+    {
+        $client = self::createClient();
+        $client->loginUser($this->administrator());
+
+        $crawler = $client->request('GET', '/protokoll?von=2000-01-01&bis=2000-01-31');
+
+        // Östlich von Greenwich liegt die Mitternacht des Tages in UTC am Vortag.
+        self::assertSame('2000-01-01', $crawler->filter('#audit-from')->attr('value'));
+        self::assertSame('2000-01-31', $crawler->filter('#audit-until')->attr('value'));
+    }
+
     public function testThereIsNoWayToChangeOrDeleteAnEntry(): void
     {
         self::bootKernel();

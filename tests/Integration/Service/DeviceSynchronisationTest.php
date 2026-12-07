@@ -48,6 +48,20 @@ final class DeviceSynchronisationTest extends KernelTestCase
         self::assertCount(1, $this->devices()->findFor($connection), 'Der Abgleich legt nichts an.');
     }
 
+    public function testTheTargetRangeFollowsTheSystem(): void
+    {
+        self::bootKernel();
+        $connection = $this->adopted();
+        $device = $this->device($connection, self::ONE);
+        $expected = $device->getTargetRange();
+        $device->setTargetRange(null);
+
+        $this->synchronisation()->synchronise($connection);
+
+        self::assertNotNull($expected);
+        self::assertEquals($expected, $device->getTargetRange());
+    }
+
     public function testADeviceThatIsGoneIsReportedAndKept(): void
     {
         self::bootKernel();
@@ -216,23 +230,5 @@ final class DeviceSynchronisationTest extends KernelTestCase
     private function provider(): FakeSmartHomeProvider
     {
         return $this->service(FakeSmartHomeProvider::class);
-    }
-
-    /**
-     * @template T of object
-     *
-     * @param class-string<T> $id
-     *
-     * @return T
-     */
-    private function service(string $id): object
-    {
-        $service = static::getContainer()->get($id);
-
-        if (!$service instanceof $id) {
-            throw new \LogicException(\sprintf('Dienst "%s" fehlt im Testcontainer.', $id));
-        }
-
-        return $service;
     }
 }

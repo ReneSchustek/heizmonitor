@@ -80,12 +80,38 @@ final readonly class BackupService
         }
 
         if ($this->seal->isConfigured()) {
-            $path = $this->seal->seal($path);
+            $path = $this->sealed($path);
         }
 
         $this->logger->info('Sicherung angelegt: {file} ({scope}).', ['file' => basename($path), 'scope' => $scope->value]);
 
         return $path;
+    }
+
+    /**
+     * Verschließt das Archiv. Scheitert das, bleibt keine offene Fassung liegen: Wer einen
+     * Schlüssel hinterlegt hat, verlässt sich darauf, dass es keine gibt.
+     */
+    private function sealed(string $path): string
+    {
+        $sealed = null;
+
+        try {
+            return $sealed = $this->seal->seal($path);
+        } finally {
+            if (null === $sealed) {
+                $this->discardUnsealed($path);
+            }
+        }
+    }
+
+    private function discardUnsealed(string $path): void
+    {
+        foreach ([$path, $path.BackupSeal::SUFFIX] as $leftover) {
+            if (is_file($leftover)) {
+                unlink($leftover);
+            }
+        }
     }
 
     /**
@@ -106,10 +132,17 @@ final readonly class BackupService
             return [];
         }
 
-        $found = [...$found, ...$sealed];
-        rsort($found);
+        $names = array_map('basename', [...$found, ...$sealed]);
+        // Nach dem Zeitstempel und nicht nach dem Namen: Davor steht der Umfang, und der
+        // sortierte jede vollständige Sicherung vor jede jüngere ohne Messwerte.
+        usort($names, static fn (string $left, string $right): int => strcmp(self::stampOf($right), self::stampOf($left)));
 
-        return array_map('basename', $found);
+        return $names;
+    }
+
+    private static function stampOf(string $name): string
+    {
+        return 1 === preg_match('/\d{4}-\d{2}-\d{2}-\d{6}/', $name, $found) ? $found[0] : '';
     }
 
     public function pathOf(string $name): ?string
@@ -126,6 +159,7 @@ final readonly class BackupService
 
         if (null !== $path) {
             unlink($path);
+            $this->logger->warning('Sicherung entfernt: {file}.', ['file' => basename($path)]);
         }
     }
 

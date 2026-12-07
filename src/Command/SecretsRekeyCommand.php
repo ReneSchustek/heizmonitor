@@ -44,7 +44,7 @@ final class SecretsRekeyCommand
         #[Option(description: 'Nur zeigen, was zu tun wäre')]
         bool $dryRun = false,
     ): int {
-        $previous = (string) $io->askHidden('Bisheriges APP_SECRET (Eingabe bleibt unsichtbar)');
+        $previous = (string) $io->askHidden($this->translator->trans('console.secrets_rekey.ask'));
 
         if ('' === $previous) {
             $io->error($this->translator->trans('console.secrets_rekey.no_secret'));

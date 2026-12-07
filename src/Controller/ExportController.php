@@ -114,6 +114,13 @@ final class ExportController extends AbstractController
             return $this->redirectToRoute('exports');
         }
 
+        $subject = $request->query->getString('subject', ExportSubject::Measurements->value);
+        $format = $request->query->getString('format', ExportFormat::Csv->value);
+
+        if (null === ExportSubject::tryFrom($subject) || null === ExportFormat::tryFrom($format)) {
+            throw $this->createNotFoundException();
+        }
+
         $asked = ExportRequest::fromArray([...$request->query->all(), 'property' => $property->getId()]);
         $header = $source->header($asked->subject);
         $rows = [];

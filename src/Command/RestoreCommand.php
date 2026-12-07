@@ -96,6 +96,10 @@ final class RestoreCommand
             '%tables%' => \count($counts),
         ]));
 
+        if (null !== $preview->manifest && $this->restore->needsMigration($preview->manifest)) {
+            $io->warning($this->translator->trans('console.restore.migrate'));
+        }
+
         return Command::SUCCESS;
     }
 
@@ -118,7 +122,19 @@ final class RestoreCommand
             throw new \RuntimeException('Für die geöffnete Sicherung ließ sich keine Datei anlegen.');
         }
 
-        return $this->seal->open($file, $key, $target);
+        $opened = false;
+
+        try {
+            $path = $this->seal->open($file, $key, $target);
+            $opened = true;
+
+            return $path;
+        } finally {
+            // Was bis zum Abbruch geschrieben wurde, steht unverschlossen in dieser Datei.
+            if (!$opened) {
+                unlink($target);
+            }
+        }
     }
 
     /**

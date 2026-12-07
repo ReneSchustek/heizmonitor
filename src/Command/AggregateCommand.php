@@ -25,6 +25,8 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 #[AsCommand(name: 'app:aggregate', description: 'Verdichtet Messwerte zu Tages- und Monatskennzahlen.')]
 final class AggregateCommand
 {
+    use ReadsDayOption;
+
     public function __construct(
         private readonly DryRun $dryRun,
         private readonly PropertyRepository $properties,
@@ -54,10 +56,8 @@ final class AggregateCommand
 
     private function perform(
         SymfonyStyle $io,
-        #[Option(description: 'Erster Tag, als JJJJ-MM-TT; ohne Angabe der Vortag')]
-        ?string $from = null,
-        #[Option(description: 'Letzter Tag, als JJJJ-MM-TT; ohne Angabe wie --from')]
-        ?string $to = null,
+        ?string $from,
+        ?string $to,
     ): int {
         $first = $this->day($from) ?? $this->clock->now()->modify('-1 day');
         $last = $this->day($to) ?? $first;
@@ -106,16 +106,5 @@ final class AggregateCommand
             '%days%' => $days,
             '%written%' => $written,
         ]));
-    }
-
-    private function day(?string $value): ?\DateTimeImmutable
-    {
-        if (null === $value) {
-            return null;
-        }
-
-        $day = \DateTimeImmutable::createFromFormat('!Y-m-d', $value);
-
-        return false === $day ? throw new \InvalidArgumentException(\sprintf('"%s" ist kein Tag im Format JJJJ-MM-TT.', $value)) : $day;
     }
 }

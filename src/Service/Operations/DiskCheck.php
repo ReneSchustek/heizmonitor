@@ -10,6 +10,7 @@ use App\ValueObject\OperationReading;
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\Exception as DbalException;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * Wie viel Platz noch da ist — und wie lange er reicht.
@@ -34,6 +35,7 @@ final readonly class DiskCheck implements OperationCheck
         private SettingService $settings,
         #[Autowire('%kernel.project_dir%')]
         private string $directory,
+        private TranslatorInterface $translator,
     ) {
     }
 
@@ -112,7 +114,7 @@ final readonly class DiskCheck implements OperationCheck
             return '—';
         }
 
-        return \sprintf('%d Tage', (int) floor($free / $growth));
+        return $this->translator->trans('operations.days', ['%count%' => (int) floor($free / $growth)]);
     }
 
     private function megabytes(float $bytes): string

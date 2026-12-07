@@ -11,6 +11,8 @@ use App\Form\BillingPeriodType;
 use App\Form\CostType;
 use App\Repository\BillingPeriodRepository;
 use App\Repository\CostRepository;
+use App\Repository\MeterReadingRepository;
+use App\Repository\PropertyBillingRepository;
 use App\Repository\UnitRepository;
 use App\Service\BillingOverview;
 use App\Service\BillingPeriods;
@@ -177,8 +179,14 @@ final class BillingController extends AbstractController
     }
 
     #[Route('/{id}/entfernen', name: 'billing_period_remove', requirements: ['id' => '\d+'], methods: ['POST'])]
-    public function remove(Request $request, BillingPeriod $period, PropertyContext $context, CostRepository $costs): Response
-    {
+    public function remove(
+        Request $request,
+        BillingPeriod $period,
+        PropertyContext $context,
+        CostRepository $costs,
+        MeterReadingRepository $readings,
+        PropertyBillingRepository $totals,
+    ): Response {
         $this->assertProperty($period->getProperty(), $context);
         $this->assertCsrfToken($request, 'billing_period_remove');
 
@@ -188,10 +196,10 @@ final class BillingController extends AbstractController
             return $this->redirectToRoute('billing_period_show', ['id' => $period->getId()]);
         }
 
-        if ([] !== $costs->findForPeriod($period)) {
-            // An der Periode hängen Kostenposten. Sie mitzulöschen nähme eine Abrechnung
-            // mit, die jemand von Hand eingetragen hat.
-            $this->addFlash('error', 'billing.period.has_costs');
+        // Kosten, Ablesungen und Liegenschaftssummen hängen mit `ON DELETE CASCADE` an der
+        // Periode: Die Datenbank nähme sie ohne Rückfrage mit.
+        if ([] !== $costs->findForPeriod($period) || [] !== $readings->findForPeriod($period) || null !== $totals->findForPeriod($period)) {
+            $this->addFlash('error', 'billing.period.has_data');
 
             return $this->redirectToRoute('billing_period_show', ['id' => $period->getId()]);
         }

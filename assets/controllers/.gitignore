@@ -1,2 +1,0 @@
-# Hält das Verzeichnis im Repository, solange es noch keinen Stimulus-Controller gibt.
-# Ohne das Verzeichnis bricht der Aufbau der Importmap ab — und zwar erst zur Laufzeit.

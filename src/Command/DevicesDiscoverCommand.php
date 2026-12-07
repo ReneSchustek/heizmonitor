@@ -76,7 +76,7 @@ final class DevicesDiscoverCommand
             $offer->candidate->name,
             $offer->candidate->model,
             (string) \count($offer->candidate->capabilities),
-            $offer->isAdopted() ? 'ja' : 'nein',
+            $this->translator->trans($offer->isAdopted() ? 'console.devices_discover.yes' : 'console.devices_discover.no'),
         ];
     }
 }

@@ -94,23 +94,30 @@ legal:
                 default, because a heating cost statement can be challenged long after it was
                 issued. After that only the aggregated daily and monthly values remain.
             deletion: >-
-                Accounts, rooms, readings and statements can be deleted completely; the
-                application offers its own ways to do so. What is deleted is deleted — it is
-                not carried on in anonymised form.
+                Properties, rooms, readings and statements including their documents can be
+                deleted completely. Accounts and the change log remain: an account is
+                disabled rather than deleted, so that it stays traceable who changed what.
+                Backups contain the data until they are removed themselves.
         external:
             title: What leaves the server
             text: >-
                 In normal operation, nothing. There is no telemetry, no transmission to the
-                developer and no call to a foreign content network in the delivered HTML. Two
-                ways out can be switched on:
+                developer and no call to a foreign content network in the delivered HTML.
+                The following ways out exist only if someone sets them up:
             weather: >-
                 The weather retrieval fetches daily means for the configured location. The
                 coordinates and the period are transmitted, nothing else.
             notifications: >-
                 Notifications go out over the configured channel — email or a service the
                 operator chooses. They contain no credentials.
+            webhooks: >-
+                Event targets receive a message at the configured address for the selected
+                events.
+            api: >-
+                With an issued access token another program reads values, within the scope of
+                the token.
             nothing: >-
-                Both can be switched off. Without them no value leaves the server.
+                All of them can be switched off. Without them no value leaves the server.
         rights:
             title: Rights of the data subjects
             text: 'Art. 15 to 21 GDPR grant the following rights:'
@@ -241,7 +248,7 @@ help:
         operations:
             title: Operation and backup
             text: >-
-                The "Operation" page shows nine checks with a value and a hint. If the
+                The "Operation" page shows every check with a value and a hint. If the
                 recording reports critical, the queue consumer is usually not running —
                 without it the application does not measure. The application creates backups
                 itself, with a preview before restoring; they live outside the web directory.
@@ -296,7 +303,6 @@ nav:
     notifications: Notifications
     automations: Automations
     property_billing: Estate
-    payments: Instalments
     device_groups: Groups
     profile: Profile
     structure: Structure
@@ -567,18 +573,14 @@ profile:
         no_schedule: Without a schedule
         window: With an open window
         window_help: >-
-            Applies only to devices that report an open window. Which those are stands in the
-            preview.
+            Recorded with the profile but not carried out. To react to airing, create an
+            automation with the trigger for an open window.
         absence: While away
         absence_help: >-
-            The application does not detect absence by itself today. The setting says what
-            should apply once it does.
+            Recorded with the profile but not carried out. For absence there is the holiday
+            period.
         apply: Apply the profile
         apply_lead: 'Sets the target value %celsius% in the chosen rooms.'
-        window_gap: Window behaviour without effect
-        window_gap_help: >-
-            These devices do not report an open window. The chosen behaviour does not apply
-            there — named so that nobody relies on it.
         suggestions: Suggestions
         suggestions_help: >-
             Suggestions are not profiles yet. Once created they are ordinary profiles and can
@@ -672,6 +674,7 @@ two_factor:
             sign in, you should change your password.
 
 passkey:
+    default_name: 'Passkey of %date%'
     section: Passkeys
     hint: >-
         A passkey lives on the device and is released by it — through a fingerprint, a face
@@ -750,18 +753,18 @@ setting:
     group_hint:
         general: Language, time zone and the source code address for new accounts.
         polling: How often the application asks the devices — and how many values that produces.
-        connection: Timeouts, retries and how a silent connection is handled.
-        device: From when a device counts as vanished.
-        heating: How a heating interval is recognised and when two become one.
-        control: Limits for target values, preview and the duration of an exception.
-        weather: Origin of the weather values, heating limit and the room reference of the degree days.
-        comparison: Minimum coverage and tolerances of the comparison.
-        billing: Currency and the permissible deviation between billing periods.
+        connection: Retries, waiting time and from when a connection counts as disturbed.
+        device: From which battery level the dashboard warns.
+        heating: How a heating interval is recognised and when it ends.
+        control: Missed switching points, time outs and the window for undoing.
+        weather: Heating limit and room reference temperature of the degree days.
+        comparison: Minimum coverage and thresholds of the comparison.
+        billing: Currency and the permissible deviation in period length.
         review: Thresholds from which the statement review reports a finding.
         anomaly: The limits of the findings — the largest group.
-        notification: When messages go out and how often it is retried.
-        simulation: Assumptions the simulation makes about windows, walls and radiators.
-        api: Access rate and lifetime of the tokens.
+        notification: The address in the messages and how often sending is retried.
+        simulation: How many days, how much spread and what look-back an estimate needs.
+        api: Retrying and switching off the event targets.
         operations: 'Thresholds of the self-check: backlog, standstill, disk space.'
         retention: How long raw data is kept before only aggregates remain.
         legal: The operator's details for the legal notice and the privacy policy.
@@ -937,20 +940,6 @@ setting:
         description: >-
             After this many failures in a row a connection counts as disturbed and is not
             polled further until somebody releases it.
-    anomaly.collection_stalled:
-        label: Standstill of the recording
-        description: >-
-            Without effect: whether the recording stands still is decided by the operations
-            overview with its own value for missed cycles. Two knobs for the same question
-            would drift apart.
-    anomaly.aggregation_overdue:
-        label: Backlog of the aggregation
-        description: >-
-            Without effect: the backlog is configured in the operations overview.
-    anomaly.queue_growing:
-        label: Congestion in the queue
-        description: >-
-            Without effect: the threshold of the queue lives in the operations overview.
     operations.database_response_ms:
         label: Response time of the database
         description: >-
@@ -1228,6 +1217,35 @@ structure:
         building: '{0}no building|{1}1 building|]1,Inf[%count% buildings'
         unit: '{0}no unit|{1}1 unit|]1,Inf[%count% units'
         room: '{0}no room|{1}1 room|]1,Inf[%count% rooms'
+        anomaly: '{0}no finding|{1}1 finding|]1,Inf[%count% findings'
+        anomaly_rule: '{0}no finding rule|{1}1 finding rule|]1,Inf[%count% finding rules'
+        automation: '{0}no automation|{1}1 automation|]1,Inf[%count% automations'
+        automation_action: '{0}no automation action|{1}1 automation action|]1,Inf[%count% automation actions'
+        automation_condition: '{0}no automation condition|{1}1 automation condition|]1,Inf[%count% automation conditions'
+        billing_document: '{0}no billing document|{1}1 billing document|]1,Inf[%count% billing documents'
+        billing_period: '{0}no billing period|{1}1 billing period|]1,Inf[%count% billing periods'
+        control_command_group: '{0}no control action|{1}1 control action|]1,Inf[%count% control actions'
+        cost_category: '{0}no cost category|{1}1 cost category|]1,Inf[%count% cost categories'
+        daily_statistic: '{0}no daily figure|{1}1 daily figure|]1,Inf[%count% daily figures'
+        device_group: '{0}no device group|{1}1 device group|]1,Inf[%count% device groups'
+        device_history: '{0}no device change|{1}1 device change|]1,Inf[%count% device changes'
+        device_room_assignment: '{0}no room assignment|{1}1 room assignment|]1,Inf[%count% room assignments'
+        export_job: '{0}no export|{1}1 export|]1,Inf[%count% exports'
+        forecast_record: '{0}no forecast|{1}1 forecast|]1,Inf[%count% forecasts'
+        heating_interval: '{0}no heating interval|{1}1 heating interval|]1,Inf[%count% heating intervals'
+        heating_profile: '{0}no heating profile|{1}1 heating profile|]1,Inf[%count% heating profiles'
+        heating_schedule: '{0}no schedule|{1}1 schedule|]1,Inf[%count% schedules'
+        meter_device: '{0}no meter device|{1}1 meter device|]1,Inf[%count% meter devices'
+        monthly_statistic: '{0}no monthly figure|{1}1 monthly figure|]1,Inf[%count% monthly figures'
+        notification: '{0}no notification|{1}1 notification|]1,Inf[%count% notifications'
+        notification_channel: '{0}no notification channel|{1}1 notification channel|]1,Inf[%count% notification channels'
+        notification_rule: '{0}no notification rule|{1}1 notification rule|]1,Inf[%count% notification rules'
+        payment: '{0}no instalment|{1}1 instalment|]1,Inf[%count% instalments'
+        smart_home_connection: '{0}no connection|{1}1 connection|]1,Inf[%count% connections'
+        smart_home_device: '{0}no device|{1}1 device|]1,Inf[%count% devices'
+        temporary_override: '{0}no override|{1}1 override|]1,Inf[%count% overrides'
+        weather_measurement: '{0}no weather value|{1}1 weather value|]1,Inf[%count% weather values'
+        webhook: '{0}no webhook|{1}1 webhook|]1,Inf[%count% webhooks'
     no_property:
         title: No property created yet
         text: >-
@@ -1437,8 +1455,8 @@ demo:
         Demo data: all readings, statements and findings of this property are invented. No
         device supplied them.
     explanation: >-
-        A complete example data set to try things out: a flat with six rooms, ten devices, a
-        year of readings at quarter-hour intervals, three billing periods with a device change
+        A complete example data set to try things out: a flat with six rooms, ten devices, two
+        years of readings at quarter-hour intervals, three billing periods with a device change
         and an estimated value. It is marked as demo throughout and can be removed again at
         any time.
     install: Create the demo data
@@ -1779,7 +1797,6 @@ room_detail:
         No uniform schedule applies to this room. Either there is none, or its devices follow
         different plans.
     no_profile: No profile belongs to this plan.
-    coming: What will stand here later
     column:
         moment: Time
         series: Line
@@ -1803,23 +1820,27 @@ room_detail:
             converted into one another. There is no sound factor between the two; a
             calculated number would look like a measurement and would be guessed.
         chart_label: 'Development of the billed consumption of %room% across the billing periods'
-    last_year:
-        title: Year-on-year comparison not possible yet
-        text: >-
-            It needs %days% days of readings. As soon as a year is available, this is where
-            you see how this room compares with the previous year.
-    weather:
-        title: No weather source set up
-        text: >-
-            With a weather source the indoor temperature can be held against the outdoor
-            temperature — and the consumption against heating degree days. Setting it up comes
-            with a later step.
+    year:
+        title: Year-on-year comparison
+        period: 'Compared with %from% to %until%.'
+        empty_title: No comparison with the year before
+        empty_text: 'There are no readings of this room for %from% to %until%.'
+        quantity: Quantity
+        before: One year earlier
+        now: Chosen period
+        outside: Mean outside temperature
+        no_weather: >-
+            Without weather values for both periods it stays open whether a difference is due
+            to the weather.
 
 # The control: what somebody intended and what came of it.
 control:
     reason:
         manual: 'By hand through the control page (%choice%)'
         rollback: 'Undo of action #%number%'
+        profile: 'Heating profile %profile%'
+        quick_profile: 'Quick action: heating profile %profile%'
+        quick_step: 'Quick action: %step% degrees'
     operation:
         set_target: Set the target temperature
         change_target: Adjust the target temperature
@@ -1845,7 +1866,7 @@ control:
     refused:
         inactive: '"%device%" is switched off and is not addressed.'
         offline: '"%device%" is not responding. As long as it is missing, nothing is sent.'
-        capability: '"%device%" cannot do that: the capability %capability% is missing.'
+        capability: '"%device%" does not support this action.'
         no_range: >-
             "%device%" names no control range. Without one no value can be checked — and what
             cannot be checked is not set.
@@ -1875,6 +1896,7 @@ control:
             value.
         out_of_range: The calculated value lies outside the device's control range.
         refused: The installation rejected the command.
+        interrupted: 'The execution was interrupted. The next reading shows whether the value arrived.'
         device_gone: >-
             The device was switched off between the order and the execution, or no longer
             responds. Nothing was sent.
@@ -1895,7 +1917,6 @@ control:
     # The interface for controlling several rooms at once.
     title: Control
     lead: Choose several rooms, adjust them — and see beforehand what happens.
-    selection: Selection
     rooms: Rooms
     groups: Groups
     group_follows_rooms: contains rooms and follows them
@@ -2100,6 +2121,7 @@ format:
         minutes: '{1}one minute left|]1,Inf[%count% minutes left'
 
 operations:
+    days: '%count% day|%count% days'
     limit: 'Allowed at most'
     title: Operation
     lead: >-
@@ -2107,7 +2129,7 @@ operations:
         traffic light.
     overall: Overall state
     overall_hint: >-
-        The worst single value decides. Eight green lines and one red one do not make a green
+        The worst single value decides. Many green lines and one red one do not make a green
         application.
     machine: For a monitoring tool
     machine_hint: >-
@@ -2171,6 +2193,7 @@ operations:
         title: Control
         failed: Failed (24 hours)
         running: In execution
+        stuck: 'At least one command has been open for more than 15 minutes. Is the worker running?'
         failures: >-
             Control commands have failed. The installation then still stands at the old
             value.
@@ -2279,6 +2302,7 @@ override:
     show: View the time out
     stop: End it now
     stopped: The time out has been ended.
+    stop_pending: Not ended yet. The commands are still on their way; please try again shortly.
     back: Back to the overview
     created: The time out has been created.
     removed: The time out has been removed.
@@ -2305,6 +2329,8 @@ override:
         moment: Point in time
         tomorrow_morning: Tomorrow morning
     notice:
+        missed: >-
+            The period had already passed before the time out could begin. Nothing was set.
         nothing_applied: >-
             Nothing was set: this selection contained no device that accepts the value. The
             time out has therefore ended before it began.
@@ -2366,7 +2392,6 @@ billing:
     origin: Origin
     currency: Currency
     state_label: State
-    coming: What is still missing here
     empty:
         title: No billing period recorded
         text: >-
@@ -2410,9 +2435,9 @@ billing:
             The span overlaps a period already recorded for this unit. Two periods over the
             same day would mean counting the same instalment twice.
         bad_range: The end must not lie before the start.
-        has_costs: >-
-            Costs are recorded for this period. They have to be removed first — disappearing
-            along with the period would be a silent loss of data.
+        has_data: >-
+            Costs, readings or building totals are recorded for this period. They have to be
+            removed first, otherwise they would be lost along with the period.
     cost:
         title: Recorded costs
         new: Add an item
@@ -2487,7 +2512,6 @@ billing:
         origin_hint: >-
             This value comes from text recognition. It confuses 8 and 6, 1 and 7 — check it
             against the photograph beside it before confirming.
-        pages_count: 'From %count% files'
         unit: Unit
         period: Billing period
         period_help: >-
@@ -2638,9 +2662,13 @@ billing:
         property_heating_costs: Heating costs of the property
         property_water_costs: Water costs of the property
     source:
-        label: Record
         at: 'Page %page% in %file%'
         show: View in the original
+    cost_category_key:
+        by_area: '100 % by living area'
+        mixed: '70 % by consumption, 30 % by living area'
+        by_devices: '100 % by number of devices'
+        by_use: '100 % by consumption'
     cost_category_suggestion:
         district_heating_base:
             name: District heating, base price
@@ -2774,7 +2802,6 @@ meter:
     reading:
         title: Readings
         list: Individual readings
-        totals: Consumption per room
         new: Record a reading
         edit: Change the reading
         back: To the period
@@ -3079,11 +3106,11 @@ forecast:
             The consumption of the most recently closed period, calculated to the length of
             this period.
         seasonal: >-
-            The interim reading, distributed by the share of heating degree days accumulated
-            so far instead of by calendar days.
+            The interim reading, distributed by the share of heating degree days so far instead of
+            calendar days. While the period is running, the course of the previous year applies.
         weather_adjusted: >-
-            The consumption of the preceding period, corrected by the ratio of measured to
-            weather-adjusted expected consumption.
+            The consumption of the last measured period, converted to the heating degree days of
+            this one. For the days still to come, the weather one year earlier applies.
     confidence:
         weak: low
         fair: medium
@@ -3100,11 +3127,12 @@ forecast:
             No billing period has been closed for this unit yet. Carrying forward needs a
             value from the previous year.
         no_weather: >-
-            No heating degree days are available. Without them the interim reading could only
-            be distributed by calendar days — and the course so far already does that.
+            A complete series of heating degree days is missing, also for the previous year. Without
+            it the interim reading could only be distributed by calendar days, which the course
+            so far already does.
         no_weather_or_history: >-
-            Heating degree days or a closed preceding period are missing. This method needs
-            both.
+            Complete heating degree days or a measured previous period are missing. This method
+            needs both.
     cost_refused:
         no_consumption_forecast: >-
             Without a consumption projection there is no cost projection.
@@ -3164,10 +3192,11 @@ cost:
         periods.
     price_per_unit: Price per consumption unit
     no_price: >-
-        Without units read off or without recorded costs there is no price per unit.
+        Without units read off or without recorded consumption costs there is no price per unit.
     chart_costs: Costs per period
     price_hint: >-
-        A risen price per unit is not down to your own consumption. A risen total can be.
+        The price per unit counts consumption costs only. If it rises, your own consumption is
+        not the reason; a risen total can be down to it.
     balance:
         refund: Credit
         due: Additional payment
@@ -3186,6 +3215,9 @@ cost:
         no_consumption: >-
             No consumption is read off for this period. Consumption costs cannot be
             distributed across the rooms without consumption units.
+        unassigned_readings: >-
+            At least one heat cost allocator with consumption is not assigned to a room. Its
+            share could only be added to the other rooms, so nothing is calculated.
         missing_area: >-
             The floor area is missing for the following rooms. Base costs are distributed by
             area; without it nothing is calculated.
@@ -3357,7 +3389,7 @@ review:
                 The change against the preceding period could not be formed: the billed
                 consumption is missing for one of the two periods.
             remarkable: >-
-                The billed consumption has changed by %percent% per cent against the preceding
+                The billed consumption has changed per day by %percent% per cent against the preceding
                 period. A mild winter, an estimate, a device change and changed heating
                 behaviour all look the same in this number.
         missing_fields:
@@ -3413,6 +3445,9 @@ property_billing:
     choose_period: To the billing periods
     saved: The totals of the estate have been saved.
     removed: The totals of the estate have been removed.
+    no_unit:
+        title: No unit yet
+        text: Create a unit first. Its share of the building totals will then appear here.
     empty:
         title: No totals of the estate recorded
         text: >-
@@ -3528,6 +3563,18 @@ anomaly:
             the rule set.
 
     # The kinds. The name says what was observed, not what to do about it.
+    unit:
+        kelvin: '%value% K'
+        minutes: '%value% min'
+        percent: '%value% %'
+        points: '%value% percentage points'
+        count: '%value%'
+    severity:
+        normal: unremarkable
+        info: for information
+        notice: notice
+        remarkable: conspicuous
+        critical: critical
     kind:
         temperature_out_of_range: Temperature far from the target value
         heating_continuously_active: Permanently active heating
@@ -3704,7 +3751,10 @@ anomaly:
             Switched off it produces no more findings. That is the more honest way than
             reading past its findings.
         threshold: Deviating threshold
-        threshold_help: Leave empty so that the setting applies.
+        threshold_help: >-
+            Leave empty so that the setting applies. For recording, aggregation and queue
+            only the setting of the operations overview counts.
+        from_operations: set with the operations overview settings
         severity: Deviating severity
         severity_help: Leave empty so that the default of the kind applies.
         note: Note
@@ -3751,7 +3801,6 @@ notification:
         channel: Channel
         state: State
         created: Created
-        earliest: Earliest
         attempts: Attempts
         findings: Findings
     deferred: 'deferred until %moment%'
@@ -3763,11 +3812,6 @@ notification:
     plan_now: Plan now
     planned: '%count% messages planned.'
     chart_state: Messages per state
-    chart_days: Messages per day
-    over_time: Course
-    over_time_text: >-
-        How many messages arose on which day. A spike upwards is a hint that a rule is drawn
-        too widely.
 
     state:
         pending: open
@@ -3932,7 +3976,6 @@ automation:
             Without an automation the application intervenes only when you say so. Create one
             — and let it run as a dry run first.
     column:
-        name: Automation
         trigger: Trigger
         conditions: Conditions
         actions: Actions
@@ -3985,7 +4028,7 @@ automation:
             group: Control action
         show_group: To the control action
 
-    # The nine triggers. The calendar is missing on purpose.
+    # The triggers. The calendar is missing on purpose.
     trigger:
         time: At a time of day
         temperature_above: Room warmer than
@@ -4486,8 +4529,8 @@ export:
         subject: Subject
         format: Form
         format_help: >-
-            CSV comes with a comma as the separator and a point as the decimal separator — the
-            English default.
+            CSV always comes in the German form: a semicolon as the separator and a comma as the
+            decimal separator.
         from: From
         until: Until
         until_help: The last day counts.
@@ -4504,6 +4547,7 @@ export:
 
 # Backup, restore and complete deletion.
 backup:
+    migrate_needed: 'The archive is older than the application. Please run "doctrine:migrations:migrate" on the server now.'
     title: Backup
     lead: >-
         The whole store as an archive — and the way back, checked and with a preview.
@@ -4560,7 +4604,7 @@ backup:
     purged: All operational data has been deleted.
     purge_warning: >-
         This makes all properties, rooms, devices, readings, statements and evaluations
-        disappear. Accounts and the audit log remain, so that you can still sign in and the
+        disappear, including the archived documents and finished export files. Accounts and the audit log remain, so that you can still sign in and the
         entry about this deletion stays readable. There is no way back except through a
         backup.
     purge_rows: Rows affected
@@ -4615,6 +4659,9 @@ console:
         done: 'The secret part is in %file%. That file belongs on a different machine.'
         public_part: 'The public part belongs in the environment of the application:'
     billing_import:
+        file: File
+        found: Recognised
+        missing: Missing
         no_file: This file does not exist.
         no_unit: This unit does not exist.
         dry_run: 'Dry run: the reading happens as usual, but nothing is written.'
@@ -4635,6 +4682,8 @@ console:
         none: There is no demo data.
         done: 'Demo data removed: %count% rows.'
     devices_discover:
+        'yes': 'yes'
+        'no': 'no'
         no_connection: This connection does not exist.
         nothing: The installation reports no device.
         column:
@@ -4689,6 +4738,7 @@ console:
         name_wrong: The name does not match. Nothing has been deleted.
         done: '%rows% rows in %tables% tables deleted.'
     restore:
+        migrate: 'The archive is older than the application. Please run "doctrine:migrations:migrate" now.'
         no_file: This file does not exist.
         refused: 'This backup cannot be restored (%reason%).'
         confirm: Overwrite everything present?
@@ -4705,6 +4755,7 @@ console:
             now: now
             after: after
     secrets_rekey:
+        ask: 'Previous APP_SECRET (input stays hidden)'
         no_secret: Without the previous secret nothing can be read.
         same_secret: The secret entered is the current one. There is nothing to re-key.
         partly: '%converted% secrets re-keyed, %unreadable% not readable. An account gets back in through "app:user:2fa:disable"; passwords and secrets of connections, channels and webhooks are entered again in the settings.'
@@ -4720,6 +4771,8 @@ console:
         unknown_role: 'Unknown role "%role%". Possible are: %roles%.'
         unknown_account: 'No account for "%email%".'
     user_create:
+        ask: 'Password (input stays hidden)'
+        bad_name: 'The display name needs 1 to %count% characters.'
         bad_email: '"%email%" is not a valid email address.'
         exists: 'An account for "%email%" already exists.'
         password_short: 'The password needs at least %count% characters.'
@@ -4730,6 +4783,8 @@ console:
         released: 'Account "%email%" is released again.'
         locked: 'Account "%email%" is locked.'
     user_password:
+        ask: 'New password (input stays hidden)'
+        repeat: Repeat the new password
         mismatch: The two entries do not match. The password stays unchanged.
         done: 'The password of "%email%" is set anew. Existing sessions of the account end on their next request.'
         still_locked: 'The account "%email%" stays locked. Release it with "app:user:disable %email% --enable".'

@@ -61,6 +61,10 @@
                             {% endif %}
                         </p>
 
+                        {% if value.isRecognised %}
+                            <p class="hint">{{ 'billing.document.origin_hint'|trans }}</p>
+                        {% endif %}
+
                         <dl class="detail-rows">
                             <dt>{{ 'billing.document.value.detected'|trans }}</dt>
                             <dd>

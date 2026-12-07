@@ -186,8 +186,8 @@ final class BillingDocumentController extends AbstractController
         $this->assertValue($document, $value);
         $this->assertCsrfToken($request, 'billing_document_value');
 
-        $this->review->confirm($value);
-        $this->addFlash('success', 'billing.document.value.confirmed');
+        $refusal = $this->review->confirm($value);
+        $this->addFlash(null === $refusal ? 'success' : 'error', $refusal ?? 'billing.document.value.confirmed');
 
         return $this->backToValue($document, $value);
     }
@@ -214,8 +214,8 @@ final class BillingDocumentController extends AbstractController
         $this->assertValue($document, $value);
         $this->assertCsrfToken($request, 'billing_document_value');
 
-        $this->review->discard($value);
-        $this->addFlash('success', 'billing.document.value.discarded');
+        $refusal = $this->review->discard($value);
+        $this->addFlash(null === $refusal ? 'success' : 'error', $refusal ?? 'billing.document.value.discarded');
 
         return $this->backToValue($document, $value);
     }

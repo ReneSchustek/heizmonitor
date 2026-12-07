@@ -14,6 +14,7 @@ use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\Clock\ClockInterface;
 use Symfony\Component\DomCrawler\Form;
+use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Messenger\Transport\InMemory\InMemoryTransport;
 
 /**
@@ -133,6 +134,45 @@ final class TwoFactorLoginTest extends WebTestCase
 
         self::assertNotNull($mail);
         self::assertEmailAddressContains($mail, 'To', 'zustellung@example.org');
+    }
+
+    public function testANewPasswordEntryDoesNotRestartTheCodeAttempts(): void
+    {
+        $client = self::createClient();
+        static::getContainer()->get('cache.rate_limiter')->clear();
+        $this->enableTotp($this->createUser('raten@example.org'));
+
+        // Alle fünf Versuche, verteilt auf zwei Kennworteingaben. Der sechste ist der richtige Code.
+        $this->guessWrongCodes($client, 'raten@example.org', 3);
+        $this->guessWrongCodes($client, 'raten@example.org', 2);
+        $client->submit($client->request('GET', '/anmelden/zweiter-faktor')->filter('form')->form(), ['_auth_code' => $this->totpCodeAt($this->now())]);
+
+        self::assertResponseStatusCodeSame(Response::HTTP_TOO_MANY_REQUESTS);
+    }
+
+    public function testTheLoginIsRecordedOnlyAfterTheSecondFactor(): void
+    {
+        $client = self::createClient();
+        $this->enableTotp($this->createUser('vermerk@example.org'));
+
+        $this->signInWithPassword($client, 'vermerk@example.org');
+
+        self::assertNull($this->service(UserRepository::class)->findOneByEmail('vermerk@example.org')?->getLastLoginAt());
+
+        $client->submit($this->challengeForm($client), ['_auth_code' => $this->totpCodeAt($this->now())]);
+
+        self::assertNotNull($this->service(UserRepository::class)->findOneByEmail('vermerk@example.org')?->getLastLoginAt());
+    }
+
+    private function guessWrongCodes(KernelBrowser $client, string $email, int $guesses): void
+    {
+        // Ohne Cookie wie ein neuer Besucher: Der halb angemeldete käme nicht zum Formular.
+        $client->getCookieJar()->clear();
+        $this->signInWithPassword($client, $email);
+
+        for ($guess = 0; $guess < $guesses; ++$guess) {
+            $client->submit($client->request('GET', '/anmelden/zweiter-faktor')->filter('form')->form(), ['_auth_code' => 'falsch']);
+        }
     }
 
     private function signInWithPassword(KernelBrowser $client, string $email): void

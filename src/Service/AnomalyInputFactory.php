@@ -85,7 +85,7 @@ final readonly class AnomalyInputFactory
             $this->windowStates($property, $devices),
             $this->intervalsByRoom($tiles, $moment),
             $this->meanMinutesByRoom($tiles, $moment),
-            $liveOnly ? null : $this->billingOf($property),
+            $liveOnly ? [] : $this->billingsOf($property),
             new AnomalyPolicy($this->rules->findForProperty($property), $this->thresholds()),
         );
     }
@@ -170,17 +170,24 @@ final readonly class AnomalyInputFactory
     }
 
     /**
-     * Was die zuletzt erfasste Abrechnungsperiode beisteuert.
+     * Was die Abrechnungen beisteuern: je Einheit ihre zuletzt erfasste Periode.
+     *
+     * @return list<AnomalyBilling>
      */
-    private function billingOf(Property $property): ?AnomalyBilling
+    private function billingsOf(Property $property): array
     {
-        $periods = $this->periods->findForProperty($property);
-        $period = $periods[0] ?? null;
+        $latest = [];
 
-        if (!$period instanceof BillingPeriod) {
-            return null;
+        // Die jüngste Periode steht zuerst; je Einheit zählt der erste Treffer.
+        foreach ($this->periods->findForProperty($property) as $period) {
+            $latest[(int) $period->getUnit()->getId()] ??= $period;
         }
 
+        return array_values(array_map($this->billingOf(...), $latest));
+    }
+
+    private function billingOf(BillingPeriod $period): AnomalyBilling
+    {
         $table = $this->comparison->forUnit($period->getUnit(), ConsumptionSort::byColumn(ConsumptionColumn::Room));
         $change = [];
         $estimated = [];
@@ -270,7 +277,11 @@ final readonly class AnomalyInputFactory
         $thresholds = [];
 
         foreach (AnomalyKind::cases() as $kind) {
-            $thresholds[$kind->value] = $this->settings->getDecimal($kind->thresholdSetting());
+            $setting = $kind->thresholdSetting();
+
+            if (null !== $setting) {
+                $thresholds[$kind->value] = $this->settings->getDecimal($setting);
+            }
         }
 
         return $thresholds;

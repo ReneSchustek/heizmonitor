@@ -49,7 +49,7 @@ final class UserPasswordCommand
             return Command::FAILURE;
         }
 
-        $password = $io->askHidden('Neues Kennwort (Eingabe bleibt unsichtbar)');
+        $password = $io->askHidden($this->translator->trans('console.user_password.ask'));
 
         if (!\is_string($password) || mb_strlen($password) < ChangePasswordType::MINIMUM_LENGTH) {
             $io->error($this->translator->trans('console.user_create.password_short', [
@@ -59,7 +59,7 @@ final class UserPasswordCommand
             return Command::INVALID;
         }
 
-        if ($io->askHidden('Neues Kennwort wiederholen') !== $password) {
+        if ($io->askHidden($this->translator->trans('console.user_password.repeat')) !== $password) {
             $io->error($this->translator->trans('console.user_password.mismatch'));
 
             return Command::INVALID;

@@ -57,7 +57,7 @@
                             <td>{{ share.kind.label|trans }}</td>
                             <td>{{ share.amount|money }}</td>
                             <td>
-                                {{ 'divergence.percent'|trans({'%value%': share.percent|number_format(1, ',', '.')}) }}
+                                {{ 'divergence.percent'|trans({'%value%': share.percent|decimal(1)}) }}
                                 <svg class="chart chart--bar" viewBox="0 0 100 8" preserveAspectRatio="none" role="img"
                                      aria-label="{{ 'cost.share'|trans }}">
                                     <rect class="chart__bar" x="0" y="1" height="6" width="{{ share.percent|round(2) }}"></rect>

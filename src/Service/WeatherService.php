@@ -73,12 +73,30 @@ final readonly class WeatherService
 
     /**
      * Holt den Vortag — der Lauf, den der Zeitplan jede Nacht anstößt.
+     *
+     * Fehlt in der Woche davor ein Tag, beginnt der Abruf dort: Eine ausgefallene Nacht
+     * bliebe sonst für immer eine Lücke, und eine Reihe mit Lücke trägt keine Hochrechnung.
      */
     public function fetchYesterday(Property $property): int
     {
         $yesterday = $this->clock->now()->modify('-1 day')->setTime(0, 0);
 
-        return $this->fetch($property, $yesterday, $yesterday);
+        return $this->fetch($property, $this->firstGap($property, $yesterday), $yesterday);
+    }
+
+    private function firstGap(Property $property, \DateTimeImmutable $yesterday): \DateTimeImmutable
+    {
+        $day = $yesterday->modify('-6 days');
+        $known = array_map(
+            static fn (WeatherMeasurement $measurement): string => $measurement->getDay()->format('Y-m-d'),
+            $this->measurements->findBetween($property, $day, $yesterday),
+        );
+
+        while ($day < $yesterday && \in_array($day->format('Y-m-d'), $known, true)) {
+            $day = $day->modify('+1 day');
+        }
+
+        return $day;
     }
 
     /**
@@ -105,9 +123,9 @@ final readonly class WeatherService
     /**
      * Der Anteil der Heizgradtage bis zum Stichtag an denen der ganzen Periode.
      *
-     * Die Zahl, die die wetterbereinigte Hochrechnung braucht. Sie entsteht nur, wenn
-     * beide Zeiträume vollständig erfasst sind: Ein Anteil aus einer halben Reihe sähe
-     * genauso überzeugend aus wie ein belastbarer.
+     * Solange die Periode läuft, gibt es ihre ganze Reihe nicht. Dann gilt der Verlauf
+     * derselben Tage ein Jahr zuvor. Beides nur aus vollständigen Reihen: Ein Anteil aus
+     * einer halben sähe genauso überzeugend aus wie ein belastbarer.
      */
     public function degreeDayShare(BillingPeriod $period, ?\DateTimeImmutable $until): ?float
     {
@@ -115,8 +133,46 @@ final readonly class WeatherService
             return null;
         }
 
-        $whole = $this->forPeriod($period);
-        $elapsed = $this->between($period->getProperty(), $period->getStartsOn(), $until);
+        $property = $period->getProperty();
+        $start = $period->getStartsOn();
+        $end = $period->getEndsOn();
+
+        return $this->shareOf($property, $start, $until, $end)
+            ?? $this->shareOf($property, $start->modify('-1 year'), $until->modify('-1 year'), $end->modify('-1 year'));
+    }
+
+    /**
+     * Wie kalt diese Periode im Verhältnis zur Vergleichsperiode ausfällt.
+     *
+     * Bis gestern zählt, was gemessen ist; für die Tage danach das Wetter ein Jahr zuvor.
+     */
+    public function weatherRatio(BillingPeriod $period, BillingPeriod $reference): ?float
+    {
+        $property = $period->getProperty();
+        $end = $period->getEndsOn();
+        $known = min($end, $this->clock->now()->modify('-1 day')->setTime(0, 0));
+
+        if ($known < $period->getStartsOn()) {
+            return null;
+        }
+
+        $elapsed = $this->between($property, $period->getStartsOn(), $known);
+        $rest = $known < $end
+            ? $this->between($property, $known->modify('+1 day -1 year'), $end->modify('-1 year'))
+            : null;
+        $before = $this->forPeriod($reference);
+
+        if (!$elapsed->isComplete() || false === $rest?->isComplete() || !$before->isComplete() || $before->degreeDays() <= 0.0) {
+            return null;
+        }
+
+        return round(($elapsed->degreeDays() + ($rest?->degreeDays() ?? 0.0)) / $before->degreeDays(), 6);
+    }
+
+    private function shareOf(Property $property, \DateTimeImmutable $from, \DateTimeImmutable $until, \DateTimeImmutable $end): ?float
+    {
+        $whole = $this->between($property, $from, $end);
+        $elapsed = $this->between($property, $from, $until);
 
         if (!$whole->isComplete() || !$elapsed->isComplete() || $whole->degreeDays() <= 0.0) {
             return null;

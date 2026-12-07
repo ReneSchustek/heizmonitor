@@ -41,6 +41,17 @@ enum FindingSeverity: string
     }
 
     /**
+     * Die Bezeichnung bei Auffälligkeiten.
+     *
+     * „Nicht prüfbar" und „widersprüchlich" beschreiben einen Abrechnungsbefund, nicht eine
+     * schwache Batterie oder ein Gerät, das sich nicht meldet.
+     */
+    public function anomalyLabel(): string
+    {
+        return 'anomaly.severity.'.$this->value;
+    }
+
+    /**
      * Der Ton der Anzeige — ein Abzeichen und nicht nur eine Farbe.
      */
     public function tone(): string

@@ -58,7 +58,7 @@ final class BackupController extends AbstractController
                 $this->backups->existing(),
             ),
             'purgeable' => $this->purge->preview(),
-            'property' => $properties->findAll()[0] ?? null,
+            'property' => $properties->findAllOrdered()[0] ?? null,
         ]);
     }
 
@@ -135,8 +135,13 @@ final class BackupController extends AbstractController
         }
 
         try {
-            $counts = $restore->restore($path);
+            $manifest = $restore->inspect($path)->manifest;
+            $restore->restore($path);
             $this->addFlash('success', 'backup.restored');
+
+            if (null !== $manifest && $restore->needsMigration($manifest)) {
+                $this->addFlash('warn', 'backup.migrate_needed');
+            }
         } catch (\RuntimeException $failure) {
             $this->logger->error('Wiederherstellung aus {file} fehlgeschlagen.', ['file' => $name, 'exception' => $failure]);
             $this->addFlash('error', 'backup.restore_failed');
@@ -154,7 +159,7 @@ final class BackupController extends AbstractController
     public function empty(Request $request, PropertyRepository $properties): Response
     {
         $this->assertCsrfToken($request, 'backup_purge');
-        $property = $properties->findAll()[0] ?? null;
+        $property = $properties->findAllOrdered()[0] ?? null;
 
         // Ohne Objekt gibt es keinen Namen abzuschreiben, dann genügt die erste Bestätigung.
         if ($property instanceof Property && $request->request->getString('name') !== $property->getName()) {

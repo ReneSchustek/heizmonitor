@@ -11,6 +11,7 @@ use App\Service\ConnectionSecrets;
 use App\Service\ConnectionTester;
 use App\Service\PropertyContext;
 use App\Service\ProviderRegistry;
+use App\Service\StructureDependencies;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\Form\FormInterface;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -32,6 +33,7 @@ final class ConnectionController extends AbstractController
 {
     use ChecksFormToken;
     use ChecksProperty;
+    use ReportsStructureUse;
 
     public function __construct(
         private readonly SmartHomeConnectionRepository $smartHomeConnections,
@@ -140,11 +142,24 @@ final class ConnectionController extends AbstractController
     }
 
     #[Route('/{id}/entfernen', name: 'connection_remove', requirements: ['id' => '\d+'], methods: ['POST'])]
-    public function remove(Request $request, SmartHomeConnection $connection, PropertyContext $context): Response
-    {
+    public function remove(
+        Request $request,
+        SmartHomeConnection $connection,
+        PropertyContext $context,
+        StructureDependencies $dependencies,
+        TranslatorInterface $translator,
+    ): Response {
         $this->assertProperty($connection->getProperty(), $context);
 
         $this->assertCsrfToken($request, 'connection_remove');
+
+        $hanging = $dependencies->of($connection);
+
+        if ([] !== $hanging) {
+            $this->reportInUse($hanging, $translator);
+
+            return $this->redirectToRoute('connections');
+        }
 
         $this->smartHomeConnections->remove($connection);
         $this->addFlash('success', 'connection.removed');

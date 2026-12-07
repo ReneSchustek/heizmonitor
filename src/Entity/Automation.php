@@ -162,6 +162,7 @@ class Automation
     public function setTrigger(AutomationTriggerKind $trigger): void
     {
         $this->trigger = $trigger;
+        $this->triggerHeld = false;
     }
 
     public function getTriggerRoom(): ?Room
@@ -236,6 +237,7 @@ class Automation
         sort($days);
 
         $this->weekdays = $days;
+        $this->triggerHeld = false;
     }
 
     /**
@@ -257,7 +259,7 @@ class Automation
     public function addCondition(AutomationCondition $condition): void
     {
         if (!$this->conditions->contains($condition)) {
-            $condition->belongTo($this, $this->conditions->count());
+            $condition->belongTo($this, $this->positionAfter($this->conditions));
             $this->conditions->add($condition);
         }
     }
@@ -278,7 +280,7 @@ class Automation
     public function addAction(AutomationAction $action): void
     {
         if (!$this->actions->contains($action)) {
-            $action->belongTo($this, $this->actions->count());
+            $action->belongTo($this, $this->positionAfter($this->actions));
             $this->actions->add($action);
         }
     }
@@ -369,6 +371,23 @@ class Automation
     public function releaseTrigger(): void
     {
         $this->triggerHeld = false;
+    }
+
+    /**
+     * Hinter dem letzten, nicht an die Stelle der Anzahl: Nach einem Entfernen trügen sonst
+     * zwei Einträge dieselbe Nummer, und ihre Reihenfolge wäre dem Zufall überlassen.
+     *
+     * @param Collection<int, covariant AutomationCondition|AutomationAction> $entries
+     */
+    private function positionAfter(Collection $entries): int
+    {
+        $last = -1;
+
+        foreach ($entries as $entry) {
+            $last = max($last, $entry->getPosition());
+        }
+
+        return $last + 1;
     }
 
     /**

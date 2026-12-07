@@ -6,6 +6,7 @@ namespace App\Twig;
 
 use App\Entity\User;
 use App\ValueObject\Money;
+use App\ValueObject\ObservationValues;
 use App\ValueObject\Quantity;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInterface;
@@ -47,7 +48,18 @@ final class FormatExtension extends AbstractExtension
             new TwigFilter('money', $this->money(...)),
             new TwigFilter('quantity', $this->quantity(...)),
             new TwigFilter('area', $this->area(...)),
+            new TwigFilter('observation_values', $this->observationValues(...)),
         ];
+    }
+
+    /**
+     * @param array<string, string|float> $values
+     *
+     * @return array<string, string>
+     */
+    public function observationValues(array $values): array
+    {
+        return ObservationValues::localized($values, $this->localeSwitcher->getLocale());
     }
 
     /**

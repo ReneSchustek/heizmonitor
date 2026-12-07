@@ -66,10 +66,28 @@ enum AnomalyKind: string
 
     /**
      * Der Schlüssel der Einstellung, die die Schwelle dieser Art trägt.
+     *
+     * Die Selbstprüfungen haben keine: Ihre Grenzen stehen bei den Betriebsprüfungen.
      */
-    public function thresholdSetting(): string
+    public function thresholdSetting(): ?string
     {
-        return 'anomaly.'.$this->value;
+        return $this->watchesTheApplication() ? null : 'anomaly.'.$this->value;
+    }
+
+    /**
+     * Die Einheit der Schwelle, als Text mit Platzhalter für den Wert.
+     */
+    public function thresholdUnit(): string
+    {
+        return 'anomaly.unit.'.match ($this) {
+            self::TemperatureOutOfRange => 'kelvin',
+            self::HeatingContinuouslyActive, self::DeviceUnreachable, self::MissingMeasurements,
+            self::NightHeating, self::WindowOpenWhileHeating => 'minutes',
+            self::UnusuallyLongIntervals, self::BatteryLow, self::ConsumptionJump => 'percent',
+            self::ActivityVersusConsumption => 'points',
+            self::EstimatedReading, self::DeviceChangeInPeriod, self::UnknownMeterDevice,
+            self::CollectionStalled, self::AggregationOverdue, self::QueueGrowing => 'count',
+        };
     }
 
     /**

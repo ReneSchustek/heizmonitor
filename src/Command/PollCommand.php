@@ -54,10 +54,8 @@ final class PollCommand
 
     private function perform(
         SymfonyStyle $io,
-        #[Option(description: 'Kennung einer einzelnen Verbindung; ohne Angabe alle fälligen')]
-        ?int $connection = null,
-        #[Option(description: 'Auch Verbindungen abfragen, die noch nicht fällig sind')]
-        bool $force = false,
+        ?int $connection,
+        bool $force,
     ): int {
         $chosen = $this->chosen($connection, $force);
 

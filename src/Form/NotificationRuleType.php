@@ -59,7 +59,7 @@ final class NotificationRuleType extends AbstractType
                 'label' => 'notification.rule.minimum_severity',
                 'help' => 'notification.rule.minimum_severity_help',
                 'class' => FindingSeverity::class,
-                'choice_label' => static fn (FindingSeverity $severity): string => $severity->label(),
+                'choice_label' => static fn (FindingSeverity $severity): string => $severity->anomalyLabel(),
                 'choice_translation_domain' => 'messages',
             ])
             ->add('channels', EntityType::class, [

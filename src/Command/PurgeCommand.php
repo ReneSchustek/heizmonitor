@@ -55,7 +55,7 @@ final class PurgeCommand
 
         // Die zweite Bestätigung: der Name des Objekts. Ohne Objekt gibt es nichts
         // abzuschreiben — dann genügt die erste.
-        $properties = $this->properties->findAll();
+        $properties = $this->properties->findAllOrdered();
         $expected = [] === $properties ? null : $properties[0]->getName();
 
         if (null !== $expected && $io->ask($this->translator->trans('console.purge.confirm')) !== $expected) {

@@ -188,8 +188,9 @@ eingetragen, verweist die Fußzeile darauf; sonst steht dort nur die Lizenz.
 
 Sie beschreibt diese Anwendung und keine allgemeine: welche Daten sie führt, wie lange sie
 sie hält, wie gelöscht wird und was den Server verlässt. Der letzte Punkt ist der wichtigste
-— im Regelbetrieb verlässt nichts den Server. Zwei Wege nach außen sind einschaltbar, der
-Wetterabruf und die Benachrichtigungen, und beide lassen sich abschalten.
+— im Regelbetrieb verlässt nichts den Server. Nach außen geht nur, was eingerichtet wird:
+Wetterabruf, Benachrichtigungen, Ereignisziele und die Schnittstelle. Alles davon lässt sich
+abschalten.
 
 ## Zweiter Faktor
 
@@ -875,8 +876,9 @@ und Erkennungsstufe.
 Die **Zeitraumwahl gilt nur für diese Seite**. Zustand und Abrechnung hängen nicht an einem
 Zeitraum und werden beim Wechsel auch nicht neu geladen.
 
-**Am Fuß des Verlaufs stehen zwei Bereiche, die es noch nicht gibt:** Vorjahresvergleich und
-Wetter. Sie erklären, was ihnen fehlt, und zeigen bis dahin keine Zahl.
+**Der Vorjahresvergleich** stellt denselben Zeitraum ein Jahr zuvor daneben, mit Außentemperatur
+und Heizgradtagen, wenn für beide Zeiträume Wetterwerte vorliegen. Die Außentemperatur des
+gewählten Zeitraums steht außerdem als eigene Linie im Verlauf.
 
 ## Mehrere Räume verstellen
 
@@ -886,8 +888,9 @@ diese Anwendung gibt.
 ### So geht es
 
 1. **Auswählen:** Räume ankreuzen oder eine Gruppe wählen.
-2. **Aktion einstellen:** um einen Betrag verstellen, einen gemeinsamen Wert setzen,
-   Komfort- oder Absenktemperatur, Betriebsart.
+2. **Aktion einstellen:** um einen Betrag verstellen oder einen gemeinsamen Wert setzen.
+   Komfort- und Absenktemperatur sowie Betriebsart wirken nur bei Geräten, die das können —
+   FRITZ!-Thermostate gehören nicht dazu.
 3. **Vorschau anzeigen.** Dort steht je Gerät, was gerade eingestellt ist und was daraus
    werden soll.
 4. **Bestätigen.** Erst dann wird etwas gesendet.
@@ -1007,6 +1010,10 @@ beenden Sie die Auszeit vorher.
 Zum Ende stellt der Heizmonitor die Werte von vorher wieder her. Scheitert das, sendet er
 erneut, mit wachsendem Abstand und höchstens fünfmal (einstellbar). Danach steht ein
 Hinweis an der Auszeit, bis jemand ihn zur Kenntnis nimmt.
+
+Ein Ende in der Vergangenheit lässt sich nicht eintragen. War der Heizmonitor während des
+ganzen Zeitraums nicht in Betrieb, wird die Auszeit nicht nachgeholt: Sie verstellt dann
+nichts mehr.
 
 ## Bestand, Aufbewahrung und Löschung
 
@@ -1432,7 +1439,7 @@ Kennzeichnung mit.
 | Tagesmittel der Vorperioden | nimmt für die Resttage den Tagesverbrauch der vergangenen Jahre |
 | Wie die Vorperiode | schreibt die letzte abgeschlossene Periode fort |
 | Nach Heizsaison verteilt | verteilt den Zwischenstand nach Heizgradtagen statt nach Kalendertagen |
-| Vorperiode, witterungsbereinigt | korrigiert die Vorperiode um die Witterung dieses Jahres |
+| Vorperiode, witterungsbereinigt | korrigiert die Vorperiode um die Witterung dieses Jahres; für die noch kommenden Tage gilt das Wetter ein Jahr zuvor |
 
 **Ein Verfahren, dem etwas fehlt, erfindet nichts.** Es steht dann unter „Verfahren, die
 hier nicht anwendbar sind", mit dem Grund daneben. Die beiden letzten brauchen Wetterdaten;
@@ -1516,7 +1523,8 @@ Unter **Kostenverlauf** stehen alle Perioden nebeneinander: Kosten, Abschläge, 
 
 Der Preis je Einheit ist die interessanteste Zahl der Seite. Eine gestiegene Gesamtsumme kann
 daran liegen, dass Sie mehr geheizt haben; ein gestiegener Preis je Einheit liegt es nicht.
-Ohne Ablesung oder ohne erfasste Kosten bleibt die Spalte leer — mit der Erklärung daneben.
+Er rechnet deshalb nur mit den Verbrauchskosten, ohne Grundkosten. Ohne Ablesung oder ohne
+erfasste Verbrauchskosten bleibt die Spalte leer — mit der Erklärung daneben.
 
 ## Wasser
 
@@ -1595,7 +1603,7 @@ Tage. Eine halbe Reihe sähe aus wie ein milder Winter.
 - Im **Verlauf eines Raums** läuft die Außentemperatur als eigene Linie mit — auf derselben
   Achse wie die Innentemperatur, damit der Abstand ablesbar bleibt.
 - In der **Hochrechnung** werden die beiden witterungsabhängigen Verfahren angeboten, sobald
-  die Wetterreihe der Periode vollständig ist.
+  die Wetterreihe bis heute reicht; für den Rest der Periode dient das Vorjahr.
 
 ## Abrechnungsprüfung
 
@@ -1731,7 +1739,7 @@ wirkungslos, weil der nächste Prüflauf den Hinweis sofort wieder brächte.
 
 ### Die Übersicht lesen
 
-Oben steht, wie viele Hinweise offen sind, daneben die Verteilung auf die fünf Schweregrade
+Oben steht, wie viele Hinweise offen sind, daneben die Verteilung auf die fünf Schweregrade (unauffällig, zur Kenntnis, Hinweis, auffällig, kritisch)
 als Balkendiagramm. Darunter zeigt eine Linie, an welchem Tag wie viele neue Auffälligkeiten
 begannen — Tage ohne stehen mit Null darin, damit eine ruhige Woche auch ruhig aussieht.
 
@@ -1811,7 +1819,8 @@ Meldung unter.
 | **Sammelfenster** | Mehrere Hinweise in diesem Zeitraum kommen als **eine** Nachricht. Null heißt: jeder einzeln. |
 | **Ruhezeit** | In dieser Zeit wird nichts zugestellt — aber auch nichts weggeworfen. Die Nachricht kommt danach. |
 
-Die Ruhezeit darf über Mitternacht laufen; „22 bis 7 Uhr" ist der Normalfall.
+Die Ruhezeit darf über Mitternacht laufen; „22 bis 7 Uhr" ist der Normalfall. Ruhezeit und
+Tageszusammenfassung gelten in der Zeitzone des Objekts.
 
 Statt einzelner Anlässe können Sie auch eine **Tageszusammenfassung** einstellen: einmal
 täglich alles Offene, zu einer Uhrzeit Ihrer Wahl.
@@ -2209,7 +2218,8 @@ die falsche Datei erwischt hat, kommt zurück.
 ### Alles löschen
 
 Ganz unten steht die vollständige Löschung. Sie entfernt sämtliche Fachdaten — Objekte,
-Räume, Geräte, Messwerte, Abrechnungen — und hinterlässt den Zustand einer Neuinstallation.
+Räume, Geräte, Messwerte, Abrechnungen samt abgelegten Belegen und fertigen Ausgabedateien —
+und hinterlässt den Zustand einer Neuinstallation. Sicherungen bleiben liegen.
 
 Sie verlangt zwei Bestätigungen, und die zweite ist der **Name Ihres Objekts**. Den tippt
 man nicht aus Versehen ab, während daneben steht, was verloren geht.
@@ -2231,7 +2241,7 @@ Daneben stehen acht weitere Bereiche: Datenbank, Verbindungen, Verdichtung, Wart
 Steuerung, Benachrichtigung, Sicherung und Platte. Jeder mit seiner Zahl, jeder mit einem
 Zustand — und wo etwas nicht stimmt, mit einem Satz dazu, was das bedeutet.
 
-**Der Gesamtzustand oben ist der schlechteste Einzelwert.** Acht grüne Zeilen und eine rote
+**Der Gesamtzustand oben ist der schlechteste Einzelwert.** Lauter grüne Zeilen und eine rote
 ergeben keine grüne Anwendung.
 
 **Die Schwellen stehen in den Einstellungen** unter *Betrieb*. Was auf einem kleinen Rechner

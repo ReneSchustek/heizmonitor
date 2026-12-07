@@ -8,6 +8,7 @@ use App\Entity\BillingPeriod;
 use App\Entity\Room;
 use App\Entity\Unit;
 use App\Repository\BillingPeriodRepository;
+use App\Repository\RoomRepository;
 use App\Service\Simulation\SimulationProcedure;
 use App\ValueObject\IntervalSummary;
 use App\ValueObject\LocalMidnight;
@@ -53,6 +54,7 @@ final readonly class SimulationService
         private BillingPeriodRepository $periods,
         private CostDistribution $costs,
         private HeatingActivityReader $activity,
+        private RoomRepository $rooms,
         private ClockInterface $clock,
     ) {
     }
@@ -179,7 +181,8 @@ final readonly class SimulationService
             return SimulationCostEstimate::refused('simulation.cost.refused.incomplete');
         }
 
-        $measuredHours = $this->hoursIn($period, $result->request->rooms);
+        // Die Verbrauchskosten gelten der ganzen Einheit; also zählen auch alle ihre Räume.
+        $measuredHours = $this->hoursIn($period, $this->rooms->findForUnit($unit));
 
         if ($measuredHours <= 0.0) {
             return SimulationCostEstimate::refused('simulation.cost.refused.no_activity');
@@ -211,7 +214,7 @@ final readonly class SimulationService
     }
 
     /**
-     * Die Heizstunden der gefragten Räume in dieser Periode.
+     * Die Heizstunden dieser Räume in der Periode.
      *
      * @param list<Room> $rooms
      */

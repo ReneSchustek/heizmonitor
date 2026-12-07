@@ -69,9 +69,17 @@ final readonly class HeatingIntervals
     {
         $until ??= $this->clock->now();
 
+        $oldest = $this->oldestPointOf($device);
+
+        // Ohne Rohdaten gibt es nichts neu zu rechnen; die Intervalle überleben die Frist.
+        if (null === $oldest) {
+            return 0;
+        }
+
         // Ein Intervall, das vor dem Fenster begann und hineinreicht, gehört ganz dazu —
         // sonst schnitte die Neuberechnung es mitten entzwei.
         $from = $this->intervals->findOverlapping($device, $from)?->getStartedAt() ?? $from;
+        $from = max($from, $oldest);
 
         $this->intervals->removeAll($this->intervals->findBetween($device, $from, $until));
 
@@ -132,6 +140,14 @@ final readonly class HeatingIntervals
             Duration::seconds($this->settings->getDuration('heating.minimum_duration')),
             Duration::seconds($this->settings->getDuration('heating.gap_limit')),
         );
+    }
+
+    private function oldestPointOf(SmartHomeDevice $device): ?\DateTimeImmutable
+    {
+        return DatabaseMoment::orNull($this->database->fetchOne(
+            'SELECT MIN(measured_at) FROM app_measurement WHERE device_id = :device',
+            ['device' => (int) $device->getId()],
+        ));
     }
 
     /**

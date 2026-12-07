@@ -11,6 +11,7 @@ use Doctrine\Persistence\ManagerRegistry;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\Clock\ClockInterface;
 use Symfony\Component\Serializer\SerializerInterface;
+use Symfony\Contracts\Translation\TranslatorInterface;
 use Webauthn\Bundle\Repository\CanSaveCredentialRecord;
 use Webauthn\Bundle\Repository\CredentialRecordRepositoryInterface;
 use Webauthn\CredentialRecord;
@@ -34,6 +35,7 @@ class PasskeyRepository extends ServiceEntityRepository implements CredentialRec
         private readonly SerializerInterface $serializer,
         private readonly ClockInterface $clock,
         private readonly LoggerInterface $logger,
+        private readonly TranslatorInterface $translator,
     ) {
         parent::__construct($registry, Passkey::class);
     }
@@ -130,7 +132,9 @@ class PasskeyRepository extends ServiceEntityRepository implements CredentialRec
      */
     private function defaultName(): string
     {
-        return \sprintf('Passkey vom %s', $this->clock->now()->format('d.m.Y'));
+        return $this->translator->trans('passkey.default_name', [
+            '%date%' => (string) \IntlDateFormatter::formatObject($this->clock->now(), [\IntlDateFormatter::MEDIUM, \IntlDateFormatter::NONE], $this->translator->getLocale()),
+        ]);
     }
 
     private static function identify(string $rawCredentialId): string

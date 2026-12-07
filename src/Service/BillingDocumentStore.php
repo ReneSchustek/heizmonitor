@@ -110,7 +110,17 @@ final readonly class BillingDocumentStore
             $storedName = bin2hex(random_bytes(16));
             $bytes = $this->sizeOf($file);
 
-            $file->move($this->directory, $storedName);
+            $moved = false;
+
+            try {
+                $file->move($this->directory, $storedName);
+                $moved = true;
+            } finally {
+                // Die schon abgelegten Seiten gehören zu keinem Beleg.
+                if (!$moved) {
+                    $this->discard($document);
+                }
+            }
 
             $document->addPage(new BillingDocumentPage(
                 $document,

@@ -7,11 +7,13 @@ namespace App\Integration\Notification;
 use App\Enum\NotificationChannelKind;
 use App\Port\Dto\Notification;
 use App\Port\Exception\NotReachableException;
+use App\Port\Exception\UnexpectedResponseException;
 use App\Port\NotificationProviderInterface;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\Mailer\Exception\TransportExceptionInterface;
 use Symfony\Component\Mailer\MailerInterface;
 use Symfony\Component\Mime\Email;
+use Symfony\Component\Mime\Exception\RfcComplianceException;
 
 /**
  * Versand über den Postausgang der Anwendung.
@@ -55,14 +57,14 @@ final readonly class MailNotificationProvider implements NotificationProviderInt
 
     public function send(Notification $notification): void
     {
-        $mail = (new Email())
-            ->from($this->sender)
-            ->to($notification->recipient)
-            ->subject($notification->subject)
-            ->text($notification->body);
-
         try {
-            $this->mailer->send($mail);
+            $this->mailer->send((new Email())
+                ->from($this->sender)
+                ->to($notification->recipient)
+                ->subject($notification->subject)
+                ->text($notification->body));
+        } catch (RfcComplianceException $failure) {
+            throw new UnexpectedResponseException('Die Empfängeradresse ist keine gültige Mailadresse.', ['channel' => NotificationChannelKind::Mail->value], $failure);
         } catch (TransportExceptionInterface $failure) {
             throw new NotReachableException('Der Postausgang hat die Nachricht nicht angenommen.', ['channel' => NotificationChannelKind::Mail->value], $failure);
         }

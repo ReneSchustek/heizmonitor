@@ -38,8 +38,6 @@ final class SimulationController extends AbstractController
 {
     /**
      * Der Vorgabezeitraum in Tagen vorwärts, wenn keiner gewählt ist: ein Monat.
-     *
-     * Vorgabe, einstellbar.
      */
     private const int DEFAULT_DAYS = 30;
 

@@ -50,7 +50,7 @@ class AutomationRun
     /**
      * Die Zahlen des Beobachtungstexts.
      *
-     * @var array<string, string>
+     * @var array<string, string|float>
      */
     #[ORM\Column(type: Types::JSON)]
     private array $observation = [];
@@ -69,7 +69,7 @@ class AutomationRun
     private int $actions = 0;
 
     /**
-     * @param array<string, string> $observation
+     * @param array<string, string|float> $observation
      */
     public function __construct(
         Automation $automation,
@@ -111,7 +111,7 @@ class AutomationRun
     }
 
     /**
-     * @return array<string, string>
+     * @return array<string, string|float>
      */
     public function getObservation(): array
     {

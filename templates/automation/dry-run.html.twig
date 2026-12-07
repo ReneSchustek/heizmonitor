@@ -21,6 +21,7 @@
 
     <div class="card">
         <p class="notice">{{ 'automation.dry_run.nothing_executed'|trans }}</p>
+        <p class="hint">{{ 'automation.dry_run.lead'|trans }}</p>
     </div>
 
     <div class="card">
@@ -32,7 +33,7 @@
             </span>
         </div>
 
-        <p>{{ verdict.match.key|trans(verdict.match.values) }}</p>
+        <p>{{ verdict.match.key|trans(verdict.match.values|observation_values) }}</p>
 
         {% if verdict.blockedBy %}
             <p class="notice">{{ 'automation.dry_run.blocked'|trans({'%condition%': verdict.blockedBy|trans}) }}</p>
@@ -51,7 +52,7 @@
                 <ol class="anomaly-brief">
                     {% for plan in verdict.plans %}
                         <li>
-                            <span>{{ plan.key|trans(plan.values) }}</span>
+                            <span>{{ plan.key|trans(plan.values|observation_values) }}</span>
                             {% if plan.refusal %}
                                 <span class="badge badge--warn">{{ plan.refusal|trans }}</span>
                             {% endif %}

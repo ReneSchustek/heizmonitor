@@ -55,8 +55,8 @@ final class DeviceController extends AbstractController
             return $this->render('structure/no_property.html.twig', ['heading' => 'device.title']);
         }
 
-        /** @var array<string, string> $query */
-        $query = $request->query->all();
+        // Eine veränderte Adresse kann Felder liefern; der Filter kennt nur Text.
+        $query = array_filter($request->query->all(), \is_string(...));
         $filter = DeviceFilter::fromQuery($query);
 
         return $this->render('device/index.html.twig', [

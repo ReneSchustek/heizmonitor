@@ -82,6 +82,7 @@ final readonly class CostAnalysis
                 $this->overview->costsOf($period),
                 $this->payments->forPeriod($period),
                 $measured[(int) $period->getId()] ?? null,
+                $this->breakdownFor($period)->consumptionCosts(),
             ),
             $periods,
         );

@@ -26,6 +26,9 @@ final readonly class ControlCheck implements OperationCheck
     /** Wie viele Fehlschläge der letzten 24 Stunden hingenommen werden, bevor es auffällt. */
     public const string FAILED = 'operations.control_failed';
 
+    /** Ab wann ein offener Befehl als hängend gilt. Gewählter Richtwert, nicht gemessen. */
+    private const string STUCK_AFTER = '-15 minutes';
+
     /** Der Zeitraum, über den zurückgeschaut wird. */
     private const string WINDOW = '-24 hours';
 
@@ -50,16 +53,21 @@ final readonly class ControlCheck implements OperationCheck
     {
         $pending = $this->countInState(ControlCommandState::Pending);
         $failed = $this->failedRecently();
+        $stuck = $this->stuck();
 
         return new OperationReading(
             $this->key(),
-            $this->severityOf($failed),
+            $stuck > 0 ? FindingSeverity::Remarkable : $this->severityOf($failed),
             (string) $pending,
             [
                 'operations.control.failed' => (string) $failed,
                 'operations.control.running' => (string) $this->countInState(ControlCommandState::Running),
             ],
-            $failed > 0 ? 'operations.control.failures' : null,
+            match (true) {
+                $stuck > 0 => 'operations.control.stuck',
+                $failed > 0 => 'operations.control.failures',
+                default => null,
+            },
         );
     }
 
@@ -75,6 +83,18 @@ final readonly class ControlCheck implements OperationCheck
         return (int) $this->database->fetchOne(
             'SELECT COUNT(*) FROM app_control_command WHERE state = :state',
             ['state' => $state->value],
+        );
+    }
+
+    private function stuck(): int
+    {
+        return (int) $this->database->fetchOne(
+            'SELECT COUNT(*) FROM app_control_command WHERE state IN (:pending, :running) AND created_at < CAST(:before AS timestamptz)',
+            [
+                'pending' => ControlCommandState::Pending->value,
+                'running' => ControlCommandState::Running->value,
+                'before' => $this->clock->now()->modify(self::STUCK_AFTER)->format('Y-m-d H:i:sP'),
+            ],
         );
     }
 

@@ -9,6 +9,7 @@ use App\Service\SettingService;
 use App\ValueObject\OperationReading;
 use Doctrine\DBAL\Connection;
 use Symfony\Component\Clock\ClockInterface;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * Ob die Verdichtung nachkommt.
@@ -29,6 +30,7 @@ final readonly class AggregationCheck implements OperationCheck
         private Connection $database,
         private SettingService $settings,
         private ClockInterface $clock,
+        private TranslatorInterface $translator,
     ) {
     }
 
@@ -61,9 +63,14 @@ final readonly class AggregationCheck implements OperationCheck
         return new OperationReading(
             $this->key(),
             $days > $allowed ? FindingSeverity::Remarkable : FindingSeverity::Normal,
-            \sprintf('%d Tage', $days),
+            $this->translator->trans('operations.days', ['%count%' => $days]),
             [
-                'operations.aggregation.oldest' => $oldest->format('d.m.Y'),
+                // Ein Kalendertag: Er wird in keine Zeitzone gerechnet.
+                'operations.aggregation.oldest' => (string) \IntlDateFormatter::formatObject(
+                    $oldest,
+                    [\IntlDateFormatter::MEDIUM, \IntlDateFormatter::NONE],
+                    $this->translator->getLocale(),
+                ),
                 'operations.aggregation.last_run' => $this->lastRun(),
             ],
             $days > $allowed ? 'operations.aggregation.overdue' : null,
@@ -91,10 +98,10 @@ final readonly class AggregationCheck implements OperationCheck
         return \is_string($found) ? new \DateTimeImmutable($found, new \DateTimeZone('UTC')) : null;
     }
 
-    private function lastRun(): string
+    private function lastRun(): \DateTimeImmutable|string
     {
         $found = $this->database->fetchOne('SELECT max(computed_at) FROM app_daily_statistic');
 
-        return \is_string($found) ? (new \DateTimeImmutable($found, new \DateTimeZone('UTC')))->format('d.m.Y H:i') : '—';
+        return \is_string($found) ? new \DateTimeImmutable($found, new \DateTimeZone('UTC')) : '—';
     }
 }

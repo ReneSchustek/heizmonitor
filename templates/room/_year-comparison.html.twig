@@ -1,0 +1,81 @@
+{#
+    Derselbe Zeitraum ein Jahr zuvor.
+
+    Das Wetter steht in derselben Tabelle: Eine längere Heizdauer sagt wenig, solange offen
+    ist, ob der Winter kälter war.
+
+    comparison     RoomComparison gegen das Vorjahr
+    before         AnalysisPeriod ein Jahr zuvor
+    outside        WeatherSummary des gewählten Zeitraums
+    outsideBefore  WeatherSummary ein Jahr zuvor
+    timezone       Zeitzone des Objekts
+#}
+<div class="card">
+    <p class="section-label">{{ 'room_detail.year.title'|trans }}</p>
+
+    {% set range = {
+        '%from%': before.from|local_date(timezone),
+        '%until%': before.lastDay|local_date(timezone),
+    } %}
+
+    {% if comparison.previous is null or comparison.previous.isEmpty %}
+        <p><strong>{{ 'room_detail.year.empty_title'|trans }}</strong></p>
+        <p class="hint">{{ 'room_detail.year.empty_text'|trans(range) }}</p>
+    {% else %}
+        <p class="hint">{{ 'room_detail.year.period'|trans(range) }}</p>
+
+        <div class="table-scroll">
+            <table class="year-comparison">
+                <thead>
+                    <tr>
+                        <th scope="col">{{ 'room_detail.year.quantity'|trans }}</th>
+                        <th scope="col">{{ 'room_detail.year.before'|trans }}</th>
+                        <th scope="col">{{ 'room_detail.year.now'|trans }}</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <th scope="row">{{ 'analysis.column.ist'|trans }}</th>
+                        <td>{{ comparison.previous.temperatureAverage is null ? 'analysis.no_values'|trans : comparison.previous.temperatureAverage|temperature }}</td>
+                        <td>{{ comparison.current.temperatureAverage is null ? 'analysis.no_values'|trans : comparison.current.temperatureAverage|temperature }}</td>
+                    </tr>
+                    <tr>
+                        <th scope="row">{{ 'analysis.column.soll'|trans }}</th>
+                        <td>{{ comparison.previous.targetAverage is null ? 'analysis.no_values'|trans : comparison.previous.targetAverage|temperature }}</td>
+                        <td>{{ comparison.current.targetAverage is null ? 'analysis.no_values'|trans : comparison.current.targetAverage|temperature }}</td>
+                    </tr>
+                    <tr>
+                        <th scope="row">{{ 'analysis.column.heizdauer'|trans }}</th>
+                        <td>{{ 'analysis.hours'|trans({'%hours%': (comparison.previous.heatingSeconds / 3600)|decimal(1)}) }}</td>
+                        <td>{{ 'analysis.hours'|trans({'%hours%': (comparison.current.heatingSeconds / 3600)|decimal(1)}) }}</td>
+                    </tr>
+                    <tr>
+                        <th scope="row">{{ 'analysis.column.abdeckung'|trans }}</th>
+                        <td>{{ 'divergence.percent'|trans({'%value%': (comparison.previous.coverage * 100)|decimal(0)}) }}</td>
+                        <td>{{ 'divergence.percent'|trans({'%value%': (comparison.current.coverage * 100)|decimal(0)}) }}</td>
+                    </tr>
+                    {% if not outside.isEmpty and not outsideBefore.isEmpty %}
+                        <tr>
+                            <th scope="row">{{ 'room_detail.year.outside'|trans }}</th>
+                            <td>{{ outsideBefore.meanTemperature|temperature }}</td>
+                            <td>{{ outside.meanTemperature|temperature }}</td>
+                        </tr>
+                        <tr>
+                            <th scope="row">{{ 'weather.degree_days'|trans }}</th>
+                            <td>{{ 'weather.degree_days_value'|trans({'%value%': outsideBefore.degreeDays|decimal(1)}) }}</td>
+                            <td>{{ 'weather.degree_days_value'|trans({'%value%': outside.degreeDays|decimal(1)}) }}</td>
+                        </tr>
+                    {% endif %}
+                </tbody>
+            </table>
+        </div>
+
+        {% if comparison.coverageDiffers %}
+            <p class="badge badge--warn">{{ 'analysis.uneven'|trans }}</p>
+        {% endif %}
+
+        {% if outside.isEmpty or outsideBefore.isEmpty %}
+            <p class="hint">{{ 'room_detail.year.no_weather'|trans }}</p>
+        {% endif %}
+    {% endif %}
+</div>

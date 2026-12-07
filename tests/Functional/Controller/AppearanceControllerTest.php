@@ -96,6 +96,14 @@ final class AppearanceControllerTest extends WebTestCase
         self::assertSame('/', $client->getResponse()->headers->get('Location'));
     }
 
+    public function testRefusesABackslashThatABrowserReadsAsASlash(): void
+    {
+        $client = self::createClient();
+        $client->request('GET', '/erscheinungsbild/light', server: ['HTTP_REFERER' => 'http://localhost/\\fremde.example.org']);
+
+        self::assertSame('/', $client->getResponse()->headers->get('Location'));
+    }
+
     public function testRefusesARefererThatIsNoPathAtAll(): void
     {
         $client = self::createClient();

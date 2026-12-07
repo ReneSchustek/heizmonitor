@@ -93,7 +93,7 @@ final class NotificationTest extends TestCase
     public function testSeveralFindingsGoIntoOneNotification(): void
     {
         $notification = $this->notification();
-        $notification->absorb('Zwei Hinweise', "Erster\nZweiter");
+        $notification->absorb('Zwei Hinweise', "Erster\nZweiter", 'zweiter');
 
         self::assertSame(2, $notification->getFindings());
         self::assertSame('Zwei Hinweise', $notification->getSubject());

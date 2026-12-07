@@ -74,7 +74,7 @@ class Anomaly
     /**
      * Die Zahlen des Beobachtungstexts — Messwert, Schwelle, Dauer.
      *
-     * @var array<string, string>
+     * @var array<string, string|float>
      */
     #[ORM\Column(type: Types::JSON)]
     private array $observation = [];
@@ -103,7 +103,7 @@ class Anomaly
     private ?User $handledBy = null;
 
     /**
-     * @param array<string, string> $observation
+     * @param array<string, string|float> $observation
      */
     public function __construct(
         Property $property,
@@ -183,7 +183,7 @@ class Anomaly
     }
 
     /**
-     * @return array<string, string>
+     * @return array<string, string|float>
      */
     public function getObservation(): array
     {
@@ -247,7 +247,7 @@ class Anomaly
      * Ein Datensatz und keiner je Lauf. Die Zahlen wachsen mit — die Dauer, der Messwert;
      * der Beginn bleibt, wo er war.
      *
-     * @param array<string, string> $observation
+     * @param array<string, string|float> $observation
      */
     public function continue(\DateTimeImmutable $moment, array $observation, float $coverage, ?string $variant = null): void
     {

@@ -55,6 +55,10 @@ class Notification
     #[ORM\Column(type: Types::TEXT)]
     private string $body;
 
+    /** Die Abdrücke der eingesammelten Anlässe — sonst käme jeder beim nächsten Lauf erneut. */
+    #[ORM\Column(type: Types::TEXT, nullable: true)]
+    private ?string $absorbed = null;
+
     /** Der Abdruck des Anlasses — er hält die Sperrfrist. */
     #[ORM\Column(length: 64)]
     private string $fingerprint;
@@ -181,11 +185,17 @@ class Notification
      * Mehrere Befunde in einem Zeitfenster gehen als eine Nachricht hinaus; fünf
      * einzelne Nachrichten in fünf Minuten liest niemand fünfmal.
      */
-    public function absorb(string $subject, string $body): void
+    public function carries(string $fingerprint): bool
+    {
+        return $this->fingerprint === $fingerprint || str_contains((string) $this->absorbed, $fingerprint);
+    }
+
+    public function absorb(string $subject, string $body, string $fingerprint): void
     {
         // Auf die Länge der Betreff-Spalte gekürzt.
         $this->subject = mb_substr($subject, 0, 200);
         $this->body = $body;
+        $this->absorbed .= $fingerprint.' ';
         ++$this->findings;
     }
 

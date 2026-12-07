@@ -43,7 +43,7 @@ final readonly class NotificationComposer
     public function subjectOf(Anomaly $anomaly, ?string $locale = null): string
     {
         return $this->inLocale($locale, fn (): string => $this->translator->trans('notification.subject', [
-            '%severity%' => $this->translator->trans($anomaly->getSeverity()->label()),
+            '%severity%' => $this->translator->trans($anomaly->getSeverity()->anomalyLabel()),
             '%subject%' => $this->subjectNameOf($anomaly),
             '%kind%' => $this->translator->trans($anomaly->getKind()->label()),
         ]));
@@ -65,7 +65,7 @@ final readonly class NotificationComposer
             $this->translator->trans('notification.observed_since', [
                 // Der Zeitpunkt folgt der Sprache der Nachricht. Ein festes d.m.Y stünde
                 // in einer englischen Nachricht als deutsches Datum.
-                '%moment%' => $this->moment($anomaly->getStartedAt()),
+                '%moment%' => $this->moment($anomaly->getStartedAt(), $anomaly->getProperty()->getTimezone()),
             ]),
             $this->translator->trans('notification.property', [
                 '%property%' => $anomaly->getProperty()->getName(),
@@ -132,7 +132,7 @@ final readonly class NotificationComposer
      */
     public function lineOf(Anomaly $anomaly, ?string $locale = null): string
     {
-        return $this->inLocale($locale, fn (): string => '- '.$this->translator->trans($anomaly->getSeverity()->label())
+        return $this->inLocale($locale, fn (): string => '- '.$this->translator->trans($anomaly->getSeverity()->anomalyLabel())
             .': '.$this->translator->trans($anomaly->observationText(), $anomaly->getObservation()));
     }
 
@@ -160,12 +160,13 @@ final readonly class NotificationComposer
     /**
      * Ein Zeitpunkt in der Sprache der Nachricht.
      */
-    private function moment(\DateTimeImmutable $moment): string
+    private function moment(\DateTimeImmutable $moment, string $timezone): string
     {
         $formatter = new \IntlDateFormatter(
             $this->localeSwitcher->getLocale(),
             \IntlDateFormatter::MEDIUM,
             \IntlDateFormatter::SHORT,
+            $timezone,
         );
 
         $formatted = $formatter->format($moment);

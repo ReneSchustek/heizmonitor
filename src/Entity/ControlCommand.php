@@ -162,6 +162,11 @@ class ControlCommand
      * Ob der Befehl noch auf Ausführung wartet. Nur dann darf er ausgeführt werden — das
      * ist die Sicherung gegen eine zweimal zugestellte Nachricht.
      */
+    public function isFinished(): bool
+    {
+        return ControlCommandState::Pending !== $this->state && ControlCommandState::Running !== $this->state;
+    }
+
     public function isPending(): bool
     {
         return ControlCommandState::Pending === $this->state;

@@ -4,14 +4,18 @@ declare(strict_types=1);
 
 namespace App\Tests\Integration\Service;
 
+use App\Entity\ControlCommand;
+use App\Entity\ControlCommandGroup;
 use App\Entity\Measurement;
 use App\Entity\Room;
 use App\Entity\SmartHomeConnection;
 use App\Entity\SmartHomeDevice;
 use App\Enum\ChartResolution;
+use App\Enum\ControlOperation;
 use App\Enum\MeasurementMetric;
 use App\Enum\PeriodPreset;
 use App\Integration\Fake\FakeSmartHomeProvider;
+use App\Repository\ControlCommandGroupRepository;
 use App\Repository\MeasurementRepository;
 use App\Repository\SmartHomeConnectionRepository;
 use App\Repository\SmartHomeDeviceRepository;
@@ -22,6 +26,7 @@ use App\Service\RoomSeries;
 use App\Tests\Support\CreatesStructure;
 use App\ValueObject\AnalysisPeriod;
 use App\ValueObject\ChartSeries;
+use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
 /**
@@ -68,6 +73,22 @@ final class RoomSeriesTest extends KernelTestCase
         self::assertCount(4, $temperature->points());
     }
 
+    public function testOnlyActionsOnDevicesOfTheRoomAreListed(): void
+    {
+        self::bootKernel();
+        $room = $this->roomWithDevice();
+        $other = $this->createRoom($room->getUnit(), 'Küche');
+        $device = $this->service(SmartHomeDeviceRepository::class)->findForRoom($room)[0];
+        $group = new ControlCommandGroup($room->getProperty(), ControlOperation::SetTarget, 'Test', $this->moment(self::DAY, '09:00'));
+        $command = new ControlCommand($group, $device, ControlOperation::SetTarget, ['celsius' => 20.0], $this->moment(self::DAY, '09:00'));
+        $group->addCommand($command);
+        $this->service(EntityManagerInterface::class)->persist($command);
+        $this->service(ControlCommandGroupRepository::class)->save($group);
+
+        self::assertCount(1, $this->series()->of($room, $this->day())->actions);
+        self::assertCount(0, $this->series()->of($other, $this->day())->actions);
+    }
+
     public function testTwoDevicesGiveTwoDistinguishableLines(): void
     {
         self::bootKernel();
@@ -82,6 +103,23 @@ final class RoomSeriesTest extends KernelTestCase
         // Vier Linien, vier Nummern: Die Gestaltung macht daraus vier Strichmuster.
         self::assertCount(4, $chart->series);
         self::assertSame($numbers, array_unique($numbers));
+    }
+
+    public function testDevicesWithTheSameNameAreNotAveraged(): void
+    {
+        self::bootKernel();
+        $room = $this->roomWithDevice();
+        $this->addDevice($room, 'fake-2');
+
+        foreach ($this->service(SmartHomeDeviceRepository::class)->findForRoom($room) as $device) {
+            $device->rename('Thermostat');
+        }
+
+        $this->service(EntityManagerInterface::class)->flush();
+        $this->write($room, 'fake-1', '08:00', [20.0, 20.5]);
+        $this->write($room, 'fake-2', '08:00', [22.0, 22.5]);
+
+        self::assertCount(4, $this->series()->of($room, $this->day())->series);
     }
 
     public function testTheDrawingKeepsTheOrderOfTheValues(): void
@@ -241,23 +279,5 @@ final class RoomSeriesTest extends KernelTestCase
         $this->service(DeviceRooms::class)->place($device, $room, $this->moment('2026-03-01', '00:00'));
 
         return $room;
-    }
-
-    /**
-     * @template T of object
-     *
-     * @param class-string<T> $id
-     *
-     * @return T
-     */
-    private function service(string $id): object
-    {
-        $service = static::getContainer()->get($id);
-
-        if (!$service instanceof $id) {
-            throw new \LogicException(\sprintf('Dienst "%s" fehlt im Testcontainer.', $id));
-        }
-
-        return $service;
     }
 }

@@ -46,7 +46,11 @@ final readonly class SystemHealth
 
     public function of(Property $property): SystemState
     {
-        $connections = $this->connections->findFor($property);
+        // Eine abgeschaltete Verbindung ist keine Störung.
+        $connections = array_values(array_filter(
+            $this->connections->findFor($property),
+            static fn (SmartHomeConnection $connection): bool => $connection->isActive(),
+        ));
         $devices = array_values(array_filter(
             $this->devices->findForProperty($property),
             static fn (SmartHomeDevice $device): bool => $device->isActive(),

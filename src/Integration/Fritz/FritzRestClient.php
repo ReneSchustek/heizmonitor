@@ -86,7 +86,7 @@ final readonly class FritzRestClient
 
         // Genau ein zweiter Versuch, und nur wegen der Sitzung. Ein fehlendes Recht wird
         // durch eine Schleife nicht erteilt.
-        $this->sessions->forget($credentials->address);
+        $this->sessions->forget($credentials);
         $content = $this->call($credentials, $timeout, $this->sessions->sessionId($credentials, $timeout), $method, $uid, $body, $status);
 
         if ($this->refusesAccess($status, $content)) {

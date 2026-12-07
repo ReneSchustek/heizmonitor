@@ -4,10 +4,21 @@ declare(strict_types=1);
 
 namespace App\Tests\Integration\Service;
 
+use App\Entity\Building;
+use App\Entity\DashboardPreference;
+use App\Entity\DeviceGroup;
+use App\Entity\HeatingProfile;
+use App\Entity\Property;
+use App\Entity\Room;
+use App\Entity\SmartHomeConnection;
+use App\Entity\Unit;
 use App\Service\StructureDependencies;
 use App\Tests\Support\CreatesStructure;
 use App\Tests\Support\CreatesUsers;
+use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
+use Symfony\Component\Translation\TranslatorBagInterface;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * Was an einem Datensatz hängt.
@@ -74,6 +85,36 @@ final class StructureDependenciesTest extends KernelTestCase
         $this->createUnit($other, 'Fremde Wohnung');
 
         self::assertSame([], $this->dependencies()->of($mine));
+    }
+
+    public function testEveryPossibleDependencyHasAName(): void
+    {
+        // Sonst stünde in der Meldung der rohe Schlüssel statt „2 Geräte“.
+        self::bootKernel();
+        $guarded = [Property::class, Building::class, Unit::class, Room::class, SmartHomeConnection::class, DeviceGroup::class, HeatingProfile::class];
+        $translator = $this->service(TranslatorInterface::class);
+        self::assertInstanceOf(TranslatorBagInterface::class, $translator);
+        $missing = [];
+
+        foreach ($this->service(EntityManagerInterface::class)->getMetadataFactory()->getAllMetadata() as $metadata) {
+            foreach ($metadata->getAssociationMappings() as $mapping) {
+                // Die persönliche Ansicht zählt beim Entfernen nicht mit.
+                if (!$mapping->isToOneOwningSide() || !\in_array($mapping->targetEntity, $guarded, true) || DashboardPreference::class === $metadata->getName()) {
+                    continue;
+                }
+
+                $short = substr($metadata->getName(), (int) strrpos($metadata->getName(), '\\') + 1);
+                $key = 'structure.dependency.'.mb_strtolower((string) preg_replace('/(?<!^)[A-Z]/', '_$0', $short));
+
+                foreach (['de', 'en'] as $locale) {
+                    if (!$translator->getCatalogue($locale)->defines($key)) {
+                        $missing[$locale.' '.$key] = true;
+                    }
+                }
+            }
+        }
+
+        self::assertSame([], array_keys($missing));
     }
 
     private function dependencies(): StructureDependencies

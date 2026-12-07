@@ -22,7 +22,7 @@ use PHPUnit\Framework\TestCase;
  * treten.
  *
  * Der Mindestgrad lässt Schwereres durch, nicht Leichteres. Wer ab „auffällig" gemeldet
- * bekommt, will auch „widersprüchlich" hören.
+ * bekommt, will auch „kritisch" hören.
  */
 #[CoversClass(NotificationRule::class)]
 final class NotificationRuleTest extends TestCase

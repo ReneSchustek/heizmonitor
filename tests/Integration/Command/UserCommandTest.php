@@ -81,6 +81,17 @@ final class UserCommandTest extends KernelTestCase
         self::assertSame(Command::INVALID, $exitCode);
     }
 
+    public function testRefusesADisplayNameTheColumnCannotHold(): void
+    {
+        self::bootKernel();
+
+        $tester = $this->tester('app:user:create');
+        $exitCode = $tester->execute(['email' => 'long@example.org', 'display-name' => str_repeat('a', 121)]);
+
+        self::assertSame(Command::INVALID, $exitCode);
+        self::assertStringContainsString('Anzeigename', $tester->getDisplay());
+    }
+
     public function testRefusesAShortPassword(): void
     {
         self::bootKernel();

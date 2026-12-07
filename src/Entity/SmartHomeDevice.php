@@ -368,6 +368,18 @@ class SmartHomeDevice
         ));
     }
 
+    /**
+     * Ob an dieses Gerät dieser Zielwert gehen darf: eingeschaltet, vorhanden, schreibfähig
+     * und im Regelbereich. Ein Wert außerhalb wird abgewiesen und nicht gerundet.
+     */
+    public function acceptsTarget(float $celsius): bool
+    {
+        return $this->active
+            && DeviceState::Missing !== $this->state
+            && $this->can(Capability::TemperatureWrite)
+            && true === $this->getTargetRange()?->accepts($celsius);
+    }
+
     public function can(Capability $capability): bool
     {
         return \in_array($capability, $this->capabilities(), true);

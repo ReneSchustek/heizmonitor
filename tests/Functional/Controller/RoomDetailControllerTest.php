@@ -36,8 +36,8 @@ use Symfony\Component\HttpFoundation\Response;
  * Die Raumdetailseite.
  *
  * Sie ist die Seite, auf der man landet, wenn man wissen will, was los ist. Geprüft wird
- * deshalb der Zusammenhang: Zustand, Verlauf, Zahlen, Intervalle — und die Bereiche, die es
- * noch nicht gibt, mit einer Erklärung statt einer erfundenen Zahl.
+ * deshalb der Zusammenhang: Zustand, Verlauf, Zahlen, Vorjahr, Intervalle — und wo eine
+ * Grundlage fehlt, eine Erklärung statt einer erfundenen Zahl.
  */
 final class RoomDetailControllerTest extends WebTestCase
 {
@@ -180,9 +180,37 @@ final class RoomDetailControllerTest extends WebTestCase
         // Der Abrechnungsbereich ist gefüllt, sobald es Erfassungsgeräte gibt. Ohne eines
         // sagt er, warum er leer ist — und zwar so, dass daraus eine Handlung folgt.
         self::assertStringContainsString('Diesem Raum ist kein Erfassungsgerät zugeordnet', $billing);
-        self::assertStringContainsString('Vorjahresvergleich noch nicht möglich', $history);
-        self::assertStringContainsString('Keine Wetterquelle eingerichtet', $history);
+        self::assertStringContainsString('Kein Vergleich mit dem Vorjahr', $history);
         self::assertStringNotContainsString('0 €', $billing);
+    }
+
+    public function testTheSameDayOneYearBeforeStandsBesideTheChosenOne(): void
+    {
+        $client = $this->signedIn();
+        $room = $this->measuredRoom();
+        $device = $this->service(SmartHomeDeviceRepository::class)->findForRoom($room)[0];
+        $lastYear = new \DateTimeImmutable('yesterday 08:00', new \DateTimeZone('Europe/Berlin'))->modify('-1 year');
+        $this->write($device, $lastYear->format('Y-m-d H:i'), [19.0, 19.0, 19.0]);
+
+        foreach ([new \DateTimeImmutable('yesterday'), $lastYear] as $day) {
+            $this->service(Aggregation::class)->daily($room->getProperty(), $day);
+        }
+
+        $table = $client->request('GET', '/raum/'.$room->getId().'/verlauf?zeitraum=gestern')->filter('.year-comparison')->text();
+
+        self::assertStringContainsString('19,0', $table);
+        self::assertStringContainsString('20,5', $table);
+    }
+
+    public function testAViewerGetsNoLinkIntoTheAdministration(): void
+    {
+        $client = $this->signedIn();
+        $room = $this->measuredRoom();
+        $this->meter($room->getUnit(), '11654649', $room);
+
+        $crawler = $client->request('GET', '/raum/'.$room->getId().'/abrechnung');
+
+        self::assertCount(0, $crawler->filter('.card a'));
     }
 
     public function testARoomWithoutValuesSaysSoInsteadOfDrawingALine(): void

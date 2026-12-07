@@ -29,8 +29,8 @@ use Symfony\Component\Validator\Constraints\Regex;
  */
 final class SmartHomeConnectionType extends AbstractType
 {
-    /** Eine Dauer nach ISO 8601, wie sie auch die Einstellungen verwenden. */
-    private const string DURATION_PATTERN = '/^P(?!$)(\d+Y)?(\d+M)?(\d+D)?(T(?=\d)(\d+H)?(\d+M)?(\d+S)?)?$/';
+    /** Eine Dauer nach ISO 8601, wie sie auch die Einstellungen verwenden — aber nie null. */
+    private const string DURATION_PATTERN = '/^P(?!$)(?=.*[1-9])(\d+Y)?(\d+M)?(\d+D)?(T(?=\d)(\d+H)?(\d+M)?(\d+S)?)?$/';
 
     public function __construct(
         private readonly ProviderRegistry $providers,

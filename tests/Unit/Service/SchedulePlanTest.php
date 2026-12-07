@@ -15,6 +15,7 @@ use App\Entity\SmartHomeDevice;
 use App\Entity\Unit;
 use App\Enum\DayPattern;
 use App\Service\SchedulePlan;
+use App\Tests\Support\AssignsIds;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
@@ -27,6 +28,8 @@ use PHPUnit\Framework\TestCase;
 #[CoversClass(SchedulePlan::class)]
 final class SchedulePlanTest extends TestCase
 {
+    use AssignsIds;
+
     public function testASimulatedWeekSwitchesAtTheRightMoments(): void
     {
         $property = $this->property();
@@ -176,8 +179,11 @@ final class SchedulePlanTest extends TestCase
         $room = $this->room($property);
         $device = $this->device($property, $room);
 
-        $older = $this->withId(new HeatingSchedule($property, 'Zuerst'), 1);
-        $younger = $this->withId(new HeatingSchedule($property, 'Danach'), 2);
+        // Bei gleicher Genauigkeit entscheidet die Reihenfolge des Anlegens, also die Kennung.
+        $older = new HeatingSchedule($property, 'Zuerst');
+        $this->assignId($older, 1);
+        $younger = new HeatingSchedule($property, 'Danach');
+        $this->assignId($younger, 2);
         $older->setRoom($room);
         $younger->setRoom($room);
 
@@ -279,20 +285,6 @@ final class SchedulePlanTest extends TestCase
         $schedule = new HeatingSchedule($this->property(), 'Leer');
 
         self::assertNull($this->plan()->lastBefore($schedule, new \DateTimeImmutable('2026-03-02 12:00:00')));
-    }
-
-    /**
-     * Eine Kennung, wie sie die Datenbank vergäbe.
-     *
-     * Der Rang bei gleicher Genauigkeit hängt an der Reihenfolge des Anlegens. Ohne
-     * Kennung wäre genau die Regel nicht zu prüfen, um die es hier geht.
-     */
-    private function withId(HeatingSchedule $schedule, int $id): HeatingSchedule
-    {
-        $property = new \ReflectionProperty($schedule, 'id');
-        $property->setValue($schedule, $id);
-
-        return $schedule;
     }
 
     private function plan(): SchedulePlan

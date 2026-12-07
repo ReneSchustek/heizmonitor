@@ -47,12 +47,12 @@ final class PropertyType extends AbstractType
                 'label' => 'property.latitude',
                 'required' => false,
                 'help' => 'property.coordinates_help',
-                'constraints' => [new Regex(pattern: '/^-?\d{1,2}(\.\d{1,6})?$/', message: 'property.latitude_format')],
+                'constraints' => [new Regex(pattern: '/^-?(90(\.0{1,6})?|[1-8]?\d(\.\d{1,6})?)$/', message: 'property.latitude_format')],
             ])
             ->add('longitude', TextType::class, [
                 'label' => 'property.longitude',
                 'required' => false,
-                'constraints' => [new Regex(pattern: '/^-?\d{1,3}(\.\d{1,6})?$/', message: 'property.longitude_format')],
+                'constraints' => [new Regex(pattern: '/^-?(180(\.0{1,6})?|(1[0-7]\d|[1-9]?\d)(\.\d{1,6})?)$/', message: 'property.longitude_format')],
             ])
             ->add('timezone', TimezoneType::class, [
                 'label' => 'property.timezone',

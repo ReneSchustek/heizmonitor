@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace App\ValueObject;
 
+use App\Entity\SmartHomeDevice;
+use App\Enum\OperatingMode;
+
 /**
  * Die Vorschau einer Steueraktion: was geschehen soll und was nicht.
  *
@@ -16,23 +19,26 @@ namespace App\ValueObject;
 final readonly class ControlPlan
 {
     /**
-     * @param list<PlannedChange>  $changes
-     * @param list<ExcludedDevice> $excluded
+     * @param list<PlannedChange>   $changes
+     * @param list<ExcludedDevice>  $excluded
+     * @param list<SmartHomeDevice> $switching Geräte, die eine andere Betriebsart bekommen
      */
     public function __construct(
         public array $changes = [],
         public array $excluded = [],
+        public array $switching = [],
+        public ?OperatingMode $mode = null,
     ) {
     }
 
     public function isExecutable(): bool
     {
-        return [] !== $this->changes;
+        return $this->count() > 0;
     }
 
     public function count(): int
     {
-        return \count($this->changes);
+        return \count($this->changes) + \count($this->switching);
     }
 
     /**
@@ -40,6 +46,6 @@ final readonly class ControlPlan
      */
     public function isEmpty(): bool
     {
-        return [] === $this->changes && [] === $this->excluded;
+        return 0 === $this->count() && [] === $this->excluded;
     }
 }

@@ -11,7 +11,7 @@
 #}
 <div class="finding">
     <div class="finding__head">
-        <span class="badge badge--{{ anomaly.severity.tone }}">{{ anomaly.severity.label|trans }}</span>
+        <span class="badge badge--{{ anomaly.severity.tone }}">{{ anomaly.severity.anomalyLabel|trans }}</span>
         <span class="badge badge--{{ anomaly.state.tone }}">{{ anomaly.state.label|trans }}</span>
         <span class="finding__rule">{{ anomaly.kind.label|trans }}</span>
 
@@ -22,7 +22,7 @@
         {% endif %}
     </div>
 
-    <p>{{ anomaly.observationText|trans(anomaly.observation) }}</p>
+    <p>{{ anomaly.observationText|trans(anomaly.observation|observation_values) }}</p>
 
     <p class="hint">
         {{ 'anomaly.started_at'|trans }}: {{ anomaly.startedAt|local_datetime }}
@@ -59,7 +59,7 @@
        weiß hinterher nichts. #}
     <form class="finding__actions" method="post" action="{{ path('anomaly_acknowledge', {id: anomaly.id}) }}">
         <label class="visually-hidden" for="note-{{ anomaly.id }}">{{ 'anomaly.note'|trans }}</label>
-        <input id="note-{{ anomaly.id }}" type="text" name="note" value="{{ anomaly.note }}"
+        <input id="note-{{ anomaly.id }}" type="text" name="note" maxlength="500" value="{{ anomaly.note }}"
                placeholder="{{ 'anomaly.note_placeholder'|trans }}">
 
         <button class="button button--secondary" type="submit"

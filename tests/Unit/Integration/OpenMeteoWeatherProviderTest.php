@@ -90,6 +90,15 @@ final class OpenMeteoWeatherProviderTest extends TestCase
         $provider->fetchDaily($this->day('2026-01-10'), $this->day('2026-01-11'), '52.52,13.405');
     }
 
+    public function testAnAnswerThatIsNoJsonIsRefused(): void
+    {
+        $provider = $this->provider(new MockResponse('<html>Wartung</html>'));
+
+        $this->expectException(UnexpectedResponseException::class);
+
+        $provider->fetchDaily($this->day('2026-01-10'), $this->day('2026-01-11'), '52.52,13.405');
+    }
+
     public function testAnErrorStatusIsRefused(): void
     {
         $provider = $this->provider(new MockResponse('', ['http_code' => 500]));

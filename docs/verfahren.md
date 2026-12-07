@@ -214,7 +214,8 @@ Ein milder Winter senkt den Verbrauch, ohne dass jemand sein Verhalten geändert
 das Vorjahr ohne Bereinigung fortschreibt, erwartet in einem milden Jahr zu viel und in
 einem strengen zu wenig — und hält den Unterschied hinterher für eine Verhaltens- oder
 Abrechnungsfrage. Das Verfahren skaliert den Vorjahresverbrauch deshalb mit dem Verhältnis
-der Heizgradtage.
+der Heizgradtage. Für die noch kommenden Tage der laufenden Periode gilt dabei das Wetter ein
+Jahr zuvor.
 
 ### Was danach steht
 

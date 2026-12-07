@@ -147,7 +147,7 @@
     --radius-surface: 0.75rem;
     --radius-pill: 999px;
     --hairline: 1px;
-    --sidebar-width: 15rem;
+    --sidebar-width: 16rem;
 
     --font: "Roboto Flex", "Segoe UI Variable", "Segoe UI", system-ui, -apple-system, sans-serif;
     --font-mono: "Roboto Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
@@ -347,7 +347,7 @@ code,
     width: 1.75rem;
     height: 1.75rem;
     border-radius: var(--radius);
-    background-color: #ffffff;
+    background-color: var(--brand-plate);
 }
 
 .sidebar__nav {
@@ -1769,7 +1769,7 @@ tbody tr:hover {
 }
 
 .schedule-week__rule {
-    stroke: var(--hairline);
+    stroke: var(--border);
     stroke-width: 1;
     vector-effect: non-scaling-stroke;
 }
@@ -1813,7 +1813,7 @@ tbody tr:hover {
     gap: var(--space-2);
     align-items: flex-end;
     padding: var(--space-2) 0;
-    border-bottom: 1px solid var(--hairline);
+    border-bottom: 1px solid var(--border);
 }
 
 /*
@@ -1834,7 +1834,7 @@ tbody tr:hover {
     margin-bottom: var(--space-3);
     padding: var(--space-2);
     background: var(--surface-raised);
-    border: 1px solid var(--hairline);
+    border: 1px solid var(--border);
     border-radius: var(--radius);
 }
 
@@ -1868,7 +1868,7 @@ tbody tr:hover {
     padding: var(--space-3);
     color: var(--text);
     background: var(--surface);
-    border: 1px solid var(--hairline);
+    border: 1px solid var(--border);
     border-radius: var(--radius);
 }
 
@@ -1903,7 +1903,7 @@ tbody tr:hover {
 .review__original {
     width: 100%;
     min-height: 32rem;
-    border: 1px solid var(--hairline);
+    border: 1px solid var(--border);
     border-radius: var(--radius);
     background: var(--surface-raised);
 }
@@ -1911,7 +1911,7 @@ tbody tr:hover {
 /* Ein Wert mit allem, was ihn belegt: Rohtext, Deutung, Fundstelle, Schaltflächen. */
 .review__value {
     padding: var(--space-2) 0;
-    border-bottom: 1px solid var(--hairline);
+    border-bottom: 1px solid var(--border);
 }
 
 .review__value:last-child {

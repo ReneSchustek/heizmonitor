@@ -39,6 +39,14 @@ final readonly class AnalysisPeriod
     }
 
     /**
+     * Derselbe Zeitraum ein Jahr zuvor.
+     */
+    public function yearBefore(): self
+    {
+        return new self($this->preset, $this->from->modify('-1 year'), $this->until->modify('-1 year'));
+    }
+
+    /**
      * Wie viele Tage der Zeitraum umfasst — angefangene zählen mit.
      *
      * Sie sind der Maßstab der Abdeckung: Ein Monatsmittel aus vier Tagen ist kein

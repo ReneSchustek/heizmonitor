@@ -58,7 +58,7 @@ final readonly class ChangeTargetAction implements AutomationActionRunner
             'automation.planned.change_target',
             [
                 '%room%' => $room->getName(),
-                '%delta%' => number_format($delta, 1, ',', '.'),
+                '%delta%' => round($delta, 1),
                 '%devices%' => (string) \count($changes),
             ],
             $changes,

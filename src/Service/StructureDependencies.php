@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Service;
 
+use App\Entity\DashboardPreference;
 use Doctrine\ORM\EntityManagerInterface;
 
 /**
@@ -35,7 +36,9 @@ final readonly class StructureDependencies
 
         foreach ($this->manager->getMetadataFactory()->getAllMetadata() as $metadata) {
             foreach ($metadata->getAssociationMappings() as $mapping) {
-                if (!$mapping->isToOneOwningSide() || $mapping->targetEntity !== $entity::class) {
+                // Die persönliche Ansicht eines Kontos geht mit; sie ließe sich sonst nirgends
+                // entfernen und hielte das Objekt für immer fest.
+                if (!$mapping->isToOneOwningSide() || $mapping->targetEntity !== $entity::class || DashboardPreference::class === $metadata->getName()) {
                     continue;
                 }
 

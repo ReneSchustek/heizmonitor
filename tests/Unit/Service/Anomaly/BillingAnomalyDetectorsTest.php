@@ -112,6 +112,19 @@ final class BillingAnomalyDetectorsTest extends TestCase
         self::assertSame([], $found);
     }
 
+    public function testUnknownNumbersOfSeveralUnitsBecomeOneReport(): void
+    {
+        $input = $this->withBillings([
+            $this->anomalyBilling(unknownDevices: ['12345']),
+            $this->anomalyBilling(unknownDevices: ['67890', '12345']),
+        ]);
+
+        $found = (new UnknownMeterDeviceDetector())->detect($input);
+
+        self::assertCount(1, $found);
+        self::assertSame('12345, 67890', $found[0]->values['%devices%']);
+    }
+
     public function testAnUnknownMeterNumberIsReported(): void
     {
         $found = (new UnknownMeterDeviceDetector())->detect($this->withBilling(
@@ -178,6 +191,26 @@ final class BillingAnomalyDetectorsTest extends TestCase
         return $this->anomalyInput(
             tiles: [$this->anomalyTile($this->anomalyRoom(), 21.0, 21.0)],
             billing: $billing,
+        );
+    }
+
+    /**
+     * @param list<AnomalyBilling> $billings
+     */
+    private function withBillings(array $billings): AnomalyInput
+    {
+        $input = $this->anomalyInput();
+
+        return new AnomalyInput(
+            $input->property,
+            $input->moment,
+            $input->tiles,
+            $input->devices,
+            $input->windowOpen,
+            $input->intervals,
+            $input->meanMinutes,
+            $billings,
+            $input->policy,
         );
     }
 }

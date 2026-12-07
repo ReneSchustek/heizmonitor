@@ -7,19 +7,20 @@
     Die Punkte tragen ihren Wert als Titel. Wer mit der Maus darüber geht, liest die
     Zahl; wer eine Sprachausgabe benutzt, liest die Tabelle daneben.
 
-    Die Achse beginnt bei null, wenn nichts anderes gesagt wird. Bei Mengen ist das
-    richtig; bei Temperaturen nicht — deshalb lassen sich beide Ränder vorgeben.
+    Die Achse beginnt bei null, wenn nichts anderes gesagt wird, und tiefer, wenn Werte
+    darunter liegen: Ein Frosttag läge sonst außerhalb der Zeichnung. Beide Ränder lassen
+    sich vorgeben.
 
     points    list<{value: float|null, title: string}>
     label     Beschriftung für die Sprachausgabe, bereits übersetzt
-    scaleLow  unterer Rand der Achse; ohne Angabe null
+    scaleLow  unterer Rand der Achse; ohne Angabe null oder der kleinste negative Wert
     scaleHigh oberer Rand der Achse; ohne Angabe der größte Wert
     spark     flache Bauweise für eine Kennzahl-Kachel
 #}
 {% set numbers = points|filter(point => point.value is not null)|map(point => point.value) %}
 
 {% if numbers|length > 1 %}
-    {% set lowest = scaleLow|default(0) %}
+    {% set lowest = scaleLow|default(min([0]|merge(numbers))) %}
     {% set highest = scaleHigh|default(max(numbers) > 0 ? max(numbers) : 1) %}
     {% set span = highest - lowest > 0 ? highest - lowest : 1 %}
     {% set step = 100 / (points|length - 1) %}

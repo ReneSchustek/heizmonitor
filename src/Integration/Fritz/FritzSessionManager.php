@@ -41,7 +41,7 @@ final class FritzSessionManager
      */
     private const int LIFETIME_SECONDS = 600;
 
-    /** @var array<string, array{sid: string, until: \DateTimeImmutable}> je Adresse */
+    /** @var array<string, array{sid: string, until: \DateTimeImmutable}> je Adresse und Benutzer */
     private array $sessions = [];
 
     public function __construct(
@@ -55,7 +55,7 @@ final class FritzSessionManager
      */
     public function sessionId(Credentials $credentials, int $timeout): string
     {
-        $known = $this->sessions[$credentials->address] ?? null;
+        $known = $this->sessions[self::keyOf($credentials)] ?? null;
 
         if (null !== $known && $known['until'] > $this->clock->now()) {
             return $known['sid'];
@@ -69,9 +69,9 @@ final class FritzSessionManager
      * „nicht angemeldet" beantwortet — dann war sie abgelaufen, und der nächste Versuch
      * meldet sich neu an.
      */
-    public function forget(string $address): void
+    public function forget(Credentials $credentials): void
     {
-        unset($this->sessions[$address]);
+        unset($this->sessions[self::keyOf($credentials)]);
     }
 
     private function logIn(Credentials $credentials, int $timeout): string
@@ -93,7 +93,7 @@ final class FritzSessionManager
             throw new AuthenticationFailedException('Die Box hat die Anmeldung abgelehnt.', ['address' => $credentials->address, 'username' => $credentials->username]);
         }
 
-        $this->sessions[$credentials->address] = [
+        $this->sessions[self::keyOf($credentials)] = [
             'sid' => $sid,
             'until' => $this->clock->now()->modify(\sprintf('+%d seconds', self::LIFETIME_SECONDS)),
         ];
@@ -141,6 +141,15 @@ final class FritzSessionManager
         }
 
         return FritzXml::parse($content, $credentials->address);
+    }
+
+    /**
+     * Zwei Verbindungen an derselben Anlage mit verschiedenen Benutzern haben verschiedene
+     * Rechte und teilen sich deshalb keine Sitzung.
+     */
+    private static function keyOf(Credentials $credentials): string
+    {
+        return $credentials->address."\n".$credentials->username;
     }
 
     private static function textOf(\SimpleXMLElement $document, string $element): string

@@ -116,8 +116,10 @@ final readonly class HeatingControlService
         $parameters = ['from' => $from->format(\DATE_ATOM), 'until' => $until->format(\DATE_ATOM), 'celsius' => $celsius];
 
         foreach ($able as $device) {
-            $this->order($group, $device, ControlOperation::ActivateVacation, $parameters);
+            $this->add($group, $device, ControlOperation::ActivateVacation, $parameters);
         }
+
+        $this->dispatch($group);
 
         return ControlResult::planned($group);
     }
@@ -143,8 +145,10 @@ final readonly class HeatingControlService
         $group = $this->newGroup($commands[0]->getDevice(), ControlOperation::DeactivateVacation, $reason, $actor);
 
         foreach ($commands as $command) {
-            $this->order($group, $command->getDevice(), ControlOperation::DeactivateVacation, $command->getParameters());
+            $this->add($group, $command->getDevice(), ControlOperation::DeactivateVacation, $command->getParameters());
         }
+
+        $this->dispatch($group);
 
         return ControlResult::planned($group);
     }
@@ -195,8 +199,10 @@ final readonly class HeatingControlService
         $target = ControlOperation::ChangeTarget === $operation ? ControlOperation::SetTarget : $operation;
 
         foreach ($changes as $change) {
-            $this->order($group, $change->device, $target, ['celsius' => $change->celsius]);
+            $this->add($group, $change->device, $target, ['celsius' => $change->celsius]);
         }
+
+        $this->dispatch($group);
 
         return ControlResult::planned($group);
     }
@@ -222,8 +228,10 @@ final readonly class HeatingControlService
         $group = $this->newGroup($able[0], ControlOperation::SetMode, $reason, $actor);
 
         foreach ($able as $device) {
-            $this->order($group, $device, ControlOperation::SetMode, ['mode' => $mode->value]);
+            $this->add($group, $device, ControlOperation::SetMode, ['mode' => $mode->value]);
         }
+
+        $this->dispatch($group);
 
         return ControlResult::planned($group);
     }
@@ -242,7 +250,9 @@ final readonly class HeatingControlService
         }
 
         $group = $this->newGroup($device, $operation, $reason, $actor);
-        $this->order($group, $device, $operation, $parameters);
+        $this->add($group, $device, $operation, $parameters);
+
+        $this->dispatch($group);
 
         return ControlResult::planned($group);
     }
@@ -263,19 +273,30 @@ final readonly class HeatingControlService
     }
 
     /**
-     * Legt einen Befehl an und gibt ihn in Auftrag.
+     * Legt einen Befehl an; beauftragt wird erst, wenn die Aktion vollständig ist.
      *
      * @param array<string, scalar> $parameters
      */
-    private function order(ControlCommandGroup $group, SmartHomeDevice $device, ControlOperation $operation, array $parameters): void
+    private function add(ControlCommandGroup $group, SmartHomeDevice $device, ControlOperation $operation, array $parameters): void
     {
         $command = new ControlCommand($group, $device, $operation, $parameters, $this->clock->now());
         $group->addCommand($command);
         $this->commands->save($command);
+    }
 
+    /**
+     * Beauftragt alle Befehle einer Aktion.
+     *
+     * Erst jetzt: Sonst fände der Arbeiter nach dem ersten Befehl keinen offenen mehr und
+     * schlösse die Aktion ab, bevor die übrigen angelegt sind.
+     */
+    private function dispatch(ControlCommandGroup $group): void
+    {
         // Ausgeführt wird asynchron: Eine Anlage, die nicht antwortet, darf die Anfrage
         // nicht aufhalten, in der jemand auf eine Antwort wartet.
-        $this->bus->dispatch(new ExecuteControlCommand((int) $command->getId()));
+        foreach ($group->getCommands() as $command) {
+            $this->bus->dispatch(new ExecuteControlCommand((int) $command->getId()));
+        }
     }
 
     /**
@@ -294,10 +315,7 @@ final readonly class HeatingControlService
         }
 
         if (!$device->can($operation->requires())) {
-            return ControlResult::refused('control.refused.capability', [
-                '%device%' => $device->getName(),
-                '%capability%' => $operation->requires()->value,
-            ]);
+            return ControlResult::refused('control.refused.capability', ['%device%' => $device->getName()]);
         }
 
         return $operation->isTemperature() && \array_key_exists('celsius', $parameters)

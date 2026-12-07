@@ -24,6 +24,14 @@ final readonly class PropertyDay
     ) {
     }
 
+    /**
+     * Der letzte Tag, der am Ort des Objekts schon zu Ende ist.
+     */
+    public static function yesterday(Property $property, \DateTimeImmutable $now): \DateTimeImmutable
+    {
+        return $now->setTimezone(new \DateTimeZone($property->getTimezone()))->modify('-1 day');
+    }
+
     public static function of(Property $property, \DateTimeImmutable $day): self
     {
         $midnight = $day->format('Y-m-d').' 00:00:00';

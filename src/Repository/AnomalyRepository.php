@@ -52,6 +52,21 @@ class AnomalyRepository extends ServiceEntityRepository
     }
 
     /**
+     * Was noch läuft. Der Prüflauf braucht nur das; die Geschichte wächst ohne Grenze.
+     *
+     * @return list<Anomaly>
+     */
+    public function findOngoing(Property $property): array
+    {
+        return $this->createQueryBuilder('a')
+            ->andWhere('a.property = :property')
+            ->andWhere('a.endedAt IS NULL')
+            ->setParameter('property', $property)
+            ->getQuery()
+            ->getResult();
+    }
+
+    /**
      * Die zuletzt verworfene Auffälligkeit dieser Art — für die Sperrfrist.
      */
     public function findLastDismissed(AnomalyKind $kind, Property $property, ?Room $room, ?SmartHomeDevice $device): ?Anomaly

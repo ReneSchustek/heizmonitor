@@ -134,7 +134,7 @@ final readonly class WindowOpenWhileHeatingDetector implements AnomalyDetector
     /**
      * Die Fassung ohne Fensterkontakt: Sie nennt den gemessenen Abfall und kein Fenster.
      *
-     * @param array<string, string> $values
+     * @param array<string, string|float> $values
      */
     private function falling(HeatingInterval $running, array $values, SmartHomeDevice $device): ?AnomalyObservation
     {
@@ -145,9 +145,9 @@ final readonly class WindowOpenWhileHeatingDetector implements AnomalyDetector
             return null;
         }
 
-        $values['%from%'] = number_format($from, 1, ',', '.');
-        $values['%to%'] = number_format($to, 1, ',', '.');
-        $values['%drop%'] = number_format($from - $to, 1, ',', '.');
+        $values['%from%'] = round($from, 1);
+        $values['%to%'] = round($to, 1);
+        $values['%drop%'] = round($from - $to, 1);
 
         return new AnomalyObservation(
             $this->kind(),

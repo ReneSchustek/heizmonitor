@@ -7,7 +7,7 @@
 
     state  SystemState
 #}
-{{ include('dashboard/_status-notices.html.twig', {state: state, alarms: not (state.overdue or state.broken is not empty)}) }}
+{{ include('dashboard/_status-notices.html.twig', {state: state, alarms: false}) }}
 
 <div class="card">
     <dl class="detail-rows">

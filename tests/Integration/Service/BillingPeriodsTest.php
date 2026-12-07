@@ -202,22 +202,4 @@ final class BillingPeriodsTest extends KernelTestCase
     {
         return new MockClock('2026-06-15 12:00:00');
     }
-
-    /**
-     * @template T of object
-     *
-     * @param class-string<T> $id
-     *
-     * @return T
-     */
-    private function service(string $id): object
-    {
-        $service = static::getContainer()->get($id);
-
-        if (!$service instanceof $id) {
-            throw new \LogicException(\sprintf('Dienst "%s" fehlt im Testcontainer.', $id));
-        }
-
-        return $service;
-    }
 }

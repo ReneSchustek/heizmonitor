@@ -93,23 +93,32 @@ legal:
                 ihrer Erstellung anfechten lässt. Danach bleiben nur die verdichteten
                 Tages- und Monatswerte.
             deletion: >-
-                Konten, Räume, Messwerte und Abrechnungen lassen sich vollständig löschen;
-                die Anwendung bietet dafür eigene Wege an. Was gelöscht ist, ist gelöscht —
-                es wird nicht anonymisiert weitergeführt.
+                Objekte, Räume, Messwerte und Abrechnungen samt Belegen lassen sich
+                vollständig löschen. Konten und Änderungsprotokoll bleiben dabei bestehen:
+                Ein Konto wird gesperrt und nicht gelöscht, damit nachvollziehbar bleibt, wer
+                was geändert hat. Sicherungen enthalten die Daten, bis sie selbst entfernt
+                werden.
         external:
             title: Was den Server verlässt
             text: >-
                 Im Regelbetrieb nichts. Es gibt keine Telemetrie, keine Übermittlung an den
                 Entwickler und keinen Aufruf fremder Verteilnetze im ausgelieferten HTML.
-                Zwei Wege nach außen sind einschaltbar:
+                Diese Wege nach außen entstehen nur,
+                wenn sie eingerichtet werden:
             weather: >-
                 Der Wetterabruf holt Tagesmittel für den eingestellten Ort. Übermittelt
                 werden die Koordinaten und der Zeitraum, sonst nichts.
             notifications: >-
                 Benachrichtigungen gehen über den eingerichteten Weg — E-Mail oder einen
                 Dienst, den der Betreiber selbst wählt. Sie enthalten keine Zugangsdaten.
+            webhooks: >-
+                Ereignisziele erhalten bei den ausgewählten Ereignissen eine Nachricht an die
+                eingetragene Adresse.
+            api: >-
+                Mit einem ausgestellten Zugriffstoken ruft ein anderes Programm Werte ab,
+                im Umfang des Tokens.
             nothing: >-
-                Beides ist abschaltbar. Ohne beides verlässt kein Wert den Server.
+                Alles davon ist abschaltbar. Ohne diese Wege verlässt kein Wert den Server.
         rights:
             title: Rechte der betroffenen Personen
             text: 'Nach Art. 15 bis 21 DSGVO bestehen die folgenden Rechte:'
@@ -246,7 +255,7 @@ help:
         operations:
             title: Betrieb und Sicherung
             text: >-
-                Die Seite „Betrieb" zeigt neun Prüfungen mit Wert und Hinweis. Meldet die
+                Die Seite „Betrieb" zeigt jede Prüfung mit Wert und Hinweis. Meldet die
                 Erfassung kritisch, läuft meist der Verbraucher der Warteschlange nicht —
                 ohne ihn misst die Anwendung nicht. Sicherungen legt die Anwendung selbst
                 an, mit Vorschau vor dem Einspielen; sie liegen außerhalb des
@@ -302,7 +311,6 @@ nav:
     notifications: Benachrichtigungen
     automations: Automationen
     property_billing: Liegenschaft
-    payments: Abschläge
     device_groups: Gruppen
     profile: Profil
     structure: Struktur
@@ -575,18 +583,14 @@ profile:
         no_schedule: Ohne Zeitplan
         window: Bei offenem Fenster
         window_help: >-
-            Greift nur an Geräten, die ein offenes Fenster melden. Welche das sind, steht
-            in der Vorschau.
+            Wird am Profil festgehalten, aber nicht ausgeführt. Soll beim Lüften geregelt
+            werden, legen Sie eine Automation mit dem Auslöser „Fenster offen" an.
         absence: Bei Abwesenheit
         absence_help: >-
-            Abwesenheit erkennt die Anwendung heute nicht selbst. Die Einstellung sagt, was
-            gelten soll, sobald sie angenommen wird.
+            Wird am Profil festgehalten, aber nicht ausgeführt. Für Abwesenheit gibt es den
+            Urlaubszeitraum.
         apply: Profil anwenden
         apply_lead: 'Setzt an den gewählten Zimmern den Sollwert %celsius%.'
-        window_gap: Fensterverhalten ohne Wirkung
-        window_gap_help: >-
-            Diese Geräte melden kein offenes Fenster. Das gewählte Verhalten greift dort
-            nicht — genannt, damit niemand sich darauf verlässt.
         suggestions: Vorschläge
         suggestions_help: >-
             Vorschläge sind noch keine Profile. Angelegt sind sie gewöhnliche Profile und
@@ -681,6 +685,7 @@ two_factor:
             anmelden wollten, sollten Sie Ihr Kennwort wechseln.
 
 passkey:
+    default_name: 'Passkey vom %date%'
     section: Passkeys
     hint: >-
         Ein Passkey liegt auf dem Gerät und wird von ihm freigegeben — durch Fingerabdruck,
@@ -761,18 +766,18 @@ setting:
     group_hint:
         general: Sprache, Zeitzone und die Adresse des Quelltextes für neue Konten.
         polling: Wie oft die Anwendung die Geräte fragt — und wie viele Werte dabei entstehen.
-        connection: Zeitüberschreitungen, Wiederholungen und der Umgang mit einer stummen Verbindung.
-        device: Ab wann ein Gerät als verschwunden gilt.
-        heating: Woran ein Heizintervall erkannt wird und wann zwei zu einem werden.
-        control: Grenzen für Sollwerte, Vorschau und die Dauer einer Ausnahme.
-        weather: Herkunft der Wetterwerte, Heizgrenze und der Raumbezug der Gradtagzahl.
-        comparison: Mindestabdeckung und Toleranzen der Gegenüberstellung.
-        billing: Währung und die zulässige Abweichung zwischen Abrechnungsperioden.
+        connection: Wiederholungen, Wartezeit und ab wann eine Verbindung als gestört gilt.
+        device: Ab welchem Ladestand die Startseite vor einer schwachen Batterie warnt.
+        heating: Woran ein Heizintervall erkannt wird und wann es endet.
+        control: Verpasste Umschaltpunkte, Auszeiten und das Zeitfenster der Rücknahme.
+        weather: Heizgrenze und Raumbezugstemperatur der Heizgradtage.
+        comparison: Mindestabdeckung und Schwellen der Gegenüberstellung.
+        billing: Währung und die zulässige Abweichung der Periodenlängen.
         review: Schwellen, ab denen die Abrechnungsprüfung einen Befund meldet.
         anomaly: Die Grenzwerte der Auffälligkeiten — die größte Gruppe.
-        notification: Wann Nachrichten hinausgehen und wie oft es wiederholt wird.
-        simulation: Annahmen der Simulation über Fenster, Wände und Heizkörper.
-        api: Zugriffsrate und Lebensdauer der Token.
+        notification: Die Adresse in den Nachrichten und wie oft ein Versand wiederholt wird.
+        simulation: Wie viele Tage, wie viel Streuung und welchen Rückblick eine Schätzung braucht.
+        api: Wiederholung und Abschaltung der Ereignisziele.
         operations: 'Schwellen der Selbstprüfung: Rückstand, Stillstand, Speicherplatz.'
         retention: Wie lange Rohdaten aufbewahrt werden, bevor nur noch Aggregate bleiben.
         legal: Die Angaben des Betreibers für Impressum und Datenschutzerklärung.
@@ -951,20 +956,6 @@ setting:
         description: >-
             Nach so vielen Fehlschlägen hintereinander gilt eine Verbindung als gestört und
             wird nicht weiter abgefragt, bis jemand sie freigibt.
-    anomaly.collection_stalled:
-        label: Stillstand der Erfassung
-        description: >-
-            Ohne Wirkung: Ob die Erfassung stillsteht, entscheidet die Betriebsübersicht mit
-            ihrem eigenen Wert für versäumte Takte. Zwei Stellschrauben für dieselbe Frage
-            liefen auseinander.
-    anomaly.aggregation_overdue:
-        label: Rückstand der Verdichtung
-        description: >-
-            Ohne Wirkung: Der Rückstand wird in der Betriebsübersicht eingestellt.
-    anomaly.queue_growing:
-        label: Stau in der Warteschlange
-        description: >-
-            Ohne Wirkung: Die Schwelle der Warteschlange steht in der Betriebsübersicht.
     operations.database_response_ms:
         label: Antwortzeit der Datenbank
         description: >-
@@ -1247,6 +1238,35 @@ structure:
         building: '{0}kein Gebäude|{1}1 Gebäude|]1,Inf[%count% Gebäude'
         unit: '{0}keine Einheit|{1}1 Einheit|]1,Inf[%count% Einheiten'
         room: '{0}kein Raum|{1}1 Raum|]1,Inf[%count% Räume'
+        anomaly: '{0}kein Hinweis|{1}1 Hinweis|]1,Inf[%count% Hinweise'
+        anomaly_rule: '{0}keine Hinweisregel|{1}1 Hinweisregel|]1,Inf[%count% Hinweisregeln'
+        automation: '{0}keine Automation|{1}1 Automation|]1,Inf[%count% Automationen'
+        automation_action: '{0}kein Automationsschritt|{1}1 Automationsschritt|]1,Inf[%count% Automationsschritte'
+        automation_condition: '{0}keine Automationsbedingung|{1}1 Automationsbedingung|]1,Inf[%count% Automationsbedingungen'
+        billing_document: '{0}kein Abrechnungsdokument|{1}1 Abrechnungsdokument|]1,Inf[%count% Abrechnungsdokumente'
+        billing_period: '{0}keine Abrechnungsperiode|{1}1 Abrechnungsperiode|]1,Inf[%count% Abrechnungsperioden'
+        control_command_group: '{0}keine Steueraktion|{1}1 Steueraktion|]1,Inf[%count% Steueraktionen'
+        cost_category: '{0}keine Kostenart|{1}1 Kostenart|]1,Inf[%count% Kostenarten'
+        daily_statistic: '{0}keine Tageskennzahl|{1}1 Tageskennzahl|]1,Inf[%count% Tageskennzahlen'
+        device_group: '{0}keine Gerätegruppe|{1}1 Gerätegruppe|]1,Inf[%count% Gerätegruppen'
+        device_history: '{0}kein Gerätewechsel|{1}1 Gerätewechsel|]1,Inf[%count% Gerätewechsel'
+        device_room_assignment: '{0}keine Raumzuordnung|{1}1 Raumzuordnung|]1,Inf[%count% Raumzuordnungen'
+        export_job: '{0}keine Ausgabe|{1}1 Ausgabe|]1,Inf[%count% Ausgaben'
+        forecast_record: '{0}keine Prognose|{1}1 Prognose|]1,Inf[%count% Prognosen'
+        heating_interval: '{0}kein Heizintervall|{1}1 Heizintervall|]1,Inf[%count% Heizintervalle'
+        heating_profile: '{0}kein Heizprofil|{1}1 Heizprofil|]1,Inf[%count% Heizprofile'
+        heating_schedule: '{0}kein Zeitplan|{1}1 Zeitplan|]1,Inf[%count% Zeitpläne'
+        meter_device: '{0}kein Erfassungsgerät|{1}1 Erfassungsgerät|]1,Inf[%count% Erfassungsgeräte'
+        monthly_statistic: '{0}keine Monatskennzahl|{1}1 Monatskennzahl|]1,Inf[%count% Monatskennzahlen'
+        notification: '{0}keine Benachrichtigung|{1}1 Benachrichtigung|]1,Inf[%count% Benachrichtigungen'
+        notification_channel: '{0}kein Benachrichtigungsweg|{1}1 Benachrichtigungsweg|]1,Inf[%count% Benachrichtigungswege'
+        notification_rule: '{0}keine Benachrichtigungsregel|{1}1 Benachrichtigungsregel|]1,Inf[%count% Benachrichtigungsregeln'
+        payment: '{0}kein Abschlag|{1}1 Abschlag|]1,Inf[%count% Abschläge'
+        smart_home_connection: '{0}keine Verbindung|{1}1 Verbindung|]1,Inf[%count% Verbindungen'
+        smart_home_device: '{0}kein Gerät|{1}1 Gerät|]1,Inf[%count% Geräte'
+        temporary_override: '{0}keine Auszeit|{1}1 Auszeit|]1,Inf[%count% Auszeiten'
+        weather_measurement: '{0}kein Wetterwert|{1}1 Wetterwert|]1,Inf[%count% Wetterwerte'
+        webhook: '{0}kein Ereignisziel|{1}1 Ereignisziel|]1,Inf[%count% Ereignisziele'
     no_property:
         title: Noch kein Objekt angelegt
         text: >-
@@ -1457,7 +1477,7 @@ demo:
         erfunden. Kein Gerät hat sie geliefert.
     explanation: >-
         Ein vollständiger Beispielbestand zum Ausprobieren: eine Wohnung mit sechs Räumen,
-        zehn Geräten, einem Jahr Messwerten im Viertelstundentakt, drei Abrechnungsperioden
+        zehn Geräten, zwei Jahren Messwerten im Viertelstundentakt, drei Abrechnungsperioden
         mit Gerätewechsel und Schätzwert. Er ist durchgehend als Demo gekennzeichnet und
         lässt sich jederzeit wieder entfernen.
     install: Demo-Bestand anlegen
@@ -1802,7 +1822,6 @@ room_detail:
         Für dieses Zimmer gilt kein einheitlicher Zeitplan. Entweder gibt es keinen, oder
         seine Geräte folgen verschiedenen Plänen.
     no_profile: Zu diesem Plan gehört kein Profil.
-    coming: Was hier später steht
     column:
         moment: Zeitpunkt
         series: Linie
@@ -1826,23 +1845,27 @@ room_detail:
             nicht ineinander umgerechnet. Es gibt keinen belastbaren Faktor zwischen beiden;
             eine errechnete Zahl sähe aus wie eine Messung und wäre geraten.
         chart_label: 'Entwicklung des abgerechneten Verbrauchs von %room% über die Abrechnungsperioden'
-    last_year:
-        title: Vorjahresvergleich noch nicht möglich
-        text: >-
-            Er braucht %days% Tage Messwerte. Sobald ein Jahr vorliegt, steht hier, wie sich
-            dieser Raum gegenüber dem Vorjahr verhält.
-    weather:
-        title: Keine Wetterquelle eingerichtet
-        text: >-
-            Mit einer Wetterquelle lässt sich die Innentemperatur gegen die Außentemperatur
-            halten — und der Verbrauch gegen Heizgradtage. Die Einrichtung kommt mit einem
-            späteren Schritt.
+    year:
+        title: Vorjahresvergleich
+        period: 'Verglichen mit %from% bis %until%.'
+        empty_title: Kein Vergleich mit dem Vorjahr
+        empty_text: 'Für %from% bis %until% liegen keine Messwerte dieses Raums vor.'
+        quantity: Größe
+        before: Ein Jahr zuvor
+        now: Gewählter Zeitraum
+        outside: Außentemperatur im Mittel
+        no_weather: >-
+            Ohne Wetterwerte für beide Zeiträume bleibt offen, ob ein Unterschied am Wetter
+            liegt.
 
 # Die Steuerung: was jemand vorhatte und was daraus wurde.
 control:
     reason:
         manual: 'Von Hand über die Steuerung (%choice%)'
         rollback: 'Rücknahme der Aktion #%number%'
+        profile: 'Heizprofil %profile%'
+        quick_profile: 'Schnellaktion: Heizprofil %profile%'
+        quick_step: 'Schnellaktion: %step% Grad'
     operation:
         set_target: Solltemperatur setzen
         change_target: Solltemperatur verstellen
@@ -1868,7 +1891,7 @@ control:
     refused:
         inactive: '„%device%" ist abgeschaltet und wird nicht angesteuert.'
         offline: '„%device%" meldet sich nicht. Solange es fehlt, wird nichts gesendet.'
-        capability: '„%device%" kann das nicht: Die Fähigkeit %capability% fehlt.'
+        capability: '„%device%" unterstützt diese Aktion nicht.'
         no_range: >-
             „%device%" nennt keinen Regelbereich. Ohne ihn lässt sich kein Wert prüfen —
             und was sich nicht prüfen lässt, wird nicht gesetzt.
@@ -1899,6 +1922,7 @@ control:
             einen Bezugswert.
         out_of_range: Der errechnete Wert liegt außerhalb des Regelbereichs des Geräts.
         refused: Die Anlage hat den Befehl abgelehnt.
+        interrupted: 'Die Ausführung wurde unterbrochen. Ob der Wert angekommen ist, zeigt die nächste Abfrage.'
         device_gone: >-
             Das Gerät wurde zwischen Auftrag und Ausführung abgeschaltet oder meldet sich
             nicht mehr. Es wurde nichts gesendet.
@@ -1919,7 +1943,6 @@ control:
     # Die Oberfläche der Steuerung mehrerer Räume auf einmal.
     title: Steuerung
     lead: Mehrere Räume auswählen, verstellen — und vorher sehen, was geschieht.
-    selection: Auswahl
     rooms: Zimmer
     groups: Gruppen
     group_follows_rooms: enthält Räume und folgt ihnen
@@ -2126,13 +2149,14 @@ format:
         minutes: '{1}noch eine Minute|]1,Inf[noch %count% Minuten'
 
 operations:
+    days: '%count% Tag|%count% Tage'
     limit: 'Erlaubt höchstens'
     title: Betrieb
     lead: >-
         Ob die Anwendung wirklich arbeitet — Bereich für Bereich, mit Zahl statt mit Ampel.
     overall: Gesamtzustand
     overall_hint: >-
-        Der schlechteste Einzelwert entscheidet. Acht grüne Zeilen und eine rote ergeben
+        Der schlechteste Einzelwert entscheidet. Lauter grüne Zeilen und eine rote ergeben
         keine grüne Anwendung.
     machine: Für eine Überwachung
     machine_hint: >-
@@ -2196,6 +2220,7 @@ operations:
         title: Steuerung
         failed: Fehlgeschlagen (24 Stunden)
         running: In Ausführung
+        stuck: 'Mindestens ein Befehl ist seit über 15 Minuten offen. Läuft der Arbeiter?'
         failures: >-
             Steuerbefehle sind fehlgeschlagen. Die Anlage steht dann noch auf dem alten
             Wert.
@@ -2305,6 +2330,7 @@ override:
     show: Auszeit ansehen
     stop: Jetzt beenden
     stopped: Die Auszeit wurde beendet.
+    stop_pending: Noch nicht beendet. Die Befehle sind unterwegs; bitte gleich noch einmal versuchen.
     back: Zurück zur Übersicht
     created: Die Auszeit wurde angelegt.
     removed: Die Auszeit wurde entfernt.
@@ -2331,6 +2357,9 @@ override:
         moment: Zeitpunkt
         tomorrow_morning: Morgen früh
     notice:
+        missed: >-
+            Der Zeitraum war schon vorbei, bevor die Auszeit beginnen konnte. Es wurde
+            nichts gesetzt.
         nothing_applied: >-
             Es wurde nichts gesetzt: Zu dieser Auswahl gehörte kein Gerät, das den Wert
             annimmt. Die Auszeit ist damit beendet, bevor sie begonnen hat.
@@ -2390,7 +2419,6 @@ billing:
     origin: Herkunft
     currency: Währung
     state_label: Stand
-    coming: Was hier noch fehlt
     empty:
         title: Keine Abrechnungsperiode erfasst
         text: >-
@@ -2436,9 +2464,9 @@ billing:
             Einheit. Zwei Perioden über denselben Tag hieße, denselben Abschlag zweimal zu
             zählen.
         bad_range: Das Ende darf nicht vor dem Beginn liegen.
-        has_costs: >-
-            Zu dieser Periode sind Kosten erfasst. Sie müssen zuerst entfernt werden — mit der
-            Periode zu verschwinden wäre ein stiller Datenverlust.
+        has_data: >-
+            Zu dieser Periode sind Kosten, Ablesungen oder Liegenschaftssummen erfasst. Sie
+            müssen zuerst entfernt werden, sonst gingen sie mit der Periode verloren.
     cost:
         title: Erfasste Kosten
         new: Posten hinzufügen
@@ -2518,7 +2546,6 @@ billing:
         origin_hint: >-
             Dieser Wert stammt aus einer Texterkennung. Sie verwechselt 8 und 6, 1 und 7 —
             prüfen Sie ihn gegen die Aufnahme daneben, bevor Sie ihn bestätigen.
-        pages_count: 'Aus %count% Dateien'
         unit: Einheit
         period: Abrechnungsperiode
         period_help: >-
@@ -2669,9 +2696,13 @@ billing:
         property_heating_costs: Heizkosten der Liegenschaft
         property_water_costs: Wasserkosten der Liegenschaft
     source:
-        label: Beleg
         at: 'Seite %page% in %file%'
         show: Im Original ansehen
+    cost_category_key:
+        by_area: '100 % nach Wohnfläche'
+        mixed: '70 % nach Verbrauch, 30 % nach Wohnfläche'
+        by_devices: '100 % nach Gerätezahl'
+        by_use: '100 % nach Verbrauch'
     cost_category_suggestion:
         district_heating_base:
             name: Nahwärme Grundpreis
@@ -2805,7 +2836,6 @@ meter:
     reading:
         title: Ablesungen
         list: Einzelne Ablesungen
-        totals: Verbrauch je Raum
         new: Ablesung erfassen
         edit: Ablesung ändern
         back: Zur Periode
@@ -3119,10 +3149,10 @@ forecast:
             gerechnet.
         seasonal: >-
             Der Zwischenstand, verteilt nach dem Anteil der bisher angefallenen Heizgradtage
-            statt nach Kalendertagen.
+            statt nach Kalendertagen. Solange die Periode läuft, gilt der Verlauf des Vorjahres.
         weather_adjusted: >-
-            Der Verbrauch der Vorperiode, korrigiert um das Verhältnis von gemessenem zu
-            witterungsbedingt erwartetem Verbrauch.
+            Der Verbrauch der letzten gemessenen Periode, umgerechnet auf die Heizgradtage dieser.
+            Für die noch kommenden Tage gilt das Wetter ein Jahr zuvor.
     confidence:
         weak: gering
         fair: mittel
@@ -3138,10 +3168,11 @@ forecast:
             Für diese Einheit ist noch keine Abrechnungsperiode abgeschlossen. Eine
             Fortschreibung braucht einen Vorjahreswert.
         no_weather: >-
-            Es liegen keine Heizgradtage vor. Ohne sie ließe sich der Zwischenstand nur nach
-            Kalendertagen verteilen — das leistet bereits der bisherige Verlauf.
+            Es fehlt eine vollständige Reihe der Heizgradtage, auch aus dem Vorjahr. Ohne sie ließe
+            sich der Zwischenstand nur nach Kalendertagen verteilen — das leistet bereits der
+            bisherige Verlauf.
         no_weather_or_history: >-
-            Es fehlen Heizgradtage oder eine abgeschlossene Vorperiode. Dieses Verfahren
+            Es fehlen vollständige Heizgradtage oder eine gemessene Vorperiode. Dieses Verfahren
             braucht beides.
     cost_refused:
         no_consumption_forecast: >-
@@ -3202,11 +3233,11 @@ cost:
         Abrechnungsperioden.
     price_per_unit: Preis je Verbrauchseinheit
     no_price: >-
-        Ohne abgelesene Einheiten oder ohne erfasste Kosten gibt es keinen Preis je Einheit.
+        Ohne abgelesene Einheiten oder ohne erfasste Verbrauchskosten gibt es keinen Preis je Einheit.
     chart_costs: Kosten je Periode
     price_hint: >-
-        Ein gestiegener Preis je Einheit liegt nicht am eigenen Verbrauch. Eine gestiegene
-        Gesamtsumme kann es.
+        Der Preis je Einheit rechnet nur mit den Verbrauchskosten. Steigt er, liegt das nicht
+        am eigenen Verbrauch; eine gestiegene Gesamtsumme kann daran liegen.
     balance:
         refund: Guthaben
         due: Nachzahlung
@@ -3227,6 +3258,9 @@ cost:
         no_consumption: >-
             Für diese Periode ist kein Verbrauch abgelesen. Verbrauchskosten lassen sich ohne
             Verbrauchseinheiten nicht auf die Räume verteilen.
+        unassigned_readings: >-
+            Mindestens ein Heizkostenverteiler mit Verbrauch ist keinem Raum zugeordnet. Sein
+            Anteil ließe sich nur den anderen Räumen zuschlagen; deshalb wird nicht gerechnet.
         missing_area: >-
             Für die folgenden Räume fehlt die Wohnfläche. Grundkosten werden nach Fläche
             verteilt; ohne sie wird nicht gerechnet.
@@ -3405,7 +3439,7 @@ review:
                 Die Veränderung gegenüber der Vorperiode ließ sich nicht bilden: Für eine
                 der beiden Perioden fehlt der abgerechnete Verbrauch.
             remarkable: >-
-                Der abgerechnete Verbrauch hat sich gegenüber der Vorperiode um %percent%
+                Der abgerechnete Verbrauch hat sich gegenüber der Vorperiode je Tag um %percent%
                 Prozent verändert. Ein milder Winter, ein Schätzwert, ein Gerätewechsel und
                 ein geändertes Heizverhalten sehen in dieser Zahl gleich aus.
         missing_fields:
@@ -3462,6 +3496,9 @@ property_billing:
     choose_period: Zu den Abrechnungsperioden
     saved: Die Summen der Liegenschaft sind gespeichert.
     removed: Die Summen der Liegenschaft sind entfernt.
+    no_unit:
+        title: Noch keine Einheit angelegt
+        text: Legen Sie zuerst eine Einheit an. Danach stehen hier die Summen der Liegenschaft und ihr Anteil daran.
     empty:
         title: Keine Summen der Liegenschaft erfasst
         text: >-
@@ -3580,6 +3617,18 @@ anomaly:
             gelten und ab wann, steht im Regelwerk.
 
     # Die Arten. Der Name sagt, was beobachtet wurde, nicht was zu tun ist.
+    unit:
+        kelvin: '%value% K'
+        minutes: '%value% min'
+        percent: '%value% %'
+        points: '%value% Prozentpunkte'
+        count: '%value%'
+    severity:
+        normal: unauffällig
+        info: zur Kenntnis
+        notice: Hinweis
+        remarkable: auffällig
+        critical: kritisch
     kind:
         temperature_out_of_range: Temperatur weit vom Sollwert
         heating_continuously_active: Dauerhaft aktive Heizung
@@ -3760,7 +3809,10 @@ anomaly:
             Abgeschaltet erzeugt sie keine Hinweise mehr. Das ist der ehrlichere Weg, als ihre
             Hinweise zu überlesen.
         threshold: Abweichende Schwelle
-        threshold_help: Leer lassen, damit die Einstellung gilt.
+        threshold_help: >-
+            Leer lassen, damit die Einstellung gilt. Für Erfassung, Verdichtung und
+            Warteschlange zählt allein die Einstellung der Betriebsübersicht.
+        from_operations: steht in den Einstellungen der Betriebsübersicht
         severity: Abweichender Schweregrad
         severity_help: Leer lassen, damit der Vorgabewert der Art gilt.
         note: Bemerkung
@@ -3807,7 +3859,6 @@ notification:
         channel: Weg
         state: Zustand
         created: Angelegt
-        earliest: Frühestens
         attempts: Versuche
         findings: Befunde
     deferred: 'zurückgestellt bis %moment%'
@@ -3819,11 +3870,6 @@ notification:
     plan_now: Jetzt planen
     planned: '%count% Nachrichten geplant.'
     chart_state: Nachrichten je Zustand
-    chart_days: Nachrichten je Tag
-    over_time: Verlauf
-    over_time_text: >-
-        Wie viele Nachrichten an welchem Tag entstanden. Ein Ausschlag nach oben ist ein
-        Hinweis darauf, dass eine Regel zu weit gefasst ist.
 
     state:
         pending: offen
@@ -3971,7 +4017,7 @@ weekday:
     7: Sonntag
 
 # Automationen. Hier greift die Anwendung ohne Rückfrage in eine bewohnte Wohnung ein —
-# deshalb sind alle vier Sicherungen aus Punkt 68 Sicherungen und keine Bequemlichkeiten:
+# deshalb sind alle vier Vorkehrungen Pflicht und keine Bequemlichkeit:
 # abschaltbar, nachvollziehbar, protokolliert, vorher erprobbar.
 automation:
     title: Automationen
@@ -3991,7 +4037,6 @@ automation:
             Ohne Automation greift die Anwendung nur ein, wenn Sie es sagen. Legen Sie eine
             an — und lassen Sie sie zuerst im Probelauf laufen.
     column:
-        name: Automation
         trigger: Auslöser
         conditions: Bedingungen
         actions: Aktionen
@@ -4043,7 +4088,7 @@ automation:
             group: Steueraktion
         show_group: Zur Steueraktion
 
-    # Die neun Auslöser aus Punkt 68. Der Kalender fehlt mit Absicht.
+    # Die Auslöser. Der Kalender fehlt mit Absicht.
     trigger:
         time: Zu einer Uhrzeit
         temperature_above: Raum wärmer als
@@ -4568,6 +4613,7 @@ export:
 
 # Sicherung, Wiederherstellung und vollständige Löschung.
 backup:
+    migrate_needed: 'Das Archiv ist älter als die Anwendung. Bitte jetzt auf dem Server „doctrine:migrations:migrate“ ausführen.'
     title: Sicherung
     lead: >-
         Der ganze Bestand als Archiv — und der Weg zurück, geprüft und mit Vorschau.
@@ -4625,7 +4671,7 @@ backup:
     purged: Alle Fachdaten sind gelöscht.
     purge_warning: >-
         Damit verschwinden alle Objekte, Räume, Geräte, Messwerte, Abrechnungen und
-        Auswertungen. Konten und Änderungsprotokoll bleiben, damit Sie sich weiter anmelden
+        Auswertungen, auch die abgelegten Belege und fertigen Ausgabedateien. Konten und Änderungsprotokoll bleiben, damit Sie sich weiter anmelden
         können und der Eintrag über diese Löschung nachlesbar bleibt. Es gibt keinen Weg
         zurück außer über eine Sicherung.
     purge_rows: Betroffene Zeilen
@@ -4680,6 +4726,9 @@ console:
         done: 'Der geheime Teil steht in %file%. Diese Datei gehört auf einen anderen Rechner.'
         public_part: 'Der öffentliche Teil gehört in die Umgebung der Anwendung:'
     billing_import:
+        file: Datei
+        found: Erkannt
+        missing: Fehlend
         no_file: Diese Datei gibt es nicht.
         no_unit: Diese Einheit gibt es nicht.
         dry_run: 'Probelauf: Es wird gelesen wie sonst, aber nichts geschrieben.'
@@ -4700,6 +4749,8 @@ console:
         none: Es gibt keinen Demo-Bestand.
         done: 'Demo-Bestand entfernt: %count% Zeilen.'
     devices_discover:
+        'yes': ja
+        'no': nein
         no_connection: Diese Verbindung gibt es nicht.
         nothing: Die Anlage meldet kein Gerät.
         column:
@@ -4754,6 +4805,7 @@ console:
         name_wrong: Der Name stimmt nicht. Es wurde nichts gelöscht.
         done: '%rows% Zeilen in %tables% Tabellen gelöscht.'
     restore:
+        migrate: 'Das Archiv ist älter als die Anwendung. Bitte jetzt „doctrine:migrations:migrate“ ausführen.'
         no_file: Diese Datei gibt es nicht.
         refused: 'Diese Sicherung lässt sich nicht einspielen (%reason%).'
         confirm: Alles Vorhandene überschreiben?
@@ -4770,6 +4822,7 @@ console:
             now: jetzt
             after: danach
     secrets_rekey:
+        ask: 'Bisheriges APP_SECRET (Eingabe bleibt unsichtbar)'
         no_secret: Ohne das bisherige Geheimnis lässt sich nichts lesen.
         same_secret: Das eingegebene Geheimnis ist das aktuelle. Es gibt nichts umzuschlüsseln.
         partly: '%converted% Geheimnisse umgeschlüsselt, %unreadable% nicht lesbar. Ein Konto kommt über „app:user:2fa:disable" wieder herein; Kennwörter und Geheimnisse von Verbindungen, Versandwegen und Ereigniszielen werden in den Einstellungen neu eingetragen.'
@@ -4785,6 +4838,8 @@ console:
         unknown_role: 'Unbekannte Rolle „%role%". Möglich sind: %roles%.'
         unknown_account: 'Kein Konto zu „%email%".'
     user_create:
+        ask: 'Kennwort (Eingabe bleibt unsichtbar)'
+        bad_name: 'Der Anzeigename braucht 1 bis %count% Zeichen.'
         bad_email: '„%email%" ist keine gültige E-Mail-Adresse.'
         exists: 'Für „%email%" gibt es bereits ein Konto.'
         password_short: 'Das Kennwort braucht mindestens %count% Zeichen.'
@@ -4795,6 +4850,8 @@ console:
         released: 'Konto „%email%" ist wieder freigegeben.'
         locked: 'Konto „%email%" ist gesperrt.'
     user_password:
+        ask: 'Neues Kennwort (Eingabe bleibt unsichtbar)'
+        repeat: Neues Kennwort wiederholen
         mismatch: Die beiden Eingaben stimmen nicht überein. Das Kennwort bleibt unverändert.
         done: 'Das Kennwort von „%email%" ist neu gesetzt. Bestehende Sitzungen des Kontos enden beim nächsten Aufruf.'
         still_locked: 'Das Konto „%email%" bleibt gesperrt. Freigeben mit „app:user:disable %email% --enable".'

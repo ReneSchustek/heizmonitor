@@ -36,7 +36,8 @@ use Symfony\Component\Lock\LockFactory;
  * Prozess darf ein Gerät nicht dauerhaft blockieren.
  *
  * Ein zweimal zugestellter Auftrag führt genau einmal aus. Der Befehl wird nur
- * ausgeführt, solange er noch wartet.
+ * ausgeführt, solange er noch wartet. Steht er auf „läuft“, ohne dass jemand die Sperre
+ * hält, ist ein Lauf abgebrochen; dann gilt er als gescheitert und wird nicht nachgeholt.
  */
 #[WithMonologChannel('control')]
 final readonly class ControlExecutor
@@ -65,29 +66,37 @@ final readonly class ControlExecutor
     ) {
     }
 
-    public function execute(ControlCommand $command): void
+    /**
+     * @return bool `false`, wenn das Gerät gerade belegt ist und der Auftrag wiederkommen muss
+     */
+    public function execute(ControlCommand $command): bool
     {
-        if (!$command->isPending()) {
+        if ($command->isFinished()) {
             // Zweimal zugestellt: Der Befehl ist schon durch. Ein zweites Setzen wäre ein
             // zweiter Eingriff in die Wohnung.
-            return;
+            return true;
         }
 
         $device = $command->getDevice();
         $lock = $this->locks->createLock(\sprintf('control-device-%d', (int) $device->getId()), self::LOCK_SECONDS);
 
         if (!$lock->acquire()) {
-            // Ein anderer Auftrag arbeitet gerade an diesem Gerät. Der Befehl bleibt
-            // wartend; die Warteschlange stellt ihn erneut zu.
-            return;
+            // Ein anderer Auftrag arbeitet gerade an diesem Gerät. Der Befehl bleibt wartend.
+            return false;
         }
 
         try {
-            $this->run($command, $device);
+            if ($command->isPending()) {
+                $this->run($command, $device);
+            } else {
+                $this->fail($command, 'control.problem.interrupted');
+            }
         } finally {
             $lock->release();
             $this->groups->close($command->getGroup());
         }
+
+        return true;
     }
 
     private function run(ControlCommand $command, SmartHomeDevice $device): void

@@ -7,6 +7,7 @@ namespace App\Tests\Unit\Integration\Fritz;
 use App\Enum\Capability;
 use App\Integration\Fritz\FritzAhaClient;
 use App\Integration\Fritz\FritzCapabilities;
+use App\Integration\Fritz\FritzHolidayCalendar;
 use App\Integration\Fritz\FritzRestClient;
 use App\Integration\Fritz\FritzSessionManager;
 use App\Integration\Fritz\FritzSmartHomeProvider;
@@ -285,7 +286,7 @@ final class FritzHolidayTest extends TestCase
         $sessions = new FritzSessionManager($client, new MockClock());
         $provider = new FritzSmartHomeProvider(
             new FritzAhaClient($client, $sessions),
-            new FritzRestClient($client, $sessions),
+            new FritzHolidayCalendar(new FritzRestClient($client, $sessions), new MockClock()),
             new FritzCapabilities(),
             new MockClock(),
             10,

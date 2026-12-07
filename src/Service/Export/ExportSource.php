@@ -193,7 +193,7 @@ final readonly class ExportSource
     private function measurements(ExportRequest $request, array &$parameters, array &$where): string
     {
         $this->between($request, $parameters, $where, 'm.measured_at');
-        $this->restrict($parameters, $where, 'd.room_id', $request->room);
+        $this->restrict($parameters, $where, 'a.room_id', $request->room);
         $this->restrict($parameters, $where, 'd.id', $request->device);
 
         return 'SELECT m.id, m.measured_at AS "measuredAt", d.name AS device, r.name AS room,
@@ -201,7 +201,8 @@ final readonly class ExportSource
                 FROM app_measurement m
                 JOIN app_smart_home_device d ON d.id = m.device_id
                 JOIN app_smart_home_connection c ON c.id = d.connection_id
-                LEFT JOIN app_room r ON r.id = d.room_id
+                '.$this->roomAt('m.measured_at').'
+                LEFT JOIN app_room r ON r.id = a.room_id
                 WHERE c.property_id = :property';
     }
 
@@ -257,7 +258,7 @@ final readonly class ExportSource
     private function controlHistory(ExportRequest $request, array &$parameters, array &$where): string
     {
         $this->between($request, $parameters, $where, 'g.created_at');
-        $this->restrict($parameters, $where, 'd.room_id', $request->room);
+        $this->restrict($parameters, $where, 'a.room_id', $request->room);
         $this->restrict($parameters, $where, 'd.id', $request->device);
 
         return 'SELECT k.id, g.created_at AS "createdAt", g.operation, g.reason, g.state,
@@ -266,6 +267,7 @@ final readonly class ExportSource
                 FROM app_control_group g
                 JOIN app_control_command k ON k.group_id = g.id
                 JOIN app_smart_home_device d ON d.id = k.device_id
+                '.$this->roomAt('g.created_at').'
                 WHERE g.property_id = :property';
     }
 
@@ -326,6 +328,18 @@ final readonly class ExportSource
                 LEFT JOIN app_room r ON r.id = a.room_id
                 LEFT JOIN app_smart_home_device d ON d.id = a.device_id
                 WHERE a.property_id = :property';
+    }
+
+    /**
+     * Die Zuordnung, die zum Zeitpunkt der Zeile galt. Ein Umzug verschiebt nichts rückwirkend.
+     */
+    private function roomAt(string $moment): string
+    {
+        return \sprintf(
+            'LEFT JOIN app_device_room_assignment a ON a.device_id = d.id
+                    AND a.valid_from <= %1$s AND (a.valid_until IS NULL OR a.valid_until > %1$s)',
+            $moment,
+        );
     }
 
     /**

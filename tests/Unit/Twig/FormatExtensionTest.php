@@ -73,7 +73,7 @@ final class FormatExtensionTest extends TestCase
         );
 
         self::assertSame(
-            ['temperature', 'decimal', 'local_date', 'local_datetime', 'remaining', 'money', 'quantity', 'area'],
+            ['temperature', 'decimal', 'local_date', 'local_datetime', 'remaining', 'money', 'quantity', 'area', 'observation_values'],
             $names,
         );
     }

@@ -57,7 +57,7 @@
 
                 <dt>{{ 'weather.degree_days'|trans }}</dt>
                 <dd>
-                    {{ 'weather.degree_days_value'|trans({'%value%': recent.degreeDays|number_format(1, ',', '.')}) }}
+                    {{ 'weather.degree_days_value'|trans({'%value%': recent.degreeDays|decimal(1)}) }}
                     <span class="hint">{{ 'weather.method'|trans({
                         '%limit%': recent.heatingLimit|temperature,
                         '%reference%': recent.reference|temperature,
@@ -98,7 +98,7 @@
 
                 <dt>{{ 'weather.coverage'|trans }}</dt>
                 <dd>
-                    {{ 'divergence.percent'|trans({'%value%': recent.coverage|number_format(1, ',', '.')}) }}
+                    {{ 'divergence.percent'|trans({'%value%': recent.coverage|decimal(1)}) }}
                     <span class="hint">{{ 'weather.stored'|trans({'%count%': stored}) }}</span>
                 </dd>
 

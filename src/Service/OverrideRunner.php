@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Service;
 
+use App\Entity\ControlCommand;
 use App\Entity\ControlCommandGroup;
 use App\Entity\OverrideDevice;
 use App\Entity\SmartHomeDevice;
@@ -104,6 +105,16 @@ final readonly class OverrideRunner
      */
     public function start(TemporaryOverride $override, \DateTimeImmutable $now): bool
     {
+        // Ein verpasster Zeitraum wird nicht nachgeholt: Die Absenkung gälte für Tage, die
+        // schon vorbei sind, und ein gescheiterter Rückweg ließe die Wohnung kalt.
+        if ($override->getEndsAt() <= $now) {
+            $override->note('override.notice.missed');
+            $override->cancelled();
+            $this->overrides->save($override);
+
+            return false;
+        }
+
         $devices = $this->devicesOf($override);
         $plan = $this->preview($override, $devices);
         $changes = $this->confirmed($plan);
@@ -155,6 +166,12 @@ final readonly class OverrideRunner
             $this->overrides->save($override);
 
             return true;
+        }
+
+        // Solange die Befehle des Beginns unterwegs sind, ist kein Vorzustand gelesen. Jetzt
+        // abzuschließen ließe die Wohnung auf dem abweichenden Wert; der nächste Lauf holt es nach.
+        if ($applied->getCommands()->exists(static fn (int $key, ControlCommand $command): bool => !$command->isFinished())) {
+            return false;
         }
 
         $this->rememberPreviousStates($override, $applied);

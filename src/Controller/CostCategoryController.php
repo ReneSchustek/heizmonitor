@@ -81,6 +81,13 @@ final class CostCategoryController extends AbstractController
         }
 
         $category = $suggestions->toCostCategory($suggestion, $property);
+        $existing = $this->categories->findOneBy(['property' => $property, 'name' => $category->getName()]);
+
+        // Ein zweiter Klick auf denselben Vorschlag führt zur vorhandenen Kostenart.
+        if (null !== $existing) {
+            return $this->redirectToRoute('cost_category_edit', ['id' => $existing->getId()]);
+        }
+
         $this->categories->save($category);
         $this->addFlash('success', 'billing.category.created');
 

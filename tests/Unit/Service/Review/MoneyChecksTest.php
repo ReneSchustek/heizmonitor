@@ -111,6 +111,17 @@ final class MoneyChecksTest extends TestCase
         self::assertSame('70', $finding->params['%share%']);
     }
 
+    public function testTheConsumptionShareMayBeNamedSecond(): void
+    {
+        $fields = $this->soundFields();
+        $fields[BillingField::DistributionKey->value] = '40 % nach Wohnfläche, 60 % nach Verbrauch';
+
+        $finding = (new DistributionKeyCheck())->check($this->reviewInput($fields))[0];
+
+        self::assertSame('60', $finding->params['%share%']);
+        self::assertSame(FindingSeverity::Normal, $finding->severity);
+    }
+
     public function testAKeyThatDoesNotAddUpToAHundredIsNotRead(): void
     {
         // „70/40" ist kein Schlüssel. Ihn zu deuten hieße, eine Zahl zu erfinden.

@@ -573,24 +573,3 @@ parameters:
             default: '10'
             group: operations
             scope: global
-
-        # Die Schwellen der drei Selbstprüfungen. Sie stehen nur der Vollständigkeit halber
-        # hier: Ob die Anwendung stillsteht, entscheidet die Betriebsprüfung mit ihren
-        # eigenen Schwellen — hier wäre eine zweite Stellschraube für dieselbe Frage.
-        anomaly.collection_stalled:
-            type: decimal
-            default: '0.0'
-            group: anomaly
-            scope: global
-
-        anomaly.aggregation_overdue:
-            type: decimal
-            default: '0.0'
-            group: anomaly
-            scope: global
-
-        anomaly.queue_growing:
-            type: decimal
-            default: '0.0'
-            group: anomaly
-            scope: global

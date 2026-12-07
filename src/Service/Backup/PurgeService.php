@@ -7,6 +7,7 @@ namespace App\Service\Backup;
 use Doctrine\DBAL\Connection;
 use Monolog\Attribute\WithMonologChannel;
 use Psr\Log\LoggerInterface;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
 /**
  * Löscht alle Fachdaten — bis auf das, was den Weg zurück offenhält.
@@ -38,6 +39,10 @@ final readonly class PurgeService
         private Connection $database,
         private DatabaseDump $dump,
         private LoggerInterface $logger,
+        #[Autowire('%app.billing_document.directory%')]
+        private string $documents,
+        #[Autowire('%app.export.directory%')]
+        private string $exports,
     ) {
     }
 
@@ -78,12 +83,31 @@ final readonly class PurgeService
         $quoted = implode(', ', array_map(DatabaseDump::quote(...), $tables));
         $this->database->executeStatement('TRUNCATE TABLE '.$quoted.' RESTART IDENTITY CASCADE');
 
-        $this->logger->warning('Alle Fachdaten gelöscht: {tables} Tabellen, {rows} Zeilen.', [
+        $files = $this->removeFiles($this->documents) + $this->removeFiles($this->exports);
+
+        $this->logger->warning('Alle Fachdaten gelöscht: {tables} Tabellen, {rows} Zeilen, {files} Dateien.', [
             'tables' => \count($tables),
             'rows' => array_sum($before),
+            'files' => $files,
         ]);
 
         return $before;
+    }
+
+    /**
+     * Die archivierten Abrechnungen und fertigen Ausgaben. Ohne ihre Zeilen wären sie nicht
+     * mehr erreichbar und lägen mit allen Angaben weiter auf der Platte.
+     */
+    private function removeFiles(string $directory): int
+    {
+        $found = glob($directory.'/*');
+        $files = false === $found ? [] : array_filter($found, 'is_file');
+
+        foreach ($files as $file) {
+            unlink($file);
+        }
+
+        return \count($files);
     }
 
     /**

@@ -37,6 +37,7 @@ trait BuildsForecastInput
         ?string $recordedOn = null,
         array $history = [],
         ?float $degreeDayShare = null,
+        ?float $weatherRatio = null,
     ): ForecastInput {
         return new ForecastInput(
             $this->currentPeriod(),
@@ -45,6 +46,7 @@ trait BuildsForecastInput
             null === $recordedOn ? null : new \DateTimeImmutable($recordedOn),
             $history,
             $degreeDayShare,
+            $weatherRatio,
         );
     }
 

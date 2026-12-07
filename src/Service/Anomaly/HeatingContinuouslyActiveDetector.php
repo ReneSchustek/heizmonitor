@@ -63,7 +63,7 @@ final readonly class HeatingContinuouslyActiveDetector implements AnomalyDetecto
             $running->getStartedAt(),
             [
                 '%room%' => $tile->room->getName(),
-                '%from%' => $running->getStartedAt()->format('H:i'),
+                '%from%' => $running->getStartedAt()->setTimezone(new \DateTimeZone($tile->room->getProperty()->getTimezone()))->format('H:i'),
                 '%hours%' => (string) (int) ($minutes / 60),
                 '%rest%' => (string) (int) round(fmod($minutes, 60)),
                 '%threshold%' => (string) (int) round($threshold / 60),

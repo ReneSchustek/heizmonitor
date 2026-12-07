@@ -78,6 +78,14 @@ final readonly class RestoreService
     }
 
     /**
+     * Ob nach dem Einspielen noch Wanderungen laufen müssen, weil das Archiv älter ist.
+     */
+    public function needsMigration(BackupManifest $manifest): bool
+    {
+        return [] !== array_diff($this->availableMigrations(), $manifest->migrations);
+    }
+
+    /**
      * Spielt die Sicherung ein. Gibt zurück, was danach in den Tabellen steht.
      *
      * @return array<string, int>
@@ -113,10 +121,15 @@ final readonly class RestoreService
     }
 
     /**
-     * Spielt Abzug und Dokumente ein.
+     * Spielt Dokumente und Abzug ein.
+     *
+     * Die Dokumente zuerst: Sie ergänzen nur Fehlendes. Scheitert ihr Zurücklegen, ist die
+     * Datenbank noch unberührt.
      */
     private function apply(\ZipArchive $archive): void
     {
+        $this->unpackDocuments($archive);
+
         $dump = tempnam(sys_get_temp_dir(), 'heizmonitor-');
 
         if (false === $dump) {
@@ -124,13 +137,13 @@ final readonly class RestoreService
         }
 
         try {
-            file_put_contents($dump, (string) $archive->getFromName(BackupService::DUMP));
-            $this->dump->read($dump);
+            $this->extract($archive, BackupService::DUMP, $dump);
+            // Auch Tabellen, die das Archiv noch nicht kennt, müssen weichen: Sonst
+            // scheiterte die nachfolgende Wanderung an einer, die schon da ist.
+            $this->dump->read($dump, $this->dump->tables());
         } finally {
             unlink($dump);
         }
-
-        $this->unpackDocuments($archive);
     }
 
     /**
@@ -155,8 +168,29 @@ final readonly class RestoreService
             $target = $this->documents.'/'.basename($name);
 
             if (!is_file($target)) {
-                file_put_contents($target, (string) $archive->getFromIndex($index));
+                $this->extract($archive, $name, $target);
             }
+        }
+    }
+
+    /**
+     * Schreibt einen Eintrag im Strom auf die Platte. Ein Abzug mit Millionen Messwerten passt
+     * nicht in den Arbeitsspeicher.
+     */
+    private function extract(\ZipArchive $archive, string $name, string $target): void
+    {
+        $source = $archive->getStream($name);
+        $sink = false === $source ? false : fopen($target, 'wb');
+
+        if (false === $source || false === $sink) {
+            throw new \RuntimeException('restore.refused.unreadable');
+        }
+
+        try {
+            stream_copy_to_stream($source, $sink);
+        } finally {
+            fclose($source);
+            fclose($sink);
         }
     }
 
@@ -183,7 +217,7 @@ final readonly class RestoreService
      */
     private function refusalFor(\ZipArchive $archive, BackupManifest $manifest): ?string
     {
-        if (false === $archive->getFromName(BackupService::DUMP)) {
+        if (false === $archive->locateName(BackupService::DUMP)) {
             return 'restore.refused.no_dump';
         }
 
@@ -200,14 +234,33 @@ final readonly class RestoreService
     private function checksumsMatch(\ZipArchive $archive, BackupManifest $manifest): bool
     {
         foreach ($manifest->checksums as $name => $expected) {
-            $content = $archive->getFromName($name);
+            $actual = $this->checksumOf($archive, $name);
 
-            if (false === $content || !hash_equals($expected, hash('sha256', $content))) {
+            if (null === $actual || !hash_equals($expected, $actual)) {
                 return false;
             }
         }
 
         return true;
+    }
+
+    private function checksumOf(\ZipArchive $archive, string $name): ?string
+    {
+        $stream = $archive->getStream($name);
+
+        if (false === $stream) {
+            return null;
+        }
+
+        $context = hash_init('sha256');
+
+        try {
+            hash_update_stream($context, $stream);
+        } finally {
+            fclose($stream);
+        }
+
+        return hash_final($context);
     }
 
     /**

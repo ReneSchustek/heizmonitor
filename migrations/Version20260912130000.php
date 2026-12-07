@@ -60,6 +60,8 @@ final class Version20260912130000 extends AbstractMigration
             SELECT p.stored_name FROM app_billing_document_page p
             WHERE p.document_id = d.id ORDER BY p.position LIMIT 1
         )');
+        $this->addSql('ALTER TABLE app_billing_document ALTER stored_name SET NOT NULL');
+        $this->addSql('CREATE UNIQUE INDEX UNIQ_548B022B1185AF6A ON app_billing_document (stored_name)');
         $this->addSql('DROP TABLE app_billing_document_page');
         $this->addSql('ALTER TABLE app_billing_document_value DROP origin');
     }

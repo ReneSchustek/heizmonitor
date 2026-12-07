@@ -31,7 +31,7 @@
                         <tr>
                             <td>{{ score.label|trans }}</td>
                             <td>{{ score.checkpoint.label|trans }}</td>
-                            <td>{{ 'divergence.percent'|trans({'%value%': score.averageDeviation|number_format(1, ',', '.')}) }}</td>
+                            <td>{{ 'divergence.percent'|trans({'%value%': score.averageDeviation|decimal(1)}) }}</td>
                             <td>{{ score.checks }}</td>
                         </tr>
                     {% endfor %}

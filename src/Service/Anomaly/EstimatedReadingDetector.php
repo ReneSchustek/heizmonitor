@@ -27,27 +27,23 @@ final readonly class EstimatedReadingDetector implements AnomalyDetector
 
     public function detect(AnomalyInput $input): array
     {
-        $billing = $input->billing;
-
-        if (null === $billing) {
-            return [];
-        }
-
         $found = [];
 
-        foreach ($billing->estimated as $roomId => $estimated) {
-            $room = $input->roomOf($roomId);
+        foreach ($input->billings as $billing) {
+            foreach ($billing->estimated as $roomId => $estimated) {
+                $room = $input->roomOf($roomId);
 
-            if (!$estimated || !$room instanceof Room || !$input->policy->allows($this->kind(), $room)) {
-                continue;
+                if (!$estimated || !$room instanceof Room || !$input->policy->allows($this->kind(), $room)) {
+                    continue;
+                }
+
+                $found[] = new AnomalyObservation(
+                    $this->kind(),
+                    $billing->period->getStartsOn(),
+                    ['%room%' => $room->getName(), '%period%' => $billing->period->getName()],
+                    $room,
+                );
             }
-
-            $found[] = new AnomalyObservation(
-                $this->kind(),
-                $billing->period->getStartsOn(),
-                ['%room%' => $room->getName(), '%period%' => $billing->period->getName()],
-                $room,
-            );
         }
 
         return $found;

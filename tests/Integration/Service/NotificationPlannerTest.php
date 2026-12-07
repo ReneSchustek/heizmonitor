@@ -117,6 +117,25 @@ final class NotificationPlannerTest extends KernelTestCase
         $found = $this->queue()[0];
         self::assertSame(2, $found->getFindings());
         self::assertStringContainsString('Küche', $found->getBody());
+
+        // Der nächste Lauf nimmt keinen der beiden ein zweites Mal auf.
+        self::assertSame(0, $this->planner()->plan($this->property));
+        self::assertSame(2, $this->queue()[0]->getFindings());
+    }
+
+    public function testTheQuietPeriodFollowsTheClockOfTheProperty(): void
+    {
+        $this->prepare();
+        $rule = $this->rule();
+        $hour = (int) $this->now()->setTimezone(new \DateTimeZone($this->property->getTimezone()))->format('G');
+        $rule->setQuietFromHour($hour);
+        $rule->setQuietUntilHour(($hour + 1) % 24);
+        $this->rules()->save($rule);
+        $this->anomaly(FindingSeverity::Remarkable);
+
+        $this->planner()->plan($this->property);
+
+        self::assertFalse($this->queue()[0]->isDue($this->now()));
     }
 
     public function testACriticalFindingIsNeverBundled(): void
@@ -138,7 +157,7 @@ final class NotificationPlannerTest extends KernelTestCase
         $rule = $this->rule();
         // Eine Ruhezeit, die zur laufenden Stunde beginnt und drei Stunden dauert: Der
         // Versand landet an ihrem Ende, egal wann die Prüfung läuft.
-        $now = (int) $this->now()->format('G');
+        $now = $this->localHour();
         $rule->setQuietFromHour($now);
         $rule->setQuietUntilHour(($now + 3) % 24);
         $this->rules()->save($rule);
@@ -155,7 +174,7 @@ final class NotificationPlannerTest extends KernelTestCase
     {
         $this->prepare();
         $rule = $this->rule();
-        $now = (int) $this->now()->format('G');
+        $now = $this->localHour();
         $rule->setQuietFromHour($now);
         $rule->setQuietUntilHour(($now + 3) % 24);
         $this->rules()->save($rule);
@@ -264,7 +283,7 @@ final class NotificationPlannerTest extends KernelTestCase
         $this->prepare();
         $rule = $this->rule();
         // Eine Ruhezeit, die gerade nicht gilt: Sie darf nichts verschieben.
-        $now = (int) $this->now()->format('G');
+        $now = $this->localHour();
         $rule->setQuietFromHour(($now + 2) % 24);
         $rule->setQuietUntilHour(($now + 4) % 24);
         $this->rules()->save($rule);
@@ -321,6 +340,14 @@ final class NotificationPlannerTest extends KernelTestCase
         return $this->notifications()->findForProperty($this->property, null);
     }
 
+    /**
+     * Die laufende Stunde am Ort des Objekts — Ruhezeiten sind Ortszeit.
+     */
+    private function localHour(): int
+    {
+        return (int) $this->now()->setTimezone(new \DateTimeZone($this->property->getTimezone()))->format('G');
+    }
+
     private function now(): \DateTimeImmutable
     {
         return $this->service(ClockInterface::class)->now();
@@ -344,23 +371,5 @@ final class NotificationPlannerTest extends KernelTestCase
     private function channels(): NotificationChannelRepository
     {
         return $this->service(NotificationChannelRepository::class);
-    }
-
-    /**
-     * @template T of object
-     *
-     * @param class-string<T> $id
-     *
-     * @return T
-     */
-    private function service(string $id): object
-    {
-        $service = static::getContainer()->get($id);
-
-        if (!$service instanceof $id) {
-            throw new \LogicException(\sprintf('Dienst "%s" fehlt im Testcontainer.', $id));
-        }
-
-        return $service;
     }
 }

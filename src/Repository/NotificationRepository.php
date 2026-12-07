@@ -104,10 +104,11 @@ class NotificationRepository extends ServiceEntityRepository
         $count = (int) $this->createQueryBuilder('n')
             ->select('COUNT(n.id)')
             ->andWhere('n.channel = :channel')
-            ->andWhere('n.fingerprint = :fingerprint')
+            ->andWhere('(n.fingerprint = :fingerprint OR n.absorbed LIKE :absorbed)')
             ->andWhere('n.createdAt >= :since')
             ->setParameter('channel', $channel)
             ->setParameter('fingerprint', $fingerprint)
+            ->setParameter('absorbed', '%'.$fingerprint.'%')
             ->setParameter('since', $since, Types::DATETIMETZ_IMMUTABLE)
             ->getQuery()
             ->getSingleScalarResult();

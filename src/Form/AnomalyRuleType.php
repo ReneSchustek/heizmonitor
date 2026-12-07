@@ -99,7 +99,7 @@ final class AnomalyRuleType extends AbstractType
                 'label' => 'anomaly.rule.severity',
                 'help' => 'anomaly.rule.severity_help',
                 'class' => FindingSeverity::class,
-                'choice_label' => static fn (FindingSeverity $severity): string => $severity->label(),
+                'choice_label' => static fn (FindingSeverity $severity): string => $severity->anomalyLabel(),
                 'choice_translation_domain' => 'messages',
                 'required' => false,
                 'placeholder' => 'anomaly.rule.default_severity',

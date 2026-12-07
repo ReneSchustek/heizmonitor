@@ -116,6 +116,35 @@ final class AutomationTest extends TestCase
         self::assertCount(1, $automation->getActions());
     }
 
+    public function testAnAddedActionStaysBehindTheRestAfterARemoval(): void
+    {
+        $automation = $this->automation(AutomationTriggerKind::Absence);
+        $first = $this->automationAction(AutomationActionKind::ApplyProfile);
+        $second = $this->automationAction(AutomationActionKind::SetTarget);
+        $automation->addAction($first);
+        $automation->addAction($second);
+        $automation->removeAction($first);
+
+        $third = $this->automationAction(AutomationActionKind::Notify);
+        $automation->addAction($third);
+
+        self::assertGreaterThan($second->getPosition(), $third->getPosition());
+    }
+
+    public function testAChangedTriggerIsEvaluatedAnew(): void
+    {
+        $automation = $this->automation(AutomationTriggerKind::Time);
+        $automation->holdTrigger();
+        $automation->setTrigger(AutomationTriggerKind::Sunset);
+
+        self::assertFalse($automation->isTriggerHeld());
+
+        $automation->holdTrigger();
+        $automation->setWeekdays([1]);
+
+        self::assertFalse($automation->isTriggerHeld());
+    }
+
     public function testAConditionCarriesItsOwnFields(): void
     {
         $automation = $this->automation(AutomationTriggerKind::Absence);

@@ -52,7 +52,7 @@ final class WeatherController extends AbstractController
             return $this->render('structure/no_property.html.twig', ['heading' => 'weather.title']);
         }
 
-        $today = $clock->now()->setTime(0, 0);
+        $today = $clock->now()->setTimezone(new \DateTimeZone($property->getTimezone()))->setTime(0, 0);
 
         return $this->render('weather/index.html.twig', [
             'property' => $property,

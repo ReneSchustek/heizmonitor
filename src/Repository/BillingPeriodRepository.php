@@ -52,7 +52,14 @@ class BillingPeriodRepository extends ServiceEntityRepository
 
     public function hasAnyFor(Property $property): bool
     {
-        return [] !== $this->findForProperty($property);
+        return null !== $this->createQueryBuilder('p')
+            ->select('p.id')
+            ->join('p.unit', 'u')
+            ->andWhere('u.property = :property')
+            ->setParameter('property', $property)
+            ->setMaxResults(1)
+            ->getQuery()
+            ->getOneOrNullResult();
     }
 
     /**

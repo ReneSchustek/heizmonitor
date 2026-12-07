@@ -50,13 +50,24 @@ when@test:
 when@prod:
     monolog:
         handlers:
+            # Ohne die Protokollzeilen des HTTP-Clients: In seinen Adressen stehen
+            # Sitzungskennungen, die Koordinaten der Wohnung und Benachrichtigungsthemen.
             main:
                 type: fingers_crossed
                 action_level: error
                 handler: nested
                 excluded_http_codes: [404, 405]
-                channels: ['!deprecation', '!polling', '!control']
+                channels: ['!deprecation', '!http_client', '!polling', '!control', '!app', '!backup', '!demo', '!export', '!notification']
                 buffer_size: 50
+            # Die Meldungen der Anwendung selbst, auch ohne Fehler: Eine fehlgeschlagene
+            # Anmeldung bliebe sonst im Puffer des Haupthandlers und würde verworfen.
+            app:
+                type: rotating_file
+                path: '%kernel.logs_dir%/app.log'
+                max_files: 30
+                level: info
+                channels: [app, backup, demo, export, notification]
+                formatter: monolog.formatter.json
             nested:
                 type: rotating_file
                 path: '%kernel.logs_dir%/%kernel.environment%.log'

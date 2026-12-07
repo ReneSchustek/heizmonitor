@@ -87,6 +87,24 @@ final class BackupServiceTest extends KernelTestCase
         self::assertNull($this->backups()->pathOf($name));
     }
 
+    public function testTheListIsOrderedByTimeAndNotByScope(): void
+    {
+        self::bootKernel();
+        $directory = $this->directory('app.backup.directory');
+        $this->backups()->create(BackupScope::WithoutMeasurements);
+        $older = $directory.'/sicherung-voll-2000-01-01-000000.zip';
+        $newer = $directory.'/sicherung-ohne-messwerte-2099-01-01-000000.zip';
+        touch($older);
+        touch($newer);
+
+        $listed = $this->backups()->existing();
+        unlink($older);
+        unlink($newer);
+
+        self::assertSame(basename($newer), $listed[0]);
+        self::assertSame(basename($older), $listed[\count($listed) - 1]);
+    }
+
     public function testAFileThatIsNotThereIsNoFailure(): void
     {
         self::bootKernel();
@@ -193,6 +211,31 @@ final class BackupServiceTest extends KernelTestCase
         self::assertSame(0, $this->purge()->preview()['app_room'] ?? -1);
     }
 
+    public function testThePurgeAlsoRemovesTheArchivedDocuments(): void
+    {
+        self::bootKernel();
+        $this->createProperty('Haus');
+        $directory = $this->directory('app.billing_document.directory');
+
+        if (!is_dir($directory)) {
+            mkdir($directory, 0o770, true);
+        }
+
+        file_put_contents($directory.'/abrechnung.pdf', '%PDF-1.4');
+
+        $this->purge()->purge();
+
+        self::assertFileDoesNotExist($directory.'/abrechnung.pdf');
+    }
+
+    private function directory(string $parameter): string
+    {
+        $directory = static::getContainer()->getParameter($parameter);
+        self::assertIsString($directory);
+
+        return $directory;
+    }
+
     /**
      * @param callable(array<string, mixed>): array<string, mixed> $change
      */
@@ -238,23 +281,5 @@ final class BackupServiceTest extends KernelTestCase
     private function purge(): PurgeService
     {
         return $this->service(PurgeService::class);
-    }
-
-    /**
-     * @template T of object
-     *
-     * @param class-string<T> $id
-     *
-     * @return T
-     */
-    private function service(string $id): object
-    {
-        $service = static::getContainer()->get($id);
-
-        if (!$service instanceof $id) {
-            throw new \LogicException(\sprintf('Dienst "%s" fehlt im Testcontainer.', $id));
-        }
-
-        return $service;
     }
 }

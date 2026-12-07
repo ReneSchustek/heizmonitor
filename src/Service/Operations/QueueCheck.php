@@ -99,7 +99,7 @@ final readonly class QueueCheck implements OperationCheck
      * Wie alt die älteste unbearbeitete Nachricht ist — die Zahl, an der ein Stillstand
      * zuerst sichtbar wird.
      */
-    private function oldest(): string
+    private function oldest(): \DateTimeImmutable|string
     {
         $found = $this->database->fetchOne(
             'SELECT min(created_at) FROM '.self::TABLE.' WHERE delivered_at IS NULL',
@@ -107,7 +107,7 @@ final readonly class QueueCheck implements OperationCheck
 
         // Die Warteschlange legt ihre Zeiten in UTC ab; ohne Angabe läse PHP sie in der
         // Zeitzone des Servers.
-        return \is_string($found) ? (new \DateTimeImmutable($found, new \DateTimeZone('UTC')))->format('d.m.Y H:i') : '—';
+        return \is_string($found) ? new \DateTimeImmutable($found, new \DateTimeZone('UTC')) : '—';
     }
 
     private function exists(): bool

@@ -26,6 +26,7 @@ final readonly class ForecastInput
      * @param ?\DateTimeImmutable  $recordedOn der Tag, auf den sich dieser Wert bezieht
      * @param list<ConsumptionCell> $history   abgeschlossene Perioden, chronologisch
      * @param ?float               $degreeDayShare Anteil der Heizgradtage bis zum Stichtag
+     * @param ?float               $weatherRatio   Heizgradtage dieser gegen die der letzten gemessenen Periode
      */
     public function __construct(
         public BillingPeriod $period,
@@ -34,6 +35,7 @@ final readonly class ForecastInput
         public ?\DateTimeImmutable $recordedOn = null,
         public array $history = [],
         public ?float $degreeDayShare = null,
+        public ?float $weatherRatio = null,
     ) {
     }
 

@@ -73,6 +73,12 @@ final class CostTrendEntryTest extends TestCase
         self::assertNull($this->entry('1100.00', '0.0004')->pricePerUnit());
     }
 
+    public function testBaseCostsDoNotEnterThePrice(): void
+    {
+        // 1.100,00 € insgesamt, davon 660,00 € nach Verbrauch: Nur sie hängen an den Einheiten.
+        self::assertSame('1.20', $this->entry('1100.00', '550', '660.00')->pricePerUnit()?->amount);
+    }
+
     public function testTheBalanceIsPaymentsMinusCosts(): void
     {
         $entry = new CostTrendEntry(
@@ -80,18 +86,20 @@ final class CostTrendEntryTest extends TestCase
             Money::of('1100.00', 'EUR'),
             new PaymentSum(Money::of('1020.00', 'EUR'), Money::zero('EUR'), Money::zero('EUR'), 12),
             null,
+            Money::zero('EUR'),
         );
 
         self::assertSame('-80.00', $entry->balance()->amount);
     }
 
-    private function entry(string $costs, ?string $units): CostTrendEntry
+    private function entry(string $costs, ?string $units, ?string $consumptionCosts = null): CostTrendEntry
     {
         return new CostTrendEntry(
             $this->period(),
             Money::of($costs, 'EUR'),
             new PaymentSum(Money::zero('EUR'), Money::zero('EUR'), Money::zero('EUR'), 0),
             null === $units ? null : Quantity::of($units),
+            Money::of($consumptionCosts ?? $costs, 'EUR'),
         );
     }
 

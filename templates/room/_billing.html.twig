@@ -15,9 +15,11 @@
 <div class="card">
     {% if not billing.hasDevices %}
         <p class="hint">{{ 'room_detail.billing.no_devices'|trans }}</p>
-        <a class="button button--secondary" href="{{ path('meter_devices') }}">
-            {{ 'room_detail.billing.assign'|trans }}
-        </a>
+        {% if is_granted('ROLE_ADMIN') %}
+            <a class="button button--secondary" href="{{ path('meter_devices') }}">
+                {{ 'room_detail.billing.assign'|trans }}
+            </a>
+        {% endif %}
     {% else %}
         {{ include('meter/_chain.html.twig', {entry: billing.devices, editable: false}) }}
 
@@ -68,7 +70,11 @@
                         {% for cell in billing.consumption.cells|reverse %}
                             <tr>
                                 <td>
-                                    <a href="{{ path('meter_readings', {period: cell.period.id}) }}">{{ cell.period.name }}</a>
+                                    {% if is_granted('ROLE_ADMIN') %}
+                                        <a href="{{ path('meter_readings', {period: cell.period.id}) }}">{{ cell.period.name }}</a>
+                                    {% else %}
+                                        {{ cell.period.name }}
+                                    {% endif %}
                                     <span class="hint">
                                         {{ cell.period.startsOn|local_date }} – {{ cell.period.endsOn|local_date }}
                                         ({{ 'billing.period.days'|trans({'%count%': cell.days}) }})
@@ -93,8 +99,10 @@
                                 </td>
                                 <td>
                                     {{ cell.isMeasured ? cell.devices : '' }}
-                                    {% if cell.deviceChange %}
+                                    {% if cell.deviceChange and is_granted('ROLE_ADMIN') %}
                                         <a class="badge" href="{{ path('meter_changes') }}">{{ 'consumption.device_change'|trans }}</a>
+                                    {% elseif cell.deviceChange %}
+                                        <span class="badge">{{ 'consumption.device_change'|trans }}</span>
                                     {% elseif cell.devices > 1 %}
                                         <span class="hint">{{ 'meter.reading.summed'|trans }}</span>
                                     {% endif %}
@@ -107,9 +115,11 @@
 
             <p class="hint">{{ 'room_detail.billing.not_comparable'|trans }}</p>
 
-            <a class="button button--secondary" href="{{ path('consumption_comparison') }}">
-                {{ 'consumption.title'|trans }}
-            </a>
+            {% if is_granted('ROLE_ADMIN') %}
+                <a class="button button--secondary" href="{{ path('consumption_comparison') }}">
+                    {{ 'consumption.title'|trans }}
+                </a>
+            {% endif %}
         {% endif %}
     {% endif %}
 </div>

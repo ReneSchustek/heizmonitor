@@ -87,10 +87,12 @@ final readonly class ScheduleRunner
         $previous = $schedule->getLastAppliedCelsius();
 
         $last = $due[array_key_last($due)];
-        $schedule->applied($now, $last->celsius);
+        $fresh = $this->isFresh($last, $now);
+        // Ein verworfener Wert wurde nie gesetzt und darf nicht als erwartet gelten.
+        $schedule->applied($now, $fresh ? $last->celsius : null);
         $this->schedules->save($schedule);
 
-        if (!$this->isFresh($last, $now)) {
+        if (!$fresh) {
             $this->logger->info('Umschaltpunkt verworfen: {moment} liegt zu lange zurück.', [
                 'schedule' => $schedule->getName(),
                 'moment' => $last->moment->format('c'),

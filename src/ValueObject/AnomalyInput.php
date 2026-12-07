@@ -27,6 +27,7 @@ final readonly class AnomalyInput
      * @param array<int, ?bool>                    $windowOpen  je Gerät: offen, zu oder unbekannt
      * @param array<int, list<HeatingInterval>>    $intervals   die jüngsten Intervalle je Raum
      * @param array<int, float>                    $meanMinutes das eigene Mittel je Raum in Minuten
+     * @param list<AnomalyBilling>                 $billings    je Einheit die jüngste Abrechnungsperiode
      */
     public function __construct(
         public Property $property,
@@ -36,7 +37,7 @@ final readonly class AnomalyInput
         public array $windowOpen,
         public array $intervals,
         public array $meanMinutes,
-        public ?AnomalyBilling $billing,
+        public array $billings,
         public AnomalyPolicy $policy,
     ) {
     }

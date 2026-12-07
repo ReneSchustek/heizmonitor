@@ -131,13 +131,16 @@ php bin/console app:restore var/backups/sicherung-voll-2026-09-04-120000.zip
 Der Befehl **prüft und zeigt zuerst**: Fassung, Schemastand, Umfang und Alter des Archivs.
 Erst danach fragt er, ob eingespielt werden soll.
 
-Passt der Schemastand des Archivs nicht zum Programmstand, wird nicht eingespielt. Das ist
-kein Schikane: Ein Archiv in ein neueres Schema zu kippen, ergäbe eine Datenbank, die zur
-Anwendung nicht passt — und der Fehler fiele erst Wochen später auf.
+Ein Archiv aus einer **neueren** Fassung wird nicht eingespielt. Ein **älteres** ersetzt den
+gesamten Bestand durch seinen Stand; danach bringt dieser Befehl das Schema nach:
+
+```bash
+php bin/console doctrine:migrations:migrate --no-interaction
+```
 
 ## Fehlersuche
 
-**Der erste Griff ist immer `app:health`.** Er sagt, welcher der neun Bereiche klemmt.
+**Der erste Griff ist immer `app:health`.** Er sagt, welcher Bereich klemmt.
 
 | Befund | Nächster Schritt |
 |--------|------------------|
@@ -147,7 +150,10 @@ Anwendung nicht passt — und der Fehler fiele erst Wochen später auf.
 | Verdichtung überfällig | `php bin/console app:aggregate --from=<tag>` für die fehlenden Tage |
 | Platte knapp | `php bin/console app:measurements:prune --dry-run` nennt, was abgelaufen ist |
 
-Die Protokolle liegen unter `var/log/`; Abfrage und Steuerung schreiben in eigene Dateien.
+Die Protokolle liegen unter `var/log/`: `app.log` mit den Meldungen der Anwendung (auch
+fehlgeschlagene Anmeldungen, Sicherung, Ausgabe und Versand), `prod.log` mit den Fehlern samt
+Vorgeschichte, dazu eigene Dateien für
+Abfrage und Steuerung.
 Im Docker-Betrieb: `docker compose logs -f worker`.
 
 **Teilfehler werden als Teilfehler gemeldet.** „4 erfolgreich, 1 fehlgeschlagen" — nie eine

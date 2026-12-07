@@ -85,11 +85,13 @@ eingebauten Vorkehrungen:
 
 - **Anmeldung** mit zweitem Faktor (Einmalkennzahl oder Nachricht), Passkey, Ersatzcodes
   und einer Bremse gegen wiederholtes Probieren
-- **Rollen** trennen Lesen, Steuern und Verwalten; jeder schreibende Aufruf prüft sie
+- **Rollen** trennen Lesen und Verwalten, Zugriffstoken zusätzlich Lesen und Steuern; jeder
+  schreibende Aufruf prüft sie
 - **Geheimnisse** der Verbindungen liegen verschlüsselt in der Datenbank, nicht im
   Quelltext; der Schlüssel steht in der Umgebung
-- **Sicherungen** werden mit einem öffentlichen Schlüssel verschlüsselt, dessen geheimer
-  Teil nicht auf der Maschine liegt
+- **Sicherungen** werden verschlüsselt, sobald ein öffentlicher Schlüssel hinterlegt ist;
+  dessen geheimer Teil gehört auf einen anderen Rechner. Ohne Schlüssel liegen sie
+  unverschlüsselt außerhalb des Webverzeichnisses
 - **Abrechnungsdokumente** werden nach Inhalt geprüft, nicht nach Endung, und mit Grenzen
   für Größe und Seitenzahl eingelesen
 - **Nach außen** spricht ausschließlich ein Reverse Proxy; der Stapel bindet auf

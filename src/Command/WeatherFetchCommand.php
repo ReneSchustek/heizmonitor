@@ -27,6 +27,8 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 #[AsCommand(name: 'app:weather:fetch', description: 'Holt die Wetterdaten eines Zeitraums nach.')]
 final class WeatherFetchCommand
 {
+    use ReadsDayOption;
+
     public function __construct(
         private readonly PropertyRepository $properties,
         private readonly WeatherService $weather,
@@ -107,17 +109,5 @@ final class WeatherFetchCommand
         ]));
 
         return false;
-    }
-
-    private function day(?string $input): ?\DateTimeImmutable
-    {
-        if (null === $input) {
-            return null;
-        }
-
-        $day = \DateTimeImmutable::createFromFormat('!Y-m-d', $input);
-
-        // Wie die übrigen Befehle: Still den Vortag zu nehmen holte das Falsche und meldete Erfolg.
-        return false === $day ? throw new \InvalidArgumentException(\sprintf('"%s" ist kein Tag im Format JJJJ-MM-TT.', $input)) : $day;
     }
 }

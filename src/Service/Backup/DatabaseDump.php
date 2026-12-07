@@ -60,17 +60,18 @@ final readonly class DatabaseDump
      * `--single-transaction`, damit ein Fehlschlag nichts halb Eingespieltes hinterlässt.
      * Eine halb wiederhergestellte Datenbank ist schlimmer als eine, die noch die alten
      * Daten hat: Man sieht es ihr nicht an.
+     *
+     * @param list<string> $replacing Tabellen, die in derselben Transaktion vorher fallen
      */
-    public function read(string $path): void
+    public function read(string $path, array $replacing = []): void
     {
-        $this->run([
-            'psql',
-            '--quiet',
-            '--single-transaction',
-            '--set=ON_ERROR_STOP=1',
-            '--file='.$path,
-            ...$this->target(),
-        ]);
+        $arguments = ['psql', '--quiet', '--single-transaction', '--set=ON_ERROR_STOP=1'];
+
+        if ([] !== $replacing) {
+            $arguments[] = '--command=DROP TABLE IF EXISTS '.implode(', ', array_map(self::quote(...), $replacing)).' CASCADE';
+        }
+
+        $this->run([...$arguments, '--file='.$path, ...$this->target()]);
     }
 
     /**

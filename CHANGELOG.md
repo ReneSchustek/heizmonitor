@@ -8,17 +8,9 @@ Versionsnummern folgen der semantischen Versionierung.
 
 ## Unveröffentlicht
 
-### Sicherheit
-
-- Pakete der Anmeldung mit Passkey und Einmalkennwort aktualisiert, schließt die Sicherheitshinweise vom 04. und 05.12.2026, darunter eine umgehbare Prüfung der Zertifikatskette
-- Ein gesperrtes Konto wird beim nächsten Aufruf abgemeldet. Bisher galt die Sperre erst für die nächste Anmeldung, eine laufende Sitzung blieb nutzbar
-- Symfony auf 8.2 und alle Pakete auf den neuesten Stand. Schließt die Sicherheitshinweise vom November 2026, darunter in der Anmeldung mit Passkey die Übernahme fremder Konten und die umgehbare Benutzerprüfung sowie Lücken in Symfony, Twig und der Bibliothek für Einmalkennwörter
-- Symfony auf 8.1.11, schließt die Sicherheitshinweise vom 04.11.2026, darunter die Vertrauensprüfung für Reverse-Proxies und die Weitergabe von Zugangsdaten im HTTP-Client
-- OpenSpout auf die aktuelle Hauptfassung gehoben, damit die Tabellenausgabe in der Pflege bleibt
-- Pakete aktualisiert, schließt CVE-2026-108082 (`symfony/http-foundation`), CVE-2026-109413 (`symfony/yaml`) und CVE-2026-45070 (`symfony/mime`).
-
 ### Hinzugefügt
 
+- Raumverlauf: Vergleich mit demselben Zeitraum ein Jahr zuvor, mit Außentemperatur und Heizgradtagen. Ersetzt die beiden Platzhalter am Fuß der Seite
 - Rang je Gerät für die Raumtemperatur: Raumfühler vor Heizkörperregler vor Sonstigem, einstellbar; eine Steckdose zieht den Raum nicht mehr nach unten
 - Vorheizen vor einem Schaltpunkt wird gelesen und zählt zur Heizdauer
 - Fensterkontakte FRITZ!Smart Control 350 als eigene Geräte mit Zustand und Batterie; der Wechsel wird mit dem Zeitpunkt der Box abgelegt
@@ -53,8 +45,105 @@ Versionsnummern folgen der semantischen Versionierung.
   eigenen geführt. Aus ihnen entsteht kein Kostenposten: Sie sind die Zahl, an der sich die
   eigene Verteilung nachrechnen lässt
 
+### Geändert
+
+- Die README stellt das Projekt knapp mit aktuellen Aufnahmen vor; die ausführliche Beschreibung steht unter `docs/`
+- Kommentare im Quelltext durchgesehen und an den heutigen Stand angeglichen, jeder Typ trägt
+  einen Kopf. Am Verhalten der Anwendung ändert das nichts.
+- Der Auswerter der Heizkostenabrechnung liest auch das gedruckte Formular: Der Zeitraum
+  steht dort unter seiner Überschrift statt dahinter, und der eigene Anteil heißt „Ihr
+  Anteil an den Gesamtkosten"
+- Ein Beleg besteht aus einer oder mehreren Dateien. Ein PDF bringt alle Seiten in einer
+  Datei mit, eine abfotografierte Abrechnung eine Seite je Aufnahme; die Fundstelle nennt
+  weiterhin Seite und Zeile, und das Original jeder Seite steht daneben
+- Ein Auswerter bekommt Seitentext statt eines Dateipfads. Ob der Text aus einem PDF kam
+  oder aus einer Erkennung, steht an der Seite und nicht in seinen Suchmustern
+
 ### Behoben
 
+- Ein als Ja/Nein gemeldeter Heizzustand wird gespeichert
+- Der Raumverlauf mittelt gleichnamige Geräte nicht mehr zu einer Linie
+- Ein zweiter Klick auf denselben Kostenart-Vorschlag legt keine Doppelung an
+- Das Regelwerk nennt zu jeder Schwelle die Einheit
+- Der längste Menüeintrag passt in die Seitenleiste
+- Auffälligkeiten und ihre Benachrichtigungen nennen den Schweregrad in eigenen Worten statt
+  „nicht prüfbar“ und „widersprüchlich“ aus der Abrechnungsprüfung
+- Die nächtliche Verdichtung rechnet nur Tage, die am Ort des Objekts schon zu Ende sind
+- Ein Abfragetakt von null wird abgewiesen
+- Die Wetterseite zählt die letzten Tage nach der Zeitzone des Objekts
+- Temperaturen in Auffälligkeiten und Automationsläufen folgen der Sprache des Kontos; die
+  Schnittstelle liefert sie als Zahl.
+- Eine Auszeit, deren Zeitraum schon vorbei ist, schaltet nichts mehr; die Eingabe eines
+  vergangenen Endes wird abgewiesen
+- Die Startseite zeigt Betrachtern keinen Verweis mehr auf die gesperrte Hinweisseite
+- Die Beschreibung des Demo-Bestands nennt seinen Umfang von zwei Jahren
+- Die Hinweise zum CSV-Format (englisch) und zu den zulässigen Belegdateien stimmen mit dem Verhalten überein
+- Die Kurzbeschreibungen der Einstellungsgruppen nennen, was die Gruppe wirklich enthält
+- Scheitert beim Einspielen einer Sicherung das Zurücklegen der Belege, bleibt die Datenbank unberührt
+- Hilfe und Handbuch nannten eine überholte Zahl von Betriebsprüfungen
+- Datenschutzerklärung berichtigt: Ereignisziele und Schnittstelle als Wege nach außen genannt, Konten werden gesperrt und nicht gelöscht
+- Bei per Texterkennung gelesenen Beträgen steht der Prüfhinweis nun auch da; ebenso die Erklärung zum Ventilband und zum Probelauf
+- Fehlende Rahmen und Hilfslinien wieder sichtbar: Wochenansicht der Zeitpläne, Schnellaktionsleiste, Vorschaufenster und Belegprüfung
+- Wetterverlauf: Tage mit Frost lagen außerhalb der Zeichnung
+- Die Abrechnungsseite eines Raums führt Betrachter nicht mehr auf gesperrte Seiten
+- Die Meldung eines fehlgeschlagenen Exports nennt keinen Pfad des Servers mehr
+- Startseite: Die Warnung vor schwachen Batterien erschien nur, wenn zugleich eine Verbindung gestört oder die Abfrage überfällig war
+- Englische Oberfläche: Prozentwerte und Gradtagzahlen der Auswertungen mit Dezimalpunkt
+- Steuerung: „Betriebsart" zeigt eine Vorschau und lässt sich senden. Bisher blieb die Seite beim Leerzustand
+- Ein Steuerbefehl an ein belegtes Gerät wird später ausgeführt, statt für immer zu warten; ein abgebrochener gilt als gescheitert
+- Werte eines übernommenen Belegs lassen sich auch aus einem alten Browserfenster nicht mehr ändern
+- Der vorgeschlagene Verteilerschlüssel folgt der gewählten Sprache
+- Die Aufteilung auf Räume rechnet nicht mehr, solange ein Heizkostenverteiler mit Verbrauch keinem Raum zugeordnet ist
+- Wetterwerte stehen auch in Zeitzonen westlich von Greenwich am richtigen Tag
+- Namen mit führendem Gleichheitszeichen werden in der Excel-Ausgabe nicht mehr als Formel ausgeführt
+- Die Ausgaben nennen den Raum, in dem ein Gerät damals hing, nicht den heutigen
+- Der Geräteabgleich übernimmt auch den Regelbereich
+- Gescheiterte Ausgaben und der entfernte Demo-Bestand lassen keine Dateien zurück
+- Die saisonale und die witterungsbereinigte Hochrechnung stehen auch während der laufenden Periode zur Verfügung, gestützt auf das Wetter des Vorjahres
+- Eine Aktion über mehrere Geräte kann nicht mehr als abgeschlossen gelten, bevor alle Befehle angelegt sind
+- Die Neuberechnung der Heizzeiten lässt Zeiträume stehen, deren Rohdaten abgelaufen sind
+- Benachrichtigungen nennen den Zeitpunkt in der Zeitzone des Objekts
+- Sammelnachrichten nehmen denselben Anlass nicht mehr bei jedem Lauf erneut auf
+- Ruhezeiten und die Uhrzeit der Tageszusammenfassung gelten in der Zeitzone des Objekts
+- Die Betriebsübersicht zeigt Zeitpunkte in der eigenen Zeitzone, meldet hängende Steuerbefehle und richtet sich nach dem Abfragetakt je Verbindung
+- Eine Auszeit, die vor der Ausführung ihrer Befehle endet, wartet auf sie, statt die Wohnung auf dem abweichenden Wert zu lassen
+- Die Tabelle der Belegseiten stimmt wieder mit der Zuordnung überein
+- Die Abrechnungsprüfung vergleicht den Verbrauch je Tag und liest den Verbrauchsanteil eines Verteilerschlüssels auch, wenn er an zweiter Stelle steht
+- Der Raumverlauf zeigt nur die Steueraktionen dieses Raums
+- Ein verworfener Umschaltpunkt löst keine falsche Kollisionsmeldung mehr aus
+- Die Kostenschätzung der Simulation rechnet den Preis je Heizstunde über alle Räume der Wohnung und überschätzt eine Auswahl einzelner Räume nicht mehr
+- Abgeschaltete Verbindungen gelten nicht als Störung
+- Der nächtliche Wetterabruf holt ausgefallene Tage der letzten Woche nach
+- Der Verlauf nach Raum und der Zeitraumfilter des Protokolls richten sich nach dem damaligen Raum und der eigenen Zeitzone
+- Automationen behalten die Reihenfolge ihrer Schritte auch nach dem Entfernen eines Schritts
+- Leer gelassene Pflichtfelder werden am Feld gemeldet statt mit einem Serverfehler beantwortet
+- Breite und Länge eines Objekts werden auf gültige Werte geprüft
+- Heizprofile sagen jetzt, dass das Verhalten bei offenem Fenster und bei Abwesenheit nur festgehalten und nicht ausgeführt wird
+- Der Preis je Verbrauchseinheit rechnet nur noch mit den Verbrauchskosten, ohne Grundkosten
+- Die Verbindungsseite nennt den letzten erfolgreichen Abruf in Ortszeit statt in UTC
+- Eine abgeschnittene verschlossene Sicherung wird beim Öffnen erkannt
+- Große Sicherungen lassen sich einspielen, ohne den Arbeitsspeicher zu sprengen; ältere Archive hinterlassen keine fremden Tabellen
+- Die Liste der Sicherungen ist nach Zeit geordnet, auch über beide Umfänge hinweg
+- „Alles löschen“ entfernt auch die archivierten Abrechnungen und fertigen Ausgaben
+- Die Prüfung der Abrechnungen sieht jede Einheit an, nicht nur die mit der jüngsten Periode
+- Meldungen und Verlauf der Auffälligkeiten rechnen in der Zeitzone des Objekts
+- Drei Einstellungen ohne Wirkung zu den Selbstprüfungen entfallen
+- Scheitert das Öffnen einer verschlossenen Sicherung, bleibt keine unverschlossene Teilkopie liegen
+- Anlegen, Sperren, Rollenwechsel und Abschalten des zweiten Faktors über die Konsole stehen im Protokoll
+- Befehle weisen unmögliche Tage wie den 31. Februar ab, statt still einen anderen Tag zu rechnen
+- Alle Rückfragen der Befehle folgen der eingestellten Sprache
+- FRITZ!-Regler bieten keine Komfort- und Absenktemperatur, Betriebsart oder Ventilstellung mehr an; diese Befehle scheiterten bisher an jedem Gerät
+- Eine ungültige Mailadresse oder eine unlesbare Wetterantwort wird als Fehler des Wegs gemeldet, statt den Lauf abzubrechen
+- Adressen ausgehender Aufrufe mit Sitzungskennung oder Koordinaten gelangen nicht mehr ins Protokoll
+- Meldungen zu Sicherung, Ausgabe, Versand und Beispieldaten erreichen in Produktion die Protokolldatei
+- Die Liegenschaftssummen einer abgeschlossenen Periode lassen sich nicht mehr ändern
+- Eine veränderte Adresse führt bei Geräteliste und Druckansicht nicht mehr in einen Serverfehler
+- Eine Abrechnungsperiode mit Ablesungen oder Liegenschaftssummen lässt sich nicht mehr entfernen; bisher verschwanden diese mit
+- Gerätegruppen, Heizprofile und Benachrichtigungswege, die noch ein Zeitplan oder eine Automation verwendet, bleiben erhalten
+- Eine Verbindung mit Geräten zu entfernen meldet den Grund statt eines Serverfehlers
+- Die Meldung beim abgelehnten Entfernen nennt Geräte, Perioden und alles Weitere in Worten
+- Die Prüfmaske einer Abrechnung zeigt das Original auch hinter dem mitgelieferten Webserver
+- Die Anlässe in der Steuerungshistorie stehen in der Sprache des Kontos
 - Eine bestehende Docker-Installation startet nach der Aktualisierung: Der Zwischenspeicher der vorigen Fassung wird beim Start entfernt, und sein Neuaufbau gelingt auch mit gefüllter Datenbank
 - Die Heizdauer eines Raums zählt gleichzeitiges Heizen mehrerer Geräte einmal; bisher waren Tage mit mehr als 24 Stunden möglich
 - Wo die Oberfläche etwas als auffällig oder als Hinweis kennzeichnet, steht der Grund dabei: Startseite, Betrieb, Abrechnungsprüfung und Messvergleich
@@ -129,6 +218,16 @@ Versionsnummern folgen der semantischen Versionierung.
 
 ### Sicherheit
 
+- Die Versuche am zweiten Faktor sind je Konto begrenzt; eine neue Eingabe des Kennworts setzt den Zähler nicht mehr zurück
+- Ein nicht lesbares Geheimnis des Einmalkennworts wird beim nächsten Speichern nicht mehr gelöscht
+- Fehlgeschlagene Anmeldungen und Fehler der Schnittstelle stehen im Produktivbetrieb wieder im Protokoll
+- Die letzte Anmeldung wird erst nach dem zweiten Faktor vermerkt
+- Pakete der Anmeldung mit Passkey und Einmalkennwort aktualisiert, schließt die Sicherheitshinweise vom 04. und 05.12.2026, darunter eine umgehbare Prüfung der Zertifikatskette
+- Ein gesperrtes Konto wird beim nächsten Aufruf abgemeldet. Bisher galt die Sperre erst für die nächste Anmeldung, eine laufende Sitzung blieb nutzbar
+- Symfony auf 8.2 und alle Pakete auf den neuesten Stand. Schließt die Sicherheitshinweise vom November 2026, darunter in der Anmeldung mit Passkey die Übernahme fremder Konten und die umgehbare Benutzerprüfung sowie Lücken in Symfony, Twig und der Bibliothek für Einmalkennwörter
+- Symfony auf 8.1.11, schließt die Sicherheitshinweise vom 04.11.2026, darunter die Vertrauensprüfung für Reverse-Proxies und die Weitergabe von Zugangsdaten im HTTP-Client
+- OpenSpout auf die aktuelle Hauptfassung gehoben, damit die Tabellenausgabe in der Pflege bleibt
+- Pakete aktualisiert, schließt CVE-2026-108082 (`symfony/http-foundation`), CVE-2026-109413 (`symfony/yaml`) und CVE-2026-45070 (`symfony/mime`).
 - Die versionierte `.env.dev` trug ein erzeugtes `APP_SECRET`. Sie trägt jetzt einen
   Platzhalter; ein eigener Wert gehört in `.env.dev.local`. Eine Prüfung weist ein erzeugtes
   Geheimnis in jeder versionierten Umgebungsdatei ab
@@ -144,20 +243,6 @@ Versionsnummern folgen der semantischen Versionierung.
   für einen Augenblick lesbar
 - Der mitgelieferte Docker-Stapel setzt Content-Security-Policy, `nosniff` und
   Referrer-Policy auch ohne vorgelagerten Reverse Proxy
-
-### Geändert
-
-- Die README stellt das Projekt knapp mit aktuellen Aufnahmen vor; die ausführliche Beschreibung steht unter `docs/`
-- Kommentare im Quelltext durchgesehen und an den heutigen Stand angeglichen, jeder Typ trägt
-  einen Kopf. Am Verhalten der Anwendung ändert das nichts.
-- Der Auswerter der Heizkostenabrechnung liest auch das gedruckte Formular: Der Zeitraum
-  steht dort unter seiner Überschrift statt dahinter, und der eigene Anteil heißt „Ihr
-  Anteil an den Gesamtkosten"
-- Ein Beleg besteht aus einer oder mehreren Dateien. Ein PDF bringt alle Seiten in einer
-  Datei mit, eine abfotografierte Abrechnung eine Seite je Aufnahme; die Fundstelle nennt
-  weiterhin Seite und Zeile, und das Original jeder Seite steht daneben
-- Ein Auswerter bekommt Seitentext statt eines Dateipfads. Ob der Text aus einem PDF kam
-  oder aus einer Erkennung, steht an der Seite und nicht in seinen Suchmustern
 
 ## 0.1.0 – 2026-09-12
 

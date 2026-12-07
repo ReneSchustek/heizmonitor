@@ -107,6 +107,16 @@ final class DeviceControllerTest extends WebTestCase
         self::assertStringContainsString('Bereits übernommen', $crawler->filter('form')->text());
     }
 
+    public function testAListParameterInTheAddressIsIgnored(): void
+    {
+        $client = $this->administratorClient();
+        $this->connection();
+
+        $client->request('GET', '/technik?search[]=a&raum[]=1');
+
+        self::assertResponseIsSuccessful();
+    }
+
     public function testTheListFiltersByTypeAndSearch(): void
     {
         $client = $this->administratorClient();

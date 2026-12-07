@@ -5,10 +5,8 @@ declare(strict_types=1);
 namespace App\Controller;
 
 use App\Entity\HeatingProfile;
-use App\Entity\SmartHomeDevice;
 use App\Enum\Capability;
 use App\Enum\ControlOperation;
-use App\Enum\WindowBehaviour;
 use App\Form\HeatingProfileType;
 use App\Repository\DeviceGroupRepository;
 use App\Repository\HeatingProfileRepository;
@@ -18,11 +16,13 @@ use App\Service\ControlPlanner;
 use App\Service\HeatingControlService;
 use App\Service\ProfileSuggestions;
 use App\Service\PropertyContext;
+use App\Service\StructureDependencies;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * Die Heizprofile: benannte Sollwerte, wahlweise mit Zeitplan.
@@ -40,6 +40,7 @@ final class HeatingProfileController extends AbstractController
 {
     use ChecksFormToken;
     use ChecksProperty;
+    use ReportsStructureUse;
     use ChoosesDevices;
     use KnowsTheUser;
 
@@ -106,12 +107,24 @@ final class HeatingProfileController extends AbstractController
     }
 
     #[Route('/{id}/entfernen', name: 'heating_profile_remove', requirements: ['id' => '\d+'], methods: ['POST'])]
-    public function remove(Request $request, HeatingProfile $profile, PropertyContext $context): Response
-    {
+    public function remove(
+        Request $request,
+        HeatingProfile $profile,
+        PropertyContext $context,
+        StructureDependencies $dependencies,
+        TranslatorInterface $translator,
+    ): Response {
         $this->assertProperty($profile->getProperty(), $context);
         $this->assertCsrfToken($request, 'heating_profile_remove');
 
-        // Am Profil hängt nichts: Was es geschaltet hat, steht in der Historie.
+        $hanging = $dependencies->of($profile);
+
+        if ([] !== $hanging) {
+            $this->reportInUse($hanging, $translator);
+
+            return $this->redirectToRoute('heating_profiles');
+        }
+
         $this->profiles->remove($profile);
         $this->addFlash('success', 'profile.heating.removed');
 
@@ -133,7 +146,7 @@ final class HeatingProfileController extends AbstractController
     ): Response {
         $this->assertProperty($profile->getProperty(), $context);
         $property = $profile->getProperty();
-        $selected = $this->selectionOf($request, $rooms, $devices, $groups);
+        $selected = $this->selectionOf($request, $profile->getProperty(), $rooms, $devices, $groups);
         $chosen = $planner->devicesOf($selected['rooms'], $selected['devices'], $selected['groups']);
 
         return $this->render('heating_profile/apply.html.twig', [
@@ -144,7 +157,6 @@ final class HeatingProfileController extends AbstractController
             'groups' => $groups->findFor($property),
             'selection' => $selected,
             'plan' => $request->isMethod('POST') ? $planner->absolute($property, $chosen, $profile->getCelsius()) : null,
-            'without_window' => $this->withoutWindowSense($profile, $chosen),
         ]);
     }
 
@@ -161,11 +173,12 @@ final class HeatingProfileController extends AbstractController
         DeviceGroupRepository $groups,
         ControlPlanner $planner,
         HeatingControlService $control,
+        TranslatorInterface $translator,
     ): Response {
         $this->assertProperty($profile->getProperty(), $context);
         $this->assertCsrfToken($request, 'heating_profile_execute');
 
-        $selected = $this->selectionOf($request, $rooms, $devices, $groups);
+        $selected = $this->selectionOf($request, $profile->getProperty(), $rooms, $devices, $groups);
         $chosen = $planner->devicesOf($selected['rooms'], $selected['devices'], $selected['groups']);
 
         // Die bestätigten Werte aus der Vorschau, nicht neu gerechnete: Was jemand gesehen
@@ -173,7 +186,7 @@ final class HeatingProfileController extends AbstractController
         $result = $control->apply(
             $planner->confirm($chosen, $this->confirmedOf($request), ControlOperation::SetTarget),
             ControlOperation::SetTarget,
-            $this->reasonFor($profile),
+            $translator->trans('control.reason.profile', ['%profile%' => $profile->getName()]),
             $this->actor(),
         );
 
@@ -184,36 +197,6 @@ final class HeatingProfileController extends AbstractController
         }
 
         return $this->redirectToRoute('control_result', ['id' => (int) $result->group?->getId()]);
-    }
-
-    /**
-     * Der Anlass, der in der Historie steht.
-     */
-    private function reasonFor(HeatingProfile $profile): string
-    {
-        return \sprintf('Heizprofil %s', $profile->getName());
-    }
-
-    /**
-     * Die Geräte, an denen das gewählte Fensterverhalten nicht greifen kann.
-     *
-     * Es wird genannt, nicht verschwiegen. Eine Einstellung, die an der Hälfte der
-     * Geräte wirkungslos bleibt, ohne dass es jemand erfährt, ist schlimmer als keine.
-     *
-     * @param list<SmartHomeDevice> $devices
-     *
-     * @return list<SmartHomeDevice>
-     */
-    private function withoutWindowSense(HeatingProfile $profile, array $devices): array
-    {
-        if (WindowBehaviour::Ignore === $profile->getWindow()) {
-            return [];
-        }
-
-        return array_values(array_filter(
-            $devices,
-            static fn (SmartHomeDevice $device): bool => !$device->can(Capability::WindowRead),
-        ));
     }
 
     private function save(Request $request, HeatingProfile $profile, string $message): Response

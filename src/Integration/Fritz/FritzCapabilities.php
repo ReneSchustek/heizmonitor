@@ -18,6 +18,10 @@ use App\Enum\Capability;
  * ist — eine falsch zugeordnete Fähigkeit führt sonst zu einem Steuerbefehl, den das Gerät
  * nicht kennt.
  *
+ * Genannt wird nur, was die Anbindung auch liefert oder ausführt. Ventilstellung, Betriebsart
+ * setzen, Komfort- und Absenktemperatur und Wochenplan gibt es über sie nicht; sie anzubieten
+ * ergäbe Befehle, die an jedem Gerät scheitern.
+ *
  * Was die Maske sonst noch meldet, wird nicht verworfen, sondern als unbekannt verzeichnet:
  * Ein neues Gerätemodell darf keinen Programmierschritt erzwingen.
  */
@@ -33,15 +37,10 @@ final class FritzCapabilities
         64 => [
             Capability::TemperatureTarget,
             Capability::TemperatureWrite,
-            Capability::ValveRead,
             Capability::PreheatRead,
             Capability::BatteryRead,
             Capability::WindowRead,
             Capability::ModeRead,
-            Capability::ModeWrite,
-            Capability::ComfortWrite,
-            Capability::SavingWrite,
-            Capability::ScheduleWrite,
             Capability::VacationWrite,
         ],
         // Energiemessgerät

@@ -41,8 +41,8 @@ abstract readonly class TemperatureTrigger implements AutomationTrigger
 
         $values = [
             '%room%' => $room->getName(),
-            '%measured%' => number_format($measured, 1, ',', '.'),
-            '%threshold%' => number_format($threshold, 1, ',', '.'),
+            '%measured%' => round($measured, 1),
+            '%threshold%' => round($threshold, 1),
         ];
 
         return ($this->above() ? $measured > $threshold : $measured < $threshold)

@@ -48,13 +48,36 @@
     </div>
 {% endif %}
 
+{% if plan.switching is not empty %}
+    <div class="table-scroll">
+        <table>
+            <thead>
+                <tr>
+                    <th scope="col">{{ 'control.column.device'|trans }}</th>
+                    <th scope="col">{{ 'control.column.room'|trans }}</th>
+                    <th scope="col">{{ 'control.mode'|trans }}</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for device in plan.switching %}
+                    <tr>
+                        <td>{{ device.name }}</td>
+                        <td>{{ device.room ? device.room.name : '' }}</td>
+                        <td>{{ plan.mode.label|trans }}</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+{% endif %}
+
 {% if plan.excluded is not empty %}
     <p class="section-label">{{ 'control.excluded'|trans }}</p>
     <ul class="list">
         {% for entry in plan.excluded %}
             <li>
                 <strong>{{ entry.device.name }}</strong>
-                <span class="hint">{{ entry.reason|trans({'%device%': entry.device.name, '%capability%': ''}) }}</span>
+                <span class="hint">{{ entry.reason|trans({'%device%': entry.device.name}) }}</span>
             </li>
         {% endfor %}
     </ul>

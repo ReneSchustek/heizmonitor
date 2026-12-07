@@ -95,6 +95,22 @@ final class MeasurementWriterTest extends KernelTestCase
         self::assertSame('', $measurement->getUnit());
     }
 
+    public function testAHeatDemandIsStoredAsANumber(): void
+    {
+        self::bootKernel();
+        $device = $this->device();
+
+        $this->writer()->write([[
+            'device' => $device,
+            'reading' => $this->reading($device, [Capability::HeatingRead->value => true]),
+        ]]);
+
+        $measurement = $this->measurements()->findOneBy(['device' => $device, 'metric' => MeasurementMetric::Heating]);
+
+        self::assertNotNull($measurement);
+        self::assertSame(1.0, $measurement->getValue());
+    }
+
     public function testPreheatingIsStoredAsANumber(): void
     {
         self::bootKernel();
@@ -229,23 +245,5 @@ final class MeasurementWriterTest extends KernelTestCase
     private function measurements(): MeasurementRepository
     {
         return $this->service(MeasurementRepository::class);
-    }
-
-    /**
-     * @template T of object
-     *
-     * @param class-string<T> $id
-     *
-     * @return T
-     */
-    private function service(string $id): object
-    {
-        $service = static::getContainer()->get($id);
-
-        if (!$service instanceof $id) {
-            throw new \LogicException(\sprintf('Dienst "%s" fehlt im Testcontainer.', $id));
-        }
-
-        return $service;
     }
 }

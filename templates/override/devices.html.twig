@@ -100,7 +100,7 @@
                     {% for entry in plan.excluded %}
                         <li>
                             <strong>{{ entry.device.name }}</strong>
-                            <span class="hint">{{ entry.reason|trans({'%device%': entry.device.name, '%capability%': ''}) }}</span>
+                            <span class="hint">{{ entry.reason|trans({'%device%': entry.device.name}) }}</span>
                         </li>
                     {% endfor %}
                 </ul>

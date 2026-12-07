@@ -25,6 +25,7 @@ use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * Die häufigsten Handgriffe von der Startseite aus.
@@ -72,7 +73,7 @@ final class QuickActionController extends AbstractController
             throw $this->createNotFoundException();
         }
 
-        $selected = $this->selectionOf($request, $rooms, $devices, $groups);
+        $selected = $this->selectionOf($request, $property, $rooms, $devices, $groups);
         $chosen = $this->devicesOf($planner, $property, $rooms, $selected);
         $profile = $this->profileOf($request, $profiles, $property);
         $step = $this->stepOf($request);
@@ -101,6 +102,7 @@ final class QuickActionController extends AbstractController
         ControlPlanner $planner,
         HeatingControlService $control,
         ControlRollback $rollback,
+        TranslatorInterface $translator,
     ): Response {
         $this->assertCsrfToken($request, 'quick_action');
         $property = $context->current();
@@ -109,9 +111,9 @@ final class QuickActionController extends AbstractController
             throw $this->createNotFoundException();
         }
 
-        $selected = $this->selectionOf($request, $rooms, $devices, $groups);
+        $selected = $this->selectionOf($request, $property, $rooms, $devices, $groups);
         $chosen = $this->devicesOf($planner, $property, $rooms, $selected);
-        $result = $this->send($request, $planner, $control, $profiles, $property, $chosen);
+        $result = $this->send($request, $planner, $control, $profiles, $property, $chosen, $translator);
 
         if (!$result->accepted || null === $result->group) {
             return $this->render('quick/_refused.html.twig', [
@@ -170,6 +172,7 @@ final class QuickActionController extends AbstractController
         HeatingProfileRepository $profiles,
         Property $property,
         array $chosen,
+        TranslatorInterface $translator,
     ): ControlResult {
         $step = $this->stepOf($request);
         $profile = $this->profileOf($request, $profiles, $property);
@@ -185,7 +188,7 @@ final class QuickActionController extends AbstractController
         return $control->apply(
             $planner->confirm($chosen, $this->confirmedOf($request), $operation),
             $operation,
-            $this->reasonFor($step, $profile),
+            $this->reasonFor($step, $profile, $translator),
             $this->actor(),
         );
     }
@@ -193,11 +196,11 @@ final class QuickActionController extends AbstractController
     /**
      * Der Anlass, der in der Historie steht.
      */
-    private function reasonFor(?QuickStep $step, ?HeatingProfile $profile): string
+    private function reasonFor(?QuickStep $step, ?HeatingProfile $profile, TranslatorInterface $translator): string
     {
         return null === $step
-            ? \sprintf('Schnellaktion: Heizprofil %s', $profile?->getName() ?? '')
-            : \sprintf('Schnellaktion: %s Grad', $step->value);
+            ? $translator->trans('control.reason.quick_profile', ['%profile%' => $profile?->getName() ?? ''])
+            : $translator->trans('control.reason.quick_step', ['%step%' => $step->value]);
     }
 
     private function stepOf(Request $request): ?QuickStep

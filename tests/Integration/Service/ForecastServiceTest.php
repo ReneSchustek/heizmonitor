@@ -57,11 +57,11 @@ final class ForecastServiceTest extends KernelTestCase
 
     public function testWithDegreeDaysTheWeatherMethodsJoinIn(): void
     {
-        // Den Gradtaganteil liefert sonst die Wetterreihe des Objekts; hier wird er
+        // Anteil und Verhältnis liefert sonst die Wetterreihe des Objekts; hier werden sie
         // vorgegeben, damit beide Wetterverfahren rechnen.
         $period = $this->prepare();
 
-        $overview = $this->forecasts()->forPeriod($period, 0.5);
+        $overview = $this->forecasts()->forPeriod($period, 0.5, 1.1);
 
         self::assertTrue($overview->hasWeather);
         self::assertSame([], $overview->unit->refusals);
@@ -190,23 +190,5 @@ final class ForecastServiceTest extends KernelTestCase
     private function forecasts(): ForecastService
     {
         return $this->service(ForecastService::class);
-    }
-
-    /**
-     * @template T of object
-     *
-     * @param class-string<T> $id
-     *
-     * @return T
-     */
-    private function service(string $id): object
-    {
-        $service = static::getContainer()->get($id);
-
-        if (!$service instanceof $id) {
-            throw new \LogicException(\sprintf('Dienst "%s" fehlt im Testcontainer.', $id));
-        }
-
-        return $service;
     }
 }

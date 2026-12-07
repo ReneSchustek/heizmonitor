@@ -8,6 +8,7 @@ use App\Entity\Property;
 use App\Message\AggregateYesterday;
 use App\Repository\PropertyRepository;
 use App\Service\Aggregation;
+use App\ValueObject\PropertyDay;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\Clock\ClockInterface;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
@@ -31,10 +32,10 @@ final readonly class AggregateYesterdayHandler
 
     public function __invoke(AggregateYesterday $message): void
     {
-        $yesterday = $this->clock->now()->modify('-1 day');
+        $now = $this->clock->now();
 
         foreach ($this->properties->findBy(['active' => true]) as $property) {
-            $this->aggregateOne($property, $yesterday);
+            $this->aggregateOne($property, PropertyDay::yesterday($property, $now));
         }
     }
 

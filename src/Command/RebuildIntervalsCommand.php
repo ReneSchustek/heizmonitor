@@ -26,6 +26,8 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 #[AsCommand(name: 'app:intervals:rebuild', description: 'Rechnet Heizintervalle aus den Messwerten neu.')]
 final class RebuildIntervalsCommand
 {
+    use ReadsDayOption;
+
     public function __construct(
         private readonly DryRun $dryRun,
         private readonly PropertyRepository $properties,
@@ -58,12 +60,9 @@ final class RebuildIntervalsCommand
 
     private function perform(
         SymfonyStyle $io,
-        #[Option(description: 'Erster Tag, als JJJJ-MM-TT; ohne Angabe der Vortag')]
-        ?string $from = null,
-        #[Option(description: 'Letzter Tag, als JJJJ-MM-TT; ohne Angabe bis jetzt')]
-        ?string $to = null,
-        #[Option(description: 'Nur dieses Gerät, über seine Kennung')]
-        ?int $device = null,
+        ?string $from,
+        ?string $to,
+        ?int $device,
     ): int {
         $first = $this->day($from) ?? $this->clock->now()->modify('-1 day');
         // Der letzte Tag zählt ganz mit, deshalb ist die Obergrenze der Beginn des Folgetags.
@@ -121,16 +120,5 @@ final class RebuildIntervalsCommand
         ]));
 
         return Command::SUCCESS;
-    }
-
-    private function day(?string $value): ?\DateTimeImmutable
-    {
-        if (null === $value) {
-            return null;
-        }
-
-        $day = \DateTimeImmutable::createFromFormat('!Y-m-d', $value);
-
-        return false === $day ? throw new \InvalidArgumentException(\sprintf('"%s" ist kein Tag im Format JJJJ-MM-TT.', $value)) : $day;
     }
 }

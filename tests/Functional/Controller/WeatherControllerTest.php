@@ -94,9 +94,8 @@ final class WeatherControllerTest extends WebTestCase
     {
         $client = $this->administratorClient();
         $this->prepare();
-        // Bis einschließlich heute: Der Verlauf zeigt die zurückliegenden Tage, und ein
-        // Tag in der Zukunft gehört nicht dazu.
-        $this->days('2026-08-16', 20, 4.0);
+        // Bis einschließlich heute und relativ dazu: Die Seite zeigt nur die jüngste Zeit.
+        $this->days('today -19 days', 20, 4.0);
 
         $crawler = $client->request('GET', '/wetter');
         $text = $crawler->text();
@@ -112,7 +111,7 @@ final class WeatherControllerTest extends WebTestCase
     {
         $client = $this->administratorClient();
         $this->prepare();
-        $this->days('2026-08-31', 5, 4.0);
+        $this->days('today -4 days', 5, 4.0);
 
         $text = $client->request('GET', '/wetter')->text();
 
@@ -156,7 +155,7 @@ final class WeatherControllerTest extends WebTestCase
     {
         $client = $this->administratorClient();
         $this->prepare();
-        $this->days('2026-08-31', 5, 4.0);
+        $this->days('today -4 days', 5, 4.0);
 
         $text = $client->request('GET', '/wetter')->text();
 

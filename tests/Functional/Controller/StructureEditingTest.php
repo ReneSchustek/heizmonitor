@@ -39,6 +39,18 @@ final class StructureEditingTest extends WebTestCase
         self::assertSame('Hinterhaus', $this->service(BuildingRepository::class)->find($building->getId())?->getName());
     }
 
+    public function testABlankNameIsReportedAtTheField(): void
+    {
+        $client = $this->administratorClient();
+        $building = $this->createBuilding($this->createProperty('Haus'), 'Vorderhaus');
+
+        $crawler = $client->request('GET', '/struktur/haus/'.$building->getId().'/bearbeiten');
+        $client->submit($crawler->filter('form')->form(), ['building[name]' => '   ']);
+
+        self::assertResponseStatusCodeSame(Response::HTTP_UNPROCESSABLE_ENTITY);
+        self::assertSame('Vorderhaus', $this->service(BuildingRepository::class)->find($building->getId())?->getName());
+    }
+
     public function testABuildingIsSwitchedOffAndOnAgain(): void
     {
         $client = $this->administratorClient();

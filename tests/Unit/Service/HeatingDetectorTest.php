@@ -426,7 +426,7 @@ final class HeatingDetectorTest extends TestCase
     {
         // Die Reihen oben schreiben die Metriken als Zeichenkette. Läuft ein Name weg,
         // prüfte der ganze Test danach nichts mehr.
-        foreach (['heating', 'valve', 'temperature', 'target', 'battery'] as $metric) {
+        foreach (['heating', 'valve', 'temperature', 'target', 'preheat', 'battery'] as $metric) {
             self::assertInstanceOf(MeasurementMetric::class, MeasurementMetric::from($metric));
         }
     }

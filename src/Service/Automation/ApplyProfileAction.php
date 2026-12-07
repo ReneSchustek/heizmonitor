@@ -8,8 +8,6 @@ use App\Entity\AutomationAction;
 use App\Entity\Room;
 use App\Entity\SmartHomeDevice;
 use App\Enum\AutomationActionKind;
-use App\Enum\Capability;
-use App\Enum\DeviceState;
 use App\Repository\SmartHomeDeviceRepository;
 use App\ValueObject\ActionPlan;
 use App\ValueObject\AutomationInput;
@@ -45,7 +43,7 @@ final readonly class ApplyProfileAction implements AutomationActionRunner
         $changes = [];
 
         foreach ($this->chosen($action->getRoom(), $input) as $device) {
-            if ($this->accepts($device, $celsius)) {
+            if ($device->acceptsTarget($celsius)) {
                 $changes[] = new ConfirmedChange($device, $celsius);
             }
         }
@@ -55,7 +53,7 @@ final readonly class ApplyProfileAction implements AutomationActionRunner
             'automation.planned.apply_profile',
             [
                 '%profile%' => $profile->getName(),
-                '%celsius%' => number_format($celsius, 1, ',', '.'),
+                '%celsius%' => round($celsius, 1),
                 '%devices%' => (string) \count($changes),
             ],
             $changes,
@@ -72,16 +70,5 @@ final readonly class ApplyProfileAction implements AutomationActionRunner
         return $room instanceof Room
             ? $this->devices->findForRoom($room)
             : $this->devices->findForProperty($input->property);
-    }
-
-    private function accepts(SmartHomeDevice $device, float $celsius): bool
-    {
-        $range = $device->getTargetRange();
-
-        return $device->isActive()
-            && DeviceState::Missing !== $device->getState()
-            && $device->can(Capability::TemperatureWrite)
-            && null !== $range
-            && $range->accepts($celsius);
     }
 }

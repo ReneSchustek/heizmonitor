@@ -5,10 +5,12 @@ declare(strict_types=1);
 namespace App\Tests\Functional\Controller;
 
 use App\Entity\DeviceGroup;
+use App\Entity\HeatingSchedule;
 use App\Entity\Property;
 use App\Entity\Room;
 use App\Enum\UserRole;
 use App\Repository\DeviceGroupRepository;
+use App\Repository\HeatingScheduleRepository;
 use App\Tests\Support\CreatesStructure;
 use App\Tests\Support\CreatesUsers;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
@@ -140,6 +142,24 @@ final class DeviceGroupControllerTest extends WebTestCase
 
         self::assertResponseRedirects('/gruppen');
         self::assertSame([], $this->service(DeviceGroupRepository::class)->findFor($property));
+    }
+
+    public function testAGroupWithAScheduleStays(): void
+    {
+        // Der Zeitplan hinge an der Gruppe und verschwände mit ihr.
+        $client = $this->administratorClient();
+        $property = $this->createProperty('Haus');
+        $group = $this->groupWithRoom($property);
+        $schedule = new HeatingSchedule($property, 'Werktags');
+        $schedule->setGroup($group);
+        $this->service(HeatingScheduleRepository::class)->save($schedule);
+
+        $path = '/gruppen/'.$group->getId().'/entfernen';
+        $token = $client->request('GET', '/gruppen')->filter('form[action="'.$path.'"] input[name="_token"]')->attr('value');
+        $client->request('POST', $path, ['_token' => (string) $token]);
+
+        self::assertCount(1, $this->service(DeviceGroupRepository::class)->findFor($property));
+        self::assertCount(1, $this->service(HeatingScheduleRepository::class)->findFor($property));
     }
 
     public function testAnActionWithoutAFormTokenIsRefused(): void

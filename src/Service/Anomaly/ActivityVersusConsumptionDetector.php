@@ -30,37 +30,33 @@ final readonly class ActivityVersusConsumptionDetector implements AnomalyDetecto
 
     public function detect(AnomalyInput $input): array
     {
-        $billing = $input->billing;
-
-        if (null === $billing) {
-            return [];
-        }
-
         $found = [];
 
-        foreach ($billing->divergence as $roomId => $distance) {
-            $room = $input->roomOf($roomId);
-            $threshold = $input->policy->thresholdFor($this->kind(), $room);
+        foreach ($input->billings as $billing) {
+            foreach ($billing->divergence as $roomId => $distance) {
+                $room = $input->roomOf($roomId);
+                $threshold = $input->policy->thresholdFor($this->kind(), $room);
 
-            if (null === $distance || !$room instanceof Room || $distance < $threshold) {
-                continue;
+                if (null === $distance || !$room instanceof Room || $distance < $threshold) {
+                    continue;
+                }
+
+                if (!$input->policy->allows($this->kind(), $room)) {
+                    continue;
+                }
+
+                $found[] = new AnomalyObservation(
+                    $this->kind(),
+                    $billing->period->getStartsOn(),
+                    [
+                        '%room%' => $room->getName(),
+                        '%points%' => (string) (int) round($distance),
+                        '%threshold%' => (string) (int) round($threshold),
+                        '%period%' => $billing->period->getName(),
+                    ],
+                    $room,
+                );
             }
-
-            if (!$input->policy->allows($this->kind(), $room)) {
-                continue;
-            }
-
-            $found[] = new AnomalyObservation(
-                $this->kind(),
-                $billing->period->getStartsOn(),
-                [
-                    '%room%' => $room->getName(),
-                    '%points%' => (string) (int) round($distance),
-                    '%threshold%' => (string) (int) round($threshold),
-                    '%period%' => $billing->period->getName(),
-                ],
-                $room,
-            );
         }
 
         return $found;

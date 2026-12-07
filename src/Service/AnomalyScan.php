@@ -152,8 +152,8 @@ final readonly class AnomalyScan
     {
         $ended = [];
 
-        foreach ($this->anomalies->findFiltered($property, null, null, null, null) as $anomaly) {
-            if (!$anomaly->stillRuns() || !$this->wasChecked($anomaly->getKind(), $liveOnly)) {
+        foreach ($this->anomalies->findOngoing($property) as $anomaly) {
+            if (!$this->wasChecked($anomaly->getKind(), $liveOnly)) {
                 continue;
             }
 

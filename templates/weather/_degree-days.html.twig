@@ -30,7 +30,7 @@
                 value: cell.weather.isEmpty ? null : cell.weather.degreeDays,
                 label: cell.period.name,
                 title: cell.period.name ~ ': ' ~ ('weather.degree_days_value'|trans({
-                    '%value%': cell.weather.degreeDays|number_format(1, ',', '.'),
+                    '%value%': cell.weather.degreeDays|decimal(1),
                 })),
                 muted: not cell.weather.isComplete,
             }),
@@ -52,12 +52,12 @@
                         {% for cell in table.total.cells %}
                             <td>
                                 {% if cell.hasWeather %}
-                                    {{ 'weather.degree_days_value'|trans({'%value%': cell.weather.degreeDays|number_format(1, ',', '.')}) }}
+                                    {{ 'weather.degree_days_value'|trans({'%value%': cell.weather.degreeDays|decimal(1)}) }}
                                     {% if not cell.weather.isComplete %}
                                         {# Eine unvollständige Reihe sieht aus wie ein milder
                                            Winter. Sie wird gekennzeichnet, nicht ergänzt. #}
                                         <span class="badge badge--warn">
-                                            {{ 'weather.incomplete'|trans({'%value%': cell.weather.coverage|number_format(0, ',', '.')}) }}
+                                            {{ 'weather.incomplete'|trans({'%value%': cell.weather.coverage|decimal(0)}) }}
                                         </span>
                                     {% endif %}
                                 {% else %}

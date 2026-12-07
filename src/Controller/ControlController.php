@@ -67,7 +67,7 @@ final class ControlController extends AbstractController
             return $this->render('structure/no_property.html.twig', ['heading' => 'control.title']);
         }
 
-        $selected = $this->selectionOf($request, $rooms, $devices, $groups);
+        $selected = $this->selectionOf($request, $property, $rooms, $devices, $groups);
         $chosen = $planner->devicesOf($selected['rooms'], $selected['devices'], $selected['groups']);
 
         return $this->render('control/index.html.twig', [
@@ -80,6 +80,7 @@ final class ControlController extends AbstractController
             'chosen' => $this->choiceOf($request),
             'amount' => $request->request->get('betrag', '1'),
             'modes' => OperatingMode::cases(),
+            'mode' => $this->modeOf($request),
             'latest' => $actions->findLatest($property, self::LATEST),
         ]);
     }
@@ -105,7 +106,7 @@ final class ControlController extends AbstractController
             return $this->redirectToRoute('control');
         }
 
-        $selected = $this->selectionOf($request, $rooms, $devices, $groups);
+        $selected = $this->selectionOf($request, $property, $rooms, $devices, $groups);
         $chosen = $planner->devicesOf($selected['rooms'], $selected['devices'], $selected['groups']);
         $result = $this->send($request, $planner, $control, $chosen, $translator);
 
@@ -194,8 +195,7 @@ final class ControlController extends AbstractController
         return match ($choice) {
             ControlChoice::Relative => $planner->relative($property, $chosen, $amount),
             ControlChoice::Absolute, ControlChoice::Comfort, ControlChoice::Saving => $planner->absolute($property, $chosen, $amount, $choice->operation()),
-            // Die Betriebsart hat keine Vorschau mit Werten: Sie setzt keine Temperatur.
-            ControlChoice::Mode => new ControlPlan(),
+            ControlChoice::Mode => $planner->mode($chosen, $this->modeOf($request)),
         };
     }
 
@@ -217,6 +217,6 @@ final class ControlController extends AbstractController
      */
     private function reasonOf(ControlChoice $choice, TranslatorInterface $translator): string
     {
-        return $translator->trans('control.reason.manual', ['%choice%' => $choice->value]);
+        return $translator->trans('control.reason.manual', ['%choice%' => $translator->trans($choice->label())]);
     }
 }

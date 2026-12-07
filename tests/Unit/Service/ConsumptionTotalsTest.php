@@ -12,6 +12,7 @@ use App\Entity\Room;
 use App\Entity\Unit;
 use App\Enum\MeterKind;
 use App\Service\ConsumptionTotals;
+use App\Tests\Support\AssignsIds;
 use App\ValueObject\Quantity;
 use PHPUnit\Framework\TestCase;
 
@@ -25,6 +26,8 @@ use PHPUnit\Framework\TestCase;
  */
 final class ConsumptionTotalsTest extends TestCase
 {
+    use AssignsIds;
+
     public function testTwoDevicesInOneRoomAndOnePeriodAddUp(): void
     {
         $room = $this->room('Bad', 0);
@@ -171,15 +174,5 @@ final class ConsumptionTotalsTest extends TestCase
         static $unit = null;
 
         return $unit ??= new Unit(new Property('Haus', 'Europe/Berlin', 'EUR', new \DateTimeImmutable('2026-09-04')), 'Wohnung');
-    }
-
-    /**
-     * Setzt die Kennung, die sonst die Datenbank vergibt. Diese Klasse soll ohne sie
-     * prüfbar bleiben — an ihr hängt die Regel, auf die sich jede Verbrauchszahl stützt.
-     */
-    private function assignId(object $entity, int $id): void
-    {
-        $property = new \ReflectionProperty($entity, 'id');
-        $property->setValue($entity, $id);
     }
 }

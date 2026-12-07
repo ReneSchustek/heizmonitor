@@ -130,4 +130,8 @@
         <li>{{ 'dashboard.courses.legend_bars'|trans }}</li>
         <li>{{ 'dashboard.courses.drag_hint'|trans }}</li>
     </ul>
+
+    {% if chosen|filter(metric => metric.value == 'valve') is not empty %}
+        <p class="hint">{{ 'dashboard.courses.valve_band'|trans }}</p>
+    {% endif %}
 {% endif %}

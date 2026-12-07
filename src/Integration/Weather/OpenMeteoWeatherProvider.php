@@ -9,6 +9,7 @@ use App\Port\Exception\NotReachableException;
 use App\Port\Exception\TimeoutException;
 use App\Port\Exception\UnexpectedResponseException;
 use App\Port\WeatherProviderInterface;
+use Symfony\Contracts\HttpClient\Exception\DecodingExceptionInterface;
 use Symfony\Contracts\HttpClient\Exception\TimeoutExceptionInterface;
 use Symfony\Contracts\HttpClient\Exception\TransportExceptionInterface;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
@@ -90,6 +91,8 @@ final readonly class OpenMeteoWeatherProvider implements WeatherProviderInterfac
             throw new TimeoutException('Der Wetterdienst hat nicht rechtzeitig geantwortet.', $this->context($from, $until), $exception);
         } catch (TransportExceptionInterface $exception) {
             throw new NotReachableException('Der Wetterdienst ist nicht erreichbar.', $this->context($from, $until), $exception);
+        } catch (DecodingExceptionInterface $exception) {
+            throw new UnexpectedResponseException('Die Antwort des Wetterdienstes war nicht lesbar.', $this->context($from, $until), $exception);
         }
     }
 

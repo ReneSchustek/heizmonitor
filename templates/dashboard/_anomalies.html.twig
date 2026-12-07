@@ -13,13 +13,15 @@
         <ul class="anomaly-brief">
             {% for anomaly in anomalies %}
                 <li>
-                    <span class="badge badge--{{ anomaly.severity.tone }}">{{ anomaly.severity.label|trans }}</span>
-                    <span>{{ anomaly.observationText|trans(anomaly.observation) }}</span>
+                    <span class="badge badge--{{ anomaly.severity.tone }}">{{ anomaly.severity.anomalyLabel|trans }}</span>
+                    <span>{{ anomaly.observationText|trans(anomaly.observation|observation_values) }}</span>
                     <span class="hint">{{ anomaly.startedAt|local_datetime }}</span>
                 </li>
             {% endfor %}
         </ul>
 
-        <a class="button button--secondary" href="{{ path('anomalies') }}">{{ 'anomaly.show_all'|trans }}</a>
+        {% if is_granted('ROLE_ADMIN') %}
+            <a class="button button--secondary" href="{{ path('anomalies') }}">{{ 'anomaly.show_all'|trans }}</a>
+        {% endif %}
     </div>
 {% endif %}

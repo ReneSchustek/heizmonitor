@@ -280,7 +280,7 @@ final class AnomalyControllerTest extends WebTestCase
         // laufenden Störung.
         self::assertSame(2, $crawler->filter('.finding')->count());
         self::assertStringContainsString(
-            'widersprüchlich',
+            'kritisch',
             $crawler->filter('.finding')->first()->filter('.badge')->first()->text(),
         );
     }
@@ -380,23 +380,5 @@ final class AnomalyControllerTest extends WebTestCase
         $client->loginUser($this->createUser('hinweise-verwalter@example.org', UserRole::Admin));
 
         return $client;
-    }
-
-    /**
-     * @template T of object
-     *
-     * @param class-string<T> $id
-     *
-     * @return T
-     */
-    private function service(string $id): object
-    {
-        $service = static::getContainer()->get($id);
-
-        if (!$service instanceof $id) {
-            throw new \LogicException(\sprintf('Dienst "%s" fehlt im Testcontainer.', $id));
-        }
-
-        return $service;
     }
 }

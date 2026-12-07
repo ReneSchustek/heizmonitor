@@ -20,12 +20,14 @@ use App\Integration\Fake\FakeSmartHomeProvider;
 use App\Message\AggregateYesterday;
 use App\Message\ExecuteControlCommand;
 use App\Message\PruneExpiredMeasurements;
+use App\Message\RunAutomations;
 use App\Message\RunOverrides;
 use App\Message\RunSchedules;
 use App\Message\UpdateHeatingIntervals;
 use App\MessageHandler\AggregateYesterdayHandler;
 use App\MessageHandler\ExecuteControlCommandHandler;
 use App\MessageHandler\PruneExpiredMeasurementsHandler;
+use App\MessageHandler\RunAutomationsHandler;
 use App\MessageHandler\RunOverridesHandler;
 use App\MessageHandler\RunSchedulesHandler;
 use App\MessageHandler\UpdateHeatingIntervalsHandler;
@@ -35,10 +37,13 @@ use App\Repository\DailyStatisticRepository;
 use App\Repository\HeatingIntervalRepository;
 use App\Repository\HeatingScheduleRepository;
 use App\Repository\MeasurementRepository;
+use App\Repository\PropertyRepository;
 use App\Repository\SmartHomeConnectionRepository;
 use App\Repository\TemporaryOverrideRepository;
+use App\Service\AutomationRunner;
 use App\Service\DeviceDiscovery;
 use App\Tests\Support\CreatesStructure;
+use App\Tests\Support\RecordingLogger;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
 /**
@@ -54,6 +59,26 @@ use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 final class HandlersTest extends KernelTestCase
 {
     use CreatesStructure;
+
+    public function testAFailingPropertyIsReportedAndTheRunGoesOn(): void
+    {
+        self::bootKernel();
+        // Eine unbekannte Zeitzone bricht den Lauf dieses Objekts ab.
+        foreach (['Erstes Haus', 'Zweites Haus'] as $name) {
+            $property = $this->createProperty($name);
+            $property->setTimezone('Nirgendwo/Nirgends');
+            $this->service(PropertyRepository::class)->save($property);
+        }
+        $logger = new RecordingLogger();
+
+        (new RunAutomationsHandler(
+            $this->service(PropertyRepository::class),
+            $this->service(AutomationRunner::class),
+            $logger,
+        ))(new RunAutomations());
+
+        self::assertCount(2, $logger->entries());
+    }
 
     public function testAVanishedCommandIsNoError(): void
     {
@@ -161,8 +186,8 @@ final class HandlersTest extends KernelTestCase
             $property,
             'Urlaub',
             OverrideKind::Vacation,
-            new \DateTimeImmutable('2000-01-01 00:00:00'),
-            new \DateTimeImmutable('2000-01-08 00:00:00'),
+            new \DateTimeImmutable('-1 hour'),
+            new \DateTimeImmutable('+7 days'),
         );
 
         $override->setCelsius(16.0);
@@ -201,23 +226,5 @@ final class HandlersTest extends KernelTestCase
         $this->service(SmartHomeConnectionRepository::class)->save($connection);
 
         return $this->service(DeviceDiscovery::class)->adopt($connection, ['fake-1' => null])[0];
-    }
-
-    /**
-     * @template T of object
-     *
-     * @param class-string<T> $id
-     *
-     * @return T
-     */
-    private function service(string $id): object
-    {
-        $service = static::getContainer()->get($id);
-
-        if (!$service instanceof $id) {
-            throw new \LogicException(\sprintf('Dienst "%s" fehlt im Testcontainer.', $id));
-        }
-
-        return $service;
     }
 }

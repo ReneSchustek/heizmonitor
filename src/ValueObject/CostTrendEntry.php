@@ -24,6 +24,8 @@ final readonly class CostTrendEntry
         public PaymentSum $payments,
         /** Die abgerechneten Verbrauchseinheiten, oder nichts ohne Ablesung. */
         public ?Quantity $units,
+        /** Der Anteil der Kosten, der am Verbrauch hängt; nur er ergibt einen Preis je Einheit. */
+        public Money $consumptionCosts,
     ) {
     }
 
@@ -34,10 +36,13 @@ final readonly class CostTrendEntry
 
     /**
      * Was eine Verbrauchseinheit in dieser Periode gekostet hat.
+     *
+     * Ohne Grundkosten: Die fielen auf weniger Einheiten, wenn jemand weniger heizt, und der
+     * Preis stiege durch das eigene Verhalten.
      */
     public function pricePerUnit(): ?Money
     {
-        if (!$this->units instanceof Quantity || $this->units->isZero() || $this->costs->isZero()) {
+        if (!$this->units instanceof Quantity || $this->units->isZero() || $this->consumptionCosts->isZero()) {
             return null;
         }
 
@@ -46,6 +51,6 @@ final readonly class CostTrendEntry
         // ist oben schon ausgeschlossen; die Untergrenze hält nur den Typ.
         $thousandths = max((int) bcmul($this->units->amount, '1000', 0), 1);
 
-        return $this->costs->inRatio(1000, $thousandths);
+        return $this->consumptionCosts->inRatio(1000, $thousandths);
     }
 }

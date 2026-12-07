@@ -12,7 +12,6 @@ yarn-error.log
 # Berichte und Zwischenstände der Prüfstrecke
 /coverage/
 .phpunit.result.cache
-/.phpunit.cache/
 
 # Vorlage für die Autovervollständigung, erzeugt beim Aufwärmen des Zwischenspeichers und
 # damit bei jedem `composer install`. Ihr Inhalt hängt an der Paketliste, nicht an dem, was

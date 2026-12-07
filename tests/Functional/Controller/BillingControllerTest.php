@@ -8,17 +8,23 @@ use App\Entity\AuditLog;
 use App\Entity\BillingPeriod;
 use App\Entity\Cost;
 use App\Entity\CostCategory;
+use App\Entity\MeterDevice;
+use App\Entity\MeterReading;
 use App\Entity\Payment;
 use App\Entity\Unit;
 use App\Enum\CostKind;
+use App\Enum\MeterKind;
 use App\Enum\UserRole;
 use App\Repository\BillingPeriodRepository;
 use App\Repository\CostCategoryRepository;
 use App\Repository\CostRepository;
+use App\Repository\MeterDeviceRepository;
+use App\Repository\MeterReadingRepository;
 use App\Repository\PaymentRepository;
 use App\Tests\Support\CreatesStructure;
 use App\Tests\Support\CreatesUsers;
 use App\ValueObject\Money;
+use App\ValueObject\Quantity;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -191,6 +197,23 @@ final class BillingControllerTest extends WebTestCase
         ]);
 
         // Die Posten mitzunehmen wäre ein stiller Datenverlust.
+        self::assertNotNull($this->periods()->find($period->getId()));
+    }
+
+    public function testAPeriodWithReadingsIsNotRemoved(): void
+    {
+        // Die Datenbank nähme die Ablesungen mit der Periode weg.
+        $client = $this->administratorClient();
+        $period = $this->period($this->unit(), '2025-12-01', '2026-11-30');
+        $device = new MeterDevice($period->getUnit(), 'HKV-1', MeterKind::HeatCostAllocator);
+        $this->service(MeterDeviceRepository::class)->save($device);
+        $reading = new MeterReading($device, $period, Quantity::of('120', $device->getKind()->unit()));
+        $this->service(MeterReadingRepository::class)->save($reading);
+
+        $client->request('POST', '/abrechnung/'.$period->getId().'/entfernen', [
+            '_token' => $this->token($client, $period, 'entfernen'),
+        ]);
+
         self::assertNotNull($this->periods()->find($period->getId()));
     }
 

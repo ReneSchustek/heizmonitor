@@ -146,6 +146,24 @@ final class OverrideRunnerTest extends KernelTestCase
         self::assertSame([], $this->commands()->findAll());
     }
 
+    public function testAnEndBeforeTheCommandsRanWaitsForThem(): void
+    {
+        self::bootKernel();
+        $device = $this->device();
+        $this->setTarget($device, 21.0);
+        $override = $this->vacation($device->getConnection()->getProperty(), 16.0);
+        $this->runner('2026-03-02 10:00:00')->run();
+
+        $ended = $this->runner('2026-03-09 10:01:00')->finish($override, $this->moment('2026-03-09 10:01:00'));
+
+        self::assertFalse($ended);
+        self::assertCount(1, $this->overrides()->findDueToEnd($this->moment('2026-03-09 10:01:00')));
+
+        $this->executePending();
+
+        self::assertTrue($this->runner('2026-03-09 10:02:00')->finish($override, $this->moment('2026-03-09 10:02:00')));
+    }
+
     public function testARestartDoesNotLoseTheRestore(): void
     {
         self::bootKernel();
@@ -171,7 +189,14 @@ final class OverrideRunnerTest extends KernelTestCase
         $override = $this->vacation($device->getConnection()->getProperty(), 16.0);
 
         $this->runner('2026-03-02 10:00:00')->run();
-        // Nicht ausgeführt: Damit hat kein Befehl einen gesicherten Vorzustand.
+        // Gescheitert: Damit hat kein Befehl einen gesicherten Vorzustand.
+        $applied = $override->getAppliedBy();
+        self::assertNotNull($applied);
+
+        foreach ($applied->getCommands() as $command) {
+            $command->failed('control.problem.interrupted', $this->moment('2026-03-02 10:01:00'));
+        }
+
         $this->runner('2026-03-09 10:01:00')->run();
 
         self::assertSame(OverrideState::Completed, $override->getState());
@@ -455,6 +480,21 @@ final class OverrideRunnerTest extends KernelTestCase
         self::assertSame('override.notice.nothing_applied', $override->getNotice());
     }
 
+    public function testAMissedPeriodSetsNothing(): void
+    {
+        self::bootKernel();
+        $device = $this->device();
+        $this->setTarget($device, 21.0);
+        $override = $this->vacation($device->getConnection()->getProperty(), 16.0);
+
+        // Der Rechner stand den ganzen Zeitraum über still.
+        $this->runner('2026-03-10 10:00:00')->run();
+
+        self::assertSame(OverrideState::Cancelled, $override->getState());
+        self::assertSame('override.notice.missed', $override->getNotice());
+        self::assertSame([], $this->commands()->findAll());
+    }
+
     public function testAnEarlyStopRestoresImmediately(): void
     {
         self::bootKernel();
@@ -671,23 +711,5 @@ final class OverrideRunnerTest extends KernelTestCase
         ]]);
 
         return $this->device('fake-9');
-    }
-
-    /**
-     * @template T of object
-     *
-     * @param class-string<T> $id
-     *
-     * @return T
-     */
-    private function service(string $id): object
-    {
-        $service = static::getContainer()->get($id);
-
-        if (!$service instanceof $id) {
-            throw new \LogicException(\sprintf('Dienst "%s" fehlt im Testcontainer.', $id));
-        }
-
-        return $service;
     }
 }

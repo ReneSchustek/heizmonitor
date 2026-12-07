@@ -65,8 +65,8 @@ final class OverrideControllerTest extends WebTestCase
         self::assertResponseIsSuccessful();
         $client->submit($crawler->filter('form')->form(), [
             'vacation[name]' => 'Winterurlaub',
-            'vacation[startsAt]' => '2026-12-20T08:00',
-            'vacation[endsAt]' => '2027-01-03T18:00',
+            'vacation[startsAt]' => $this->localInput('+10 days'),
+            'vacation[endsAt]' => $this->localInput('+24 days'),
             'vacation[celsius]' => '16',
             'vacation[rooms]' => [(string) $room->getId()],
         ]);
@@ -111,13 +111,13 @@ final class OverrideControllerTest extends WebTestCase
     {
         $client = $this->administratorClient();
         $property = $this->createProperty('Haus');
-        $this->vacation($property, '2026-12-20 08:00', '2027-01-03 18:00');
+        $this->vacation($property, '+10 days', '+24 days');
 
         $crawler = $client->request('GET', '/auszeit/urlaub');
         $crawler = $client->submit($crawler->filter('form')->form(), [
             'vacation[name]' => 'Zweiter Urlaub',
-            'vacation[startsAt]' => '2026-12-27T08:00',
-            'vacation[endsAt]' => '2027-01-10T18:00',
+            'vacation[startsAt]' => $this->localInput('+17 days'),
+            'vacation[endsAt]' => $this->localInput('+31 days'),
             'vacation[celsius]' => '15',
         ]);
 
@@ -142,6 +142,24 @@ final class OverrideControllerTest extends WebTestCase
 
         self::assertSame(Response::HTTP_UNPROCESSABLE_ENTITY, $client->getResponse()->getStatusCode());
         self::assertSame([], $this->overrides()->findFor($property));
+    }
+
+    public function testAVacationThatIsAlreadyOverIsRefused(): void
+    {
+        $client = $this->administratorClient();
+        $property = $this->createProperty('Haus');
+
+        $crawler = $client->request('GET', '/auszeit/urlaub');
+        $crawler = $client->submit($crawler->filter('form')->form(), [
+            'vacation[name]' => 'Vorbei',
+            'vacation[startsAt]' => $this->localInput('-14 days'),
+            'vacation[endsAt]' => $this->localInput('-7 days'),
+            'vacation[celsius]' => '16',
+        ]);
+
+        self::assertSame(Response::HTTP_UNPROCESSABLE_ENTITY, $client->getResponse()->getStatusCode());
+        self::assertSame([], $this->overrides()->findFor($property));
+        self::assertStringContainsString('liegt in der Vergangenheit', $crawler->text());
     }
 
     public function testATemporaryChangeGetsItsEndFromTheDuration(): void
@@ -325,6 +343,11 @@ final class OverrideControllerTest extends WebTestCase
 
         self::assertSame(Response::HTTP_FORBIDDEN, $client->getResponse()->getStatusCode());
         self::assertCount(1, $this->overrides()->findFor($property));
+    }
+
+    private function localInput(string $relative): string
+    {
+        return (new \DateTimeImmutable($relative, new \DateTimeZone('Europe/Berlin')))->format('Y-m-d\TH:i');
     }
 
     private function vacation(Property $property, string $from, string $until): TemporaryOverride

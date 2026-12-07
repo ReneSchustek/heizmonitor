@@ -86,7 +86,7 @@
                     {%- if connection.lastError -%}
                         {{ connection.lastError|trans }}
                     {%- elseif connection.lastSuccessAt -%}
-                        {{ 'connection.last_success'|trans({'%moment%': connection.lastSuccessAt|date('d.m.Y H:i')}) }}
+                        {{ 'connection.last_success'|trans({'%moment%': connection.lastSuccessAt|local_datetime}) }}
                     {%- else -%}
                         {{ 'connection.never_tested'|trans }}
                     {%- endif -%}
